@@ -174,7 +174,9 @@ export function createAboutReferenceWorld(renderer: THREE.WebGLRenderer, low: bo
       const show = 1 - fit(u, 5.25, 6.125);
       particles.update(time, intro, show, false);
       sceneRatio.value = 1 - Math.pow(1 - fit(intro, .01, .1), 3); hudRatio.value = hud;
-      landscape.visible = ready && sceneRatio.value > .001 && hud < .999;
+      // Hold the crater stage until the team wireframe owns the shot (team eases
+      // in at u≈6.2). Hiding at hud≈1 (u≈6.13) left a black gap between scenes.
+      landscape.visible = ready && sceneRatio.value > .001 && u < 6.55;
       if (cameraData) {
         const index = Math.min(199, clamp(u / 5.25) * 149 + fit(u, 5.25, 9.5) * 50);
         const a = Math.floor(index), b = Math.min(199, a + 1), blend = index - a;

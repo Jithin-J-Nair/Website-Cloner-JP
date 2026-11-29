@@ -133,7 +133,9 @@ export function createAboutReferenceParticles(renderer: THREE.WebGLRenderer, low
         renderer.autoClear = true; renderer.setClearColor(0, 0);
         // Seed a developed volume before exposing it; subsequent integration is
         // bounded and frame-rate independent. Reduced motion freezes this pose.
-        const steps = warmed ? Math.max(1, Math.ceil(elapsed * 60)) : 24;
+        // Cap catch-up steps so a long frame after scroll sleep cannot stall the
+        // GPU long enough for the compositor to present a cleared black buffer.
+        const steps = warmed ? Math.max(1, Math.min(4, Math.ceil(elapsed * 60))) : 24;
         const dt = warmed ? elapsed / steps : 1 / 30;
         for (let i = 0; i < steps; i++) {
           noiseTime += dt * .4; noiseScaleTime += dt; stabilityTime += dt * .5;

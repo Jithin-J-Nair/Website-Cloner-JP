@@ -173,6 +173,9 @@ function AboutWhoExperience({
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
+        // Keep the last presented frame if RAF skips a beat; otherwise the
+        // compositor can show a cleared black buffer while DOM HUD stays up.
+        preserveDrawingBuffer: true,
         powerPreference: "high-performance",
       });
     } catch {
@@ -464,11 +467,17 @@ function AboutWhoExperience({
 
     const tick = () => {
       rafId = 0;
-      if (!docVisible || disposed || contextLost || assetsFailed || chromeBlocked()) return;
+      if (disposed || contextLost || assetsFailed) return;
+      const rect = sectionEl.getBoundingClientRect();
+      const onStage = rect.bottom > 0 && rect.top < window.innerHeight;
+      // Keep RAF alive while the sticky stage is in view even if chrome blocks a
+      // frame — stopping redraws is what lets the canvas flash solid black.
+      if (!docVisible || chromeBlocked() || !onStage) {
+        if (onStage && !reducedMotion) rafId = window.requestAnimationFrame(tick);
+        return;
+      }
       const now = performance.now(), elapsed = Math.max(0, (now - lastTime) / 1000), dt = Math.min(.08, elapsed);
       lastTime = now;
-      const rect = sectionEl.getBoundingClientRect();
-      if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
       // Scene time follows active elapsed time; the GPU integrator bounds substeps.
       // Keep the bounded dt only for damping; ensureLoop resets lastTime after sleep.
       if (!reducedMotion) sceneTime += elapsed;
