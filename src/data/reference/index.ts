@@ -130,12 +130,117 @@ function applyPromptForgeCaseStudy(project: LusionProjectDetail): LusionProjectD
   } as LusionProjectDetail;
 }
 
+const XRAY_EXCELL_ASSET_BUST = "xray-excell-1";
+const XRAY_EXCELL_CATEGORIES_TEXT = "PRODUCT • DESIGN • ENGINEERING • AUDIT • AUTOMATION";
+const XRAY_EXCELL_CATEGORIES = ["Product", "Design", "Engineering", "Audit", "Automation"];
+
+function bustAtlasAssetUrl(src: string): string {
+  if (!src.includes("/projects/atlas_motion/")) return src;
+  const [path, query = ""] = src.split("?");
+  const params = new URLSearchParams(query);
+  params.set("v", XRAY_EXCELL_ASSET_BUST);
+  return `${path}?${params.toString()}`;
+}
+
+/** Featured/archive plate + subtitle for Xray:// Excell. */
+function applyXrayExcellCard<T extends LusionProjectCard>(project: T): T {
+  if (project.id !== "atlas_motion") return project;
+  return {
+    ...project,
+    title: "Xray:// Excell",
+    categoriesText: XRAY_EXCELL_CATEGORIES_TEXT,
+    categories: XRAY_EXCELL_CATEGORIES,
+    thumbnail: "/sites/jithin/xray-excell-featured.png",
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+    depthMap: bustAtlasAssetUrl("/assets/projects/atlas_motion/home_depth.webp"),
+    depthMapWidth: 720,
+    depthMapHeight: 450,
+  };
+}
+
+/** Case-study media: bust URLs + force horizontal 1440×900 panels (Prompt Forge pattern). */
+function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+  if (project.id !== "atlas_motion") return project;
+  const media = project.media.map((item) => {
+    const next = { ...item } as Record<string, unknown>;
+    if (typeof next.desktopSrc === "string") next.desktopSrc = bustAtlasAssetUrl(next.desktopSrc);
+    if (typeof next.mobileSrc === "string") next.mobileSrc = bustAtlasAssetUrl(next.mobileSrc);
+    if ("declaredWidth" in next) {
+      next.declaredWidth = 1440;
+      next.declaredHeight = 900;
+      next.actualWidth = 1440;
+      next.actualHeight = 900;
+    }
+    if (next.type === "video") {
+      next.durationSec = 4;
+      next.fps = 30;
+    }
+    return next;
+  }) as LusionProjectDetail["media"];
+
+  const repo = "https://github.com/Jithin-J-Nair/Xray-Excell-Enterprise-Grade-Spreadsheet-Analysis-Auto-Fix-Engine";
+  const readme = `${repo}#what-it-does`;
+
+  return {
+    ...project,
+    title: "Xray:// Excell",
+    categoriesText: XRAY_EXCELL_CATEGORIES_TEXT,
+    categories: XRAY_EXCELL_CATEGORIES,
+    thumbnail: bustAtlasAssetUrl("/assets/projects/atlas_motion/home.webp"),
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+    depthMap: bustAtlasAssetUrl("/assets/projects/atlas_motion/home_depth.webp"),
+    media,
+    meta: {
+      ...project.meta,
+      title: "Jithin - Xray:// Excell",
+      description: "X-RAY://EXCEL — Excel tangle finder for finance and operations teams.",
+      ogTitle: "Jithin - Xray:// Excell",
+      ogDescription: "Scan messy workbooks, preview every fix, keep what you accept, download a cleaned copy — originals never overwritten.",
+      ogImage: bustAtlasAssetUrl("/assets/projects/atlas_motion/home.webp"),
+    },
+    paragraphs: [
+      {
+        text: "X-RAY://EXCEL is an Excel tangle finder for finance and operations teams. It scans messy workbooks for structural problems—circular refs, external links, volatile functions, full-width text, dates and numbers as text, and more—then lets you preview every proposed fix, keep only what you accept, and download a cleaned copy. The original file is never overwritten.",
+        html: "X-RAY://EXCEL is an Excel tangle finder for finance and operations teams. It scans messy workbooks for structural problems—circular refs, external links, volatile functions, full-width text, dates and numbers as text, and more—then lets you preview every proposed fix, keep only what you accept, and download a cleaned copy. The original file is never overwritten.",
+        links: [],
+      },
+      {
+        text: "Built as a deterministic Next.js engine with a Japan hygiene pack, cross-file formula map, role check packs, and reversible audit logs. Same inputs always produce the same diffs and exports—structural analysis and safe auto-fixes, not a full Excel replacement or financial auditor.",
+        html: "Built as a deterministic Next.js engine with a <a href=\"https://github.com/Jithin-J-Nair/Xray-Excell-Enterprise-Grade-Spreadsheet-Analysis-Auto-Fix-Engine#what-it-does\">Japan hygiene pack</a>, cross-file formula map, role check packs, and reversible audit logs. Same inputs always produce the same diffs and exports—structural analysis and safe auto-fixes, not a full Excel replacement or financial auditor.",
+        links: [{ label: "Japan hygiene pack", href: readme }],
+      },
+    ],
+    services: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "PostgreSQL",
+      "Drizzle ORM",
+    ],
+    links: [
+      { label: "GitHub", href: repo },
+      { label: "What it does", href: `${repo}#what-it-does` },
+      { label: "Architecture", href: `${repo}#architecture` },
+      { label: "Fix tools", href: `${repo}#fix-tools-t001t013` },
+    ],
+    launchCta: {
+      label: "Launch Project",
+      href: repo,
+      isVimeoOverlay: false,
+      vimeoId: null,
+    },
+  } as LusionProjectDetail;
+}
+
 const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
   const project = cardsById.get(id);
   if (!project) throw new Error(`Missing current Lusion archive card: ${id}`);
   // Archive card for Oryzo keeps Prompt Forge stills (not the retired cork plate).
-  return id === "oryzo_ai"
-    ? {
+  if (id === "oryzo_ai") {
+    return {
       ...project,
       title: "Prompt Forge",
       thumbnail: "/sites/jithin/promptforge-featured.png",
@@ -144,16 +249,17 @@ const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
       depthMap: "/sites/jithin/promptforge-depth.png",
       depthMapWidth: 1280,
       depthMapHeight: 832,
-    }
-    : project;
+    };
+  }
+  return applyXrayExcellCard(project);
 });
 const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
   const project = cardsById.get(id);
   if (!project) throw new Error(`Missing current Lusion featured card: ${id}`);
   // Home's first featured card uses the supplied image; the archive and
   // project detail keep their existing assets and all motion remains shared.
-  return id === "oryzo_ai"
-    ? {
+  if (id === "oryzo_ai") {
+    return {
       ...project,
       title: "Prompt Forge",
       categoriesText: "RESEARCH • STRATEGY • DESIGN • CODE • AUTOMATION",
@@ -163,9 +269,10 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
       thumbnailHeight: 832,
       depthMap: "/sites/jithin/promptforge-depth.png",
       depthMapWidth: 1280,
-      depthMapHeight: 832
-    }
-    : project;
+      depthMapHeight: 832,
+    };
+  }
+  return applyXrayExcellCard(project);
 });
 
 const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
@@ -175,7 +282,7 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   if (!project || !nextProject) {
     throw new Error(`Missing current Lusion project detail while assembling route: ${id}`);
   }
-  const resolved = applyPromptForgeCaseStudy(project);
+  const resolved = applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project));
   return {
     ...resolved,
     archiveIndex: index + 1,
@@ -184,7 +291,12 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
     nextProject: {
       id: nextProject.id,
       href: nextProject.route,
-      title: nextProject.id === "oryzo_ai" ? "Prompt Forge" : nextProject.title,
+      title:
+        nextProject.id === "oryzo_ai"
+          ? "Prompt Forge"
+          : nextProject.id === "atlas_motion"
+            ? "Xray:// Excell"
+            : nextProject.title,
       label: project.nextProject?.label ?? "NEXT PROJECT",
       colorBg: nextProject.theme.colorBg,
       colorText: nextProject.theme.colorText,
