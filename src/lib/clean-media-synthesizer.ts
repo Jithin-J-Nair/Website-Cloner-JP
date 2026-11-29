@@ -50,6 +50,7 @@ function seededFloat(seed: number, step: number): number {
 const CANONICAL_DISPLAY_TITLES: Record<string, string> = {
   porsche_dream_machine: "Porsche: Dream Machine",
   spaace: "Spaace - NFT Marketplace",
+  oryzo_ai: "Prompt Forge",
 };
 
 export function getCanonicalProjectTitle(id: string, fallbackTitle: string): string {

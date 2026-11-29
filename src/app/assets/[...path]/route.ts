@@ -63,6 +63,15 @@ function buildHeaders(mime: string, extra: Record<string, string> = {}): Record<
   };
 }
 
+/** Prompt Forge replaced Oryzo binaries under the same paths; avoid hour-long
+ * stale caches of the retired cork/controller/founder frames. */
+function cacheControlForRelPath(relPath: string): string {
+  if (relPath.startsWith("projects/oryzo_ai/")) {
+    return "public, max-age=0, must-revalidate";
+  }
+  return "public, max-age=3600";
+}
+
 type PathValidationResult =
   | { ok: true; relPath: string; ext: string; mime: string }
   | { ok: false; status: 400 | 403 | 404; message: string };
@@ -321,12 +330,13 @@ export async function HEAD(
   }
 
   const size = resolved.kind === "file" ? resolved.size : resolved.buffer.byteLength;
+  const relPath = segments.join("/");
   return new NextResponse(null, {
     status: 200,
     headers: buildHeaders(resolved.mime, {
       "Content-Length": String(size),
       "Accept-Ranges": "bytes",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": cacheControlForRelPath(relPath),
     }),
   });
 }
@@ -336,6 +346,7 @@ export async function GET(
   context: { params: Promise<{ path: string[] }> }
 ): Promise<Response> {
   const { path: segments } = await context.params;
+  const relPath = segments.join("/");
   const resolved = await resolveAssetPayload(request, segments);
   if (resolved.kind === "error") {
     return new NextResponse(resolved.message, {
@@ -349,6 +360,7 @@ export async function GET(
 
   const totalSize = resolved.kind === "file" ? resolved.size : resolved.buffer.byteLength;
   const rangeHeader = request.headers.get("range");
+  const cacheControl = cacheControlForRelPath(relPath);
 
   if (rangeHeader !== null) {
     const parsed = parseByteRange(rangeHeader, totalSize);
@@ -368,7 +380,7 @@ export async function GET(
       "Content-Range": `bytes ${start}-${end}/${totalSize}`,
       "Accept-Ranges": "bytes",
       "Content-Length": String(chunkLength),
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": cacheControl,
     });
 
     if (resolved.kind === "buffer") {
@@ -388,7 +400,7 @@ export async function GET(
   const headers = buildHeaders(resolved.mime, {
     "Content-Length": String(totalSize),
     "Accept-Ranges": "bytes",
-    "Cache-Control": "public, max-age=3600",
+    "Cache-Control": cacheControl,
   });
 
   if (resolved.kind === "buffer") {
