@@ -10,6 +10,9 @@ export class GoalReferenceBloomPass extends Pass {
   amount = 6;
   saturation = 1;
   haloStrength = 0;
+  /** 0..1 travel speed drives radial blur + edge chromatic aberration (Addendum D1). */
+  speed = 0;
+  grain = 0.035;
   private dirty = true;
   // The original scene/feedback targets are RGBA8, even though FFT scratch is
   // float. This boundary is essential: unclamped HDR feedback runs away, while
@@ -42,9 +45,31 @@ export class GoalReferenceBloomPass extends Pass {
   private readonly multiply = new THREE.ShaderMaterial({ vertexShader, fragmentShader: bloomMultiply,
     uniforms: { u_texture: { value: null }, u_kernelTexture: { value: null } }, depthTest: false, depthWrite: false });
   private readonly display = new THREE.ShaderMaterial({ vertexShader, depthTest: false, depthWrite: false,
-    uniforms: { u_texture: { value: null }, u_bloom: { value: null }, u_amount: { value: 0 }, u_saturation: { value: 1 } },
+    uniforms: {
+      u_texture: { value: null }, u_bloom: { value: null },
+      u_speed: { value: 0 }, u_grain: { value: 0.035 }, u_time: { value: 0 },
+    },
     fragmentShader: `varying vec2 v_uv;uniform sampler2D u_texture;uniform sampler2D u_bloom;
-      void main(){gl_FragColor=vec4(texture2D(u_texture,v_uv).rgb+texture2D(u_bloom,(v_uv-.5)/1.1+.5).rgb,1.);}`,
+      uniform float u_speed;uniform float u_grain;uniform float u_time;
+      float rand(vec2 co){return fract(sin(dot(co,vec2(12.9898,78.233))) * 43758.5453);}
+      void main(){
+        vec2 center=vec2(0.5); vec2 dir=v_uv-center; float len=length(dir);
+        float speed=clamp(u_speed,0.,1.);
+        vec3 sum=vec3(0.); float wsum=0.;
+        for(int i=0;i<10;i++){
+          float f=float(i)/9.0; float w=1.0-f*0.6;
+          vec2 uv=v_uv-dir*f*speed*0.06*smoothstep(0.05,0.6,len);
+          sum+=(texture2D(u_texture,uv).rgb+texture2D(u_bloom,(uv-.5)/1.1+.5).rgb)*w; wsum+=w;
+        }
+        vec3 col=sum/max(wsum,1e-4);
+        vec2 ca=dir*(speed*0.0022*smoothstep(0.1,0.85,len));
+        float r=texture2D(u_texture,v_uv+ca).r+texture2D(u_bloom,(v_uv+ca-.5)/1.1+.5).r;
+        float b=texture2D(u_texture,v_uv-ca).b+texture2D(u_bloom,(v_uv-ca-.5)/1.1+.5).b;
+        col.r=mix(col.r,r,0.55); col.b=mix(col.b,b,0.55);
+        float vignette=smoothstep(1.45,0.42,len*1.15);
+        float noise=(rand(v_uv+u_time)-0.5)*u_grain;
+        gl_FragColor=vec4(col*vignette+noise,1.);
+      }`,
   });
   private readonly quad = new FullScreenQuad();
 
@@ -105,7 +130,11 @@ export class GoalReferenceBloomPass extends Pass {
       this.cacheMaterial.uniforms.u_texture.value = inverse.result.texture;
       this.cacheMaterial.uniforms.u_amount.value = gain; this.cacheMaterial.uniforms.u_saturation.value = this.saturation;
       this.draw(renderer, this.cacheMaterial, this.cache);
-      this.display.uniforms.u_texture.value = this.source.texture; this.display.uniforms.u_bloom.value = this.cache.texture;
+      this.display.uniforms.u_texture.value = this.source.texture;
+      this.display.uniforms.u_bloom.value = this.cache.texture;
+      this.display.uniforms.u_speed.value = this.speed;
+      this.display.uniforms.u_grain.value = this.grain;
+      this.display.uniforms.u_time.value = performance.now() * 0.001;
       this.draw(renderer, this.display, this.renderToScreen ? null : writeBuffer);
     } finally { renderer.autoClear = autoClear; renderer.setRenderTarget(previousTarget); }
   }

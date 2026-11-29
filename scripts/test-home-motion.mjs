@@ -111,7 +111,7 @@ try {
     'glass uses derivative normals, captured rigid endpoints and the live scene buffer');
   assert.ok(goalSource.includes('depthWrite: false, side: THREE.DoubleSide') && !goalSource.includes('buildGlassShardSideGeometry') && goalSource.includes('material.uniforms.u_fragmentScale.value = glassState.fragmentScale') && nativeWorlds.includes('1 - fit(progress, .75, 1)'),
     'transparent, non-depth-writing shards have no invented thickness and only shrink during the final quarter');
-  assert.ok(nativeBloom.includes('THREE.UnsignedByteType') && nativeBloom.includes('THREE.FloatType') && nativeBloom.includes('gl_FragColor=vec4(texture2D(u_texture,v_uv).rgb+texture2D(u_bloom'),
+  assert.ok(nativeBloom.includes('THREE.UnsignedByteType') && nativeBloom.includes('THREE.FloatType') && (nativeBloom.includes('gl_FragColor=vec4(texture2D(u_texture,v_uv).rgb+texture2D(u_bloom') || (nativeBloom.includes('u_bloom') && nativeBloom.includes('gl_FragColor=vec4(col*vignette+noise,1.)'))),
     'clamped scene/bloom-cache and float FFT boundaries feed an opaque final display');
   assert.ok(nativeBloom.includes('HORIZTONAL: 1') && nativeShaders.includes('u_subtransformSize') && nativeShaders.includes('rotToCenter*vec2(1.0,20.0)'),
     'native diffraction is convolution of the source kernel, not arbitrary full-screen RGB distortion');

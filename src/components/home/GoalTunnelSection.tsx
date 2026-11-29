@@ -47,6 +47,16 @@ import {
 
 declare global {
   interface Window {
+    __pipeline?: {
+      tier: string;
+      msaa: boolean;
+      bloom: boolean;
+      shadows: boolean;
+      ao: boolean;
+      dof: boolean;
+      software: boolean;
+      forceHigh?: boolean;
+    };
     /** Opt-in observation only; submission does not imply GPU completion or presentation. */
     __goalPipelineProbe?: (renderer: THREE.WebGLRenderer, observation: {
       authoredAt: number; sceneStartedAt: number; submittedAt: number;
@@ -646,6 +656,22 @@ export function GoalTunnelSection() {
       composer.addPass(overlayPass);
     }
 
+    {
+      const qualityParam = new URLSearchParams(window.location.search).get("quality");
+      const forceHigh = qualityParam === "high";
+      const tier = forceHigh ? "high" : isMobileInit ? "low" : isSoftwareRenderer ? "medium" : "high";
+      window.__pipeline = {
+        tier,
+        msaa: Boolean(composer && !isSoftwareRenderer && !isMobileInit),
+        bloom: true,
+        shadows: glRenderer.shadowMap.enabled,
+        ao: false,
+        dof: false,
+        software: isSoftwareRenderer,
+        forceHigh,
+      };
+    }
+
     // -------------------------------------------------------------------------
     // Layout Measurement, Pointer Parallax, & Deterministic Scroll Choreography
     // -------------------------------------------------------------------------
@@ -1167,6 +1193,7 @@ export function GoalTunnelSection() {
         camera.lookAt(_camLook);
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
+        if (referenceBloom) referenceBloom.speed = 0;
       } else {
         const ratios = goalWorldRatios(tTunnel, tShatter);
         const offset = tTunnel >= .815 ? 60 * (1 - ratios.white) : Math.sin(ratios.black * 10 + (reducedMotion ? 1 : playing() ? elapsedSec : ratios.black * 10 + ratios.white * 3)) * 7.5 * smoothstep(0, .2, ratios.black);
@@ -1201,9 +1228,7 @@ export function GoalTunnelSection() {
         );
         camera.lookAt(pxParallax * .1, pyParallax * .1, 24 * GOAL_WORLD_SCALE);
         camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-        if (referenceBloom) {
-          (referenceBloom as GoalReferenceBloomPass & { speed?: number }).speed = travelSpeed;
-        }
+        if (referenceBloom) referenceBloom.speed = travelSpeed;
       }
 
       // Pin tablet cleanly once scroll reaches `emergenceStart` (`01 -> 03 -> 04`), while tracking natural
@@ -2193,6 +2218,7 @@ export function GoalTunnelSection() {
         hostEl.removeChild(glRenderer.domElement);
       }
       delete window.__goalAstronautTelemetry;
+      delete window.__pipeline;
       if (window.__lusionInspector?.scrollManager === ownedScrollManager) {
         delete window.__lusionInspector?.scrollManager;
         delete window.__lusionInspector?.homeGoalSectionRanges;
