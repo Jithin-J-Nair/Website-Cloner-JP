@@ -94,7 +94,12 @@ function ProjectMediaCard({
   const [videoFailed, setVideoFailed] = useState(false);
   const aspectW = item.declaredWidth || 1280;
   const aspectH = item.declaredHeight || 720;
-  const fallbackPoster = `/assets/projects/${projectId}/home.webp`;
+  // Prompt Forge swapped Oryzo stills in place; keep the poster on the same
+  // busted URL family as media srcs so a stale home.webp cannot flash first.
+  const fallbackPoster =
+    projectId === "oryzo_ai"
+      ? "/assets/projects/oryzo_ai/home.webp?v=promptforge-2"
+      : `/assets/projects/${projectId}/home.webp`;
 
   if (item.type === "text" && "text" in item) {
     const fontSizeEm = "fontSizeEm" in item && typeof item.fontSizeEm === "number" ? item.fontSizeEm : 1.5;
@@ -319,10 +324,12 @@ export function LusionProjectDetailView({ project }: LusionProjectDetailViewProp
             </div>
             <div id="project-details-side-list">
               {project.services.length > 0 && <div id="project-details-side-list-services">
-                <h2>SERVICES</h2><ul>{project.services.map(service => <li key={service}>{service}</li>)}</ul>
+                <h2>{project.id === "oryzo_ai" ? "TECH STACK" : "SERVICES"}</h2>
+                <ul>{project.services.map(service => <li key={service}>{service}</li>)}</ul>
               </div>}
               {project.links.length > 0 && <div id="project-details-side-list-links">
-                <h2>LINKS</h2><ul>{project.links.map(link => <li key={`${link.label}-${link.href}`}><a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a></li>)}</ul>
+                <h2>{project.id === "oryzo_ai" ? "DOCS" : "LINKS"}</h2>
+                <ul>{project.links.map(link => <li key={`${link.label}-${link.href}`}><a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a></li>)}</ul>
               </div>}
             </div>
           </div>

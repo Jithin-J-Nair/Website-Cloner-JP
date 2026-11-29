@@ -56,10 +56,96 @@ const featuredIndexById = new Map<string, number>(
   currentLiveProjects.featuredOrder.map((id, index): [string, number] => [id, index + 1])
 );
 
+/** Prompt Forge replaced Oryzo binaries in-place; bust browser caches that still
+ * hold the cork/controller/founder frames under the same `/assets/projects/oryzo_ai/*` URLs. */
+const PROMPT_FORGE_ASSET_BUST = "promptforge-2";
+const PROMPT_FORGE_README = "/sites/jithin/promptforge-readme.md";
+function bustOryzoAssetUrl(src: string): string {
+  if (!src.includes("/projects/oryzo_ai/")) return src;
+  const [path, query = ""] = src.split("?");
+  const params = new URLSearchParams(query);
+  params.set("v", PROMPT_FORGE_ASSET_BUST);
+  return `${path}?${params.toString()}`;
+}
+function applyPromptForgeCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+  if (project.id !== "oryzo_ai") return project;
+  const media = project.media.map((item) => {
+    const next = { ...item } as Record<string, unknown>;
+    if (typeof next.desktopSrc === "string") next.desktopSrc = bustOryzoAssetUrl(next.desktopSrc);
+    if (typeof next.mobileSrc === "string") next.mobileSrc = bustOryzoAssetUrl(next.mobileSrc);
+    return next;
+  }) as LusionProjectDetail["media"];
+
+  return {
+    ...project,
+    title: "Prompt Forge",
+    categoriesText: "RESEARCH • STRATEGY • DESIGN • CODE • AUTOMATION",
+    categories: ["Research", "Strategy", "Design", "Code", "Automation"],
+    thumbnail: bustOryzoAssetUrl(project.thumbnail),
+    depthMap: project.depthMap ? bustOryzoAssetUrl(project.depthMap) : project.depthMap,
+    meta: {
+      ...project.meta,
+      title: "Jithin - Prompt Forge",
+      description: "One lazy sentence in. One production-ready website build spec out.",
+      ogTitle: "Jithin - Prompt Forge",
+      ogDescription: "PromptForge turns a short website idea into a structured build specification.",
+    },
+    paragraphs: [
+      {
+        text: "One lazy sentence in. One production-ready website build spec out. PromptForge turns a simple website idea into a detailed, structured specification for designers, developers, or AI coding tools.",
+        html: "One lazy sentence in. One production-ready website build spec out. PromptForge turns a simple website idea into a detailed, structured specification for designers, developers, or AI coding tools.",
+        links: [],
+      },
+      {
+        text: "Built as a full-stack Next.js app with a deterministic enhancement engine—no external LLM calls. It classifies a brief against industry profiles and assembles branding, design tokens, page layouts, components, SEO, accessibility, and backend considerations across Features, Architecture, and API Reference.",
+        html: "Built as a full-stack Next.js app with a deterministic enhancement engine—no external LLM calls. It classifies a brief against industry profiles and assembles branding, design tokens, page layouts, components, SEO, accessibility, and backend considerations across <a href=\"/sites/jithin/promptforge-readme.md#features\">Features</a>, <a href=\"/sites/jithin/promptforge-readme.md#architecture\">Architecture</a>, and <a href=\"/sites/jithin/promptforge-readme.md#api-reference\">API Reference</a>.",
+        links: [
+          { label: "Features", href: `${PROMPT_FORGE_README}#features` },
+          { label: "Architecture", href: `${PROMPT_FORGE_README}#architecture` },
+          { label: "API Reference", href: `${PROMPT_FORGE_README}#api-reference` },
+        ],
+      },
+    ],
+    services: [
+      "Next.js 16",
+      "React 19",
+      "TypeScript",
+      "Tailwind CSS",
+      "PostgreSQL",
+      "Drizzle ORM",
+    ],
+    links: [
+      { label: "Features", href: `${PROMPT_FORGE_README}#features` },
+      { label: "Architecture", href: `${PROMPT_FORGE_README}#architecture` },
+      { label: "API Reference", href: `${PROMPT_FORGE_README}#api-reference` },
+      { label: "Security", href: `${PROMPT_FORGE_README}#security` },
+    ],
+    launchCta: {
+      label: "Launch Project",
+      href: PROMPT_FORGE_README,
+      isVimeoOverlay: false,
+      vimeoId: null,
+    },
+    media,
+  } as LusionProjectDetail;
+}
+
 const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
   const project = cardsById.get(id);
   if (!project) throw new Error(`Missing current Lusion archive card: ${id}`);
-  return project;
+  // Archive card for Oryzo keeps Prompt Forge stills (not the retired cork plate).
+  return id === "oryzo_ai"
+    ? {
+      ...project,
+      title: "Prompt Forge",
+      thumbnail: "/sites/jithin/promptforge-featured.png",
+      thumbnailWidth: 1280,
+      thumbnailHeight: 832,
+      depthMap: "/sites/jithin/promptforge-depth.png",
+      depthMapWidth: 1280,
+      depthMapHeight: 832,
+    }
+    : project;
 });
 const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
   const project = cardsById.get(id);
@@ -89,15 +175,16 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   if (!project || !nextProject) {
     throw new Error(`Missing current Lusion project detail while assembling route: ${id}`);
   }
+  const resolved = applyPromptForgeCaseStudy(project);
   return {
-    ...project,
+    ...resolved,
     archiveIndex: index + 1,
     isFeatured: featuredIndexById.has(id),
     featuredIndex: featuredIndexById.get(id) ?? null,
     nextProject: {
       id: nextProject.id,
       href: nextProject.route,
-      title: nextProject.title,
+      title: nextProject.id === "oryzo_ai" ? "Prompt Forge" : nextProject.title,
       label: project.nextProject?.label ?? "NEXT PROJECT",
       colorBg: nextProject.theme.colorBg,
       colorText: nextProject.theme.colorText,

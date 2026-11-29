@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-10-22T11:03:33.993Z",
   "count": 565,
-  "totalBytes": 50440318,
+  "totalBytes": 47501409,
   "files": [
     {
       "rel": "audios/cinematic_0.ogg",
@@ -1575,63 +1575,63 @@
     },
     {
       "rel": "projects/oryzo_ai/bts.mp4",
-      "sz": 1171627,
-      "sha": "d9c1538b9df2228b"
+      "sz": 71501,
+      "sha": "923021ab04f9270e"
     },
     {
       "rel": "projects/oryzo_ai/founder.webp",
-      "sz": 25972,
-      "sha": "d2ffd78196f77415"
+      "sz": 67406,
+      "sha": "efe2fc2ca88f538f"
     },
     {
       "rel": "projects/oryzo_ai/home.webp",
-      "sz": 34228,
-      "sha": "f43ef161424b33aa"
+      "sz": 73926,
+      "sha": "a78d8ae9e269ce55"
     },
     {
       "rel": "projects/oryzo_ai/home_depth.webp",
-      "sz": 5252,
-      "sha": "8b99ea87aaca9522"
+      "sz": 11110,
+      "sha": "e9ccee720066e211"
     },
     {
       "rel": "projects/oryzo_ai/image_1.webp",
-      "sz": 36382,
-      "sha": "3f65775f07396206"
+      "sz": 44830,
+      "sha": "39ae48acd37a0080"
     },
     {
       "rel": "projects/oryzo_ai/image_2.webp",
-      "sz": 16344,
-      "sha": "508394465d30bda7"
+      "sz": 76394,
+      "sha": "dd59d18439cdeff9"
     },
     {
       "rel": "projects/oryzo_ai/image_3.webp",
-      "sz": 120204,
-      "sha": "9de52f7ea711621e"
+      "sz": 66264,
+      "sha": "45b8dedf472ef0ad"
     },
     {
       "rel": "projects/oryzo_ai/launch.mp4",
-      "sz": 1063450,
-      "sha": "603e2fb7eeb531b5"
+      "sz": 74826,
+      "sha": "6b14a778669ba537"
     },
     {
       "rel": "projects/oryzo_ai/main.mp4",
-      "sz": 1154835,
-      "sha": "7b97faad41b775aa"
+      "sz": 84854,
+      "sha": "694d626ae27c219e"
     },
     {
       "rel": "projects/oryzo_ai/mobile_image_1.webp",
-      "sz": 17294,
-      "sha": "cda5ef6c519ed3b2"
+      "sz": 44830,
+      "sha": "39ae48acd37a0080"
     },
     {
       "rel": "projects/oryzo_ai/mobile_image_2.webp",
-      "sz": 8646,
-      "sha": "95bcc631f4c9192b"
+      "sz": 76394,
+      "sha": "dd59d18439cdeff9"
     },
     {
       "rel": "projects/oryzo_ai/mobile_image_3.webp",
-      "sz": 43274,
-      "sha": "57d315b0d70a28f5"
+      "sz": 66264,
+      "sha": "45b8dedf472ef0ad"
     },
     {
       "rel": "projects/porsche_dream_machine/home.webp",
