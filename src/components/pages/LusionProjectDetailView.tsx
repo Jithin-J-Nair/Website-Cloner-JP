@@ -326,11 +326,11 @@ export function LusionProjectDetailView({ project }: LusionProjectDetailViewProp
             </div>
             <div id="project-details-side-list">
               {project.services.length > 0 && <div id="project-details-side-list-services">
-                <h2>{project.id === "oryzo_ai" ? "TECH STACK" : "SERVICES"}</h2>
+                <h2>{project.id === "oryzo_ai" || project.id === "atlas_motion" ? "TECH STACK" : "SERVICES"}</h2>
                 <ul>{project.services.map(service => <li key={service}>{service}</li>)}</ul>
               </div>}
               {project.links.length > 0 && <div id="project-details-side-list-links">
-                <h2>{project.id === "oryzo_ai" ? "DOCS" : "LINKS"}</h2>
+                <h2>{project.id === "oryzo_ai" || project.id === "atlas_motion" ? "DOCS" : "LINKS"}</h2>
                 <ul>{project.links.map(link => <li key={`${link.label}-${link.href}`}><a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a></li>)}</ul>
               </div>}
             </div>

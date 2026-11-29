@@ -179,6 +179,9 @@ function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDe
     return next;
   }) as LusionProjectDetail["media"];
 
+  const repo = "https://github.com/Jithin-J-Nair/Xray-Excell-Enterprise-Grade-Spreadsheet-Analysis-Auto-Fix-Engine";
+  const readme = `${repo}#what-it-does`;
+
   return {
     ...project,
     title: "Xray:// Excell",
@@ -192,10 +195,42 @@ function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDe
     meta: {
       ...project.meta,
       title: "Jithin - Xray:// Excell",
-      description: "X-RAY://EXCEL — Excel tangle detection for Japanese accounting and budgeting.",
+      description: "X-RAY://EXCEL — Excel tangle finder for finance and operations teams.",
       ogTitle: "Jithin - Xray:// Excell",
-      ogDescription: "Detect broken formulas, full-width characters, and cross-file links — download a clean copy without overwriting the original.",
+      ogDescription: "Scan messy workbooks, preview every fix, keep what you accept, download a cleaned copy — originals never overwritten.",
       ogImage: bustAtlasAssetUrl("/assets/projects/atlas_motion/home.webp"),
+    },
+    paragraphs: [
+      {
+        text: "X-RAY://EXCEL is an Excel tangle finder for finance and operations teams. It scans messy workbooks for structural problems—circular refs, external links, volatile functions, full-width text, dates and numbers as text, and more—then lets you preview every proposed fix, keep only what you accept, and download a cleaned copy. The original file is never overwritten.",
+        html: "X-RAY://EXCEL is an Excel tangle finder for finance and operations teams. It scans messy workbooks for structural problems—circular refs, external links, volatile functions, full-width text, dates and numbers as text, and more—then lets you preview every proposed fix, keep only what you accept, and download a cleaned copy. The original file is never overwritten.",
+        links: [],
+      },
+      {
+        text: "Built as a deterministic Next.js engine with a Japan hygiene pack, cross-file formula map, role check packs, and reversible audit logs. Same inputs always produce the same diffs and exports—structural analysis and safe auto-fixes, not a full Excel replacement or financial auditor.",
+        html: "Built as a deterministic Next.js engine with a <a href=\"https://github.com/Jithin-J-Nair/Xray-Excell-Enterprise-Grade-Spreadsheet-Analysis-Auto-Fix-Engine#what-it-does\">Japan hygiene pack</a>, cross-file formula map, role check packs, and reversible audit logs. Same inputs always produce the same diffs and exports—structural analysis and safe auto-fixes, not a full Excel replacement or financial auditor.",
+        links: [{ label: "Japan hygiene pack", href: readme }],
+      },
+    ],
+    services: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "PostgreSQL",
+      "Drizzle ORM",
+    ],
+    links: [
+      { label: "GitHub", href: repo },
+      { label: "What it does", href: `${repo}#what-it-does` },
+      { label: "Architecture", href: `${repo}#architecture` },
+      { label: "Fix tools", href: `${repo}#fix-tools-t001t013` },
+    ],
+    launchCta: {
+      label: "Launch Project",
+      href: repo,
+      isVimeoOverlay: false,
+      vimeoId: null,
     },
   } as LusionProjectDetail;
 }
