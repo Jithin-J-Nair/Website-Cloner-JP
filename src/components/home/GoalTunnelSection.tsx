@@ -8,6 +8,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { advanceCinematicProgress, cinematicRenderDpr, GOAL_CINEMATIC_SECONDS } from "@/lib/home-motion";
 import { createGoalReferenceWorlds, createGoalGlassAnimationTextures, goalWorldRatios, goalWhiteFlightState, goalGlassState, sampleGoalBrownian, sampleGoalBrownianPhases, GOAL_WORLD_SCALE } from "./GoalReferenceWorlds";
+import { TesseractCorridor } from "@/components/three/TesseractCorridor";
 import { createGoalReferenceEnd, createGoalReferenceVisor } from "./GoalReferenceEnd";
 import { GoalReferenceBloomPass } from "./GoalReferenceBloomPass";
 import { GoalReferenceOverlayPass } from "./GoalReferenceOverlayPass";
@@ -407,6 +408,8 @@ export function GoalTunnelSection() {
     // 5. Captured instanced architectural worlds and source-shaped feedback
     // -------------------------------------------------------------------------
     const worlds = createGoalReferenceWorlds(track);
+    const tesseractCorridor = track(new TesseractCorridor(isMobileInit));
+    worlds.black.add(tesseractCorridor.group);
     scene.add(worlds.black, worlds.white, worlds.monitorStencilMask);
     void worlds.ready.then(() => {
       if (unmounted || contextLost) return;
@@ -709,8 +712,7 @@ export function GoalTunnelSection() {
     let rafId = 0;
     const startClock = performance.now();
 
-    // Desktop camera is authored and centered. Only an explicitly enabled,
-    // coarse-pointer mobile device can supply relative orientation to this view.
+    // Desktop pointer parallax (Addendum D6) plus optional mobile tilt.
     const pointerTarget = { x: 0, y: 0 };
     const pointerSmooth = { x: 0, y: 0 };
     const tiltButton = tiltButtonRef.current, tiltStatus = tiltStatusRef.current;
@@ -724,6 +726,13 @@ export function GoalTunnelSection() {
       if (tiltVisible && !next) clearTilt();
       tiltVisible = next;
       if (tiltButton) tiltButton.hidden = !next;
+    };
+    const onPointerParallax = (event: PointerEvent) => {
+      if (reducedMotion || tiltEnabled || blockedByChrome() || !docVisible) return;
+      const nx = (event.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      const ny = (event.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      pointerTarget.x = THREE.MathUtils.clamp(nx, -1, 1);
+      pointerTarget.y = THREE.MathUtils.clamp(-ny, -1, 1);
     };
 
     window.__goalAstronautTelemetry = {
@@ -1137,8 +1146,9 @@ export function GoalTunnelSection() {
       const kf = evaluateEmergenceChoreography(uEmergence);
       const inEmergencePhase = sy <= m.emergenceEnd + 1;
 
-      const pxParallax = reducedMotion || !tiltSupported() ? 0 : pointerSmooth.x;
-      const pyParallax = reducedMotion || !tiltSupported() ? 0 : pointerSmooth.y;
+      // Desktop uses damped pointer; mobile may also use tilt when enabled.
+      const pxParallax = reducedMotion ? 0 : pointerSmooth.x;
+      const pyParallax = reducedMotion ? 0 : pointerSmooth.y;
 
       // -----------------------------------------------------------------------
       // A. Camera + True 3D Tablet Bezel + GPU Stencil Portal (`Frames 01 -> 04`)
@@ -1168,12 +1178,32 @@ export function GoalTunnelSection() {
         // Retain the existing late CTA framing adaptation. The desktop film
         // does not establish a native mobile FOV of 76 degrees.
         const baseFov = lerp(apertureFov, m.isMobile ? 76 : 60, smoothstep(.75, 1, tShatter));
+        // Flight feel (Addendum D2): widen FOV with travel speed, gentle roll + micro-shake.
+        const travelSpeed = reducedMotion ? 0 : clamp01(
+          tTunnel < .815
+            ? smoothstep(0.05, 0.35, ratios.black) * (0.45 + 0.55 * smoothstep(0.2, 0.75, ratios.black))
+            : (1 - whiteFlight.frame) * 0.55 + whiteFlight.frame * 0.2
+        );
+        const speedFov = lerp(baseFov, Math.min(baseFov + 18, m.isMobile ? 78 : 72), travelSpeed);
         // Reference dolly compensates distance, not an independently banked camera.
-        const dolly = Math.tan(baseFov * Math.PI / 720) / Math.tan((baseFov + offset) * Math.PI / 720) - 1;
-        camera.near = GOAL_WORLD_SCALE; camera.far = 200 * GOAL_WORLD_SCALE; camera.fov = baseFov; camera.aspect = W / H; camera.up.set(0, 1, 0);
-        camera.position.set(pxParallax * .04, pyParallax * .035, 5.2 + dolly * GOAL_WORLD_SCALE);
+        const dolly = Math.tan(speedFov * Math.PI / 720) / Math.tan((speedFov + offset) * Math.PI / 720) - 1;
+        const roll = reducedMotion ? 0
+          : Math.sin(elapsedSec * 0.35) * 0.05 + travelSpeed * Math.sin(elapsedSec * 0.9) * 0.03;
+        const shake = reducedMotion ? 0 : travelSpeed * 0.015;
+        const shakeX = (Math.sin(elapsedSec * 1.3) * 0.5 + 0.5 - 0.5) * shake;
+        const shakeY = (Math.sin(elapsedSec * 1.7 + 9.0) * 0.5 + 0.5 - 0.5) * shake;
+        camera.near = GOAL_WORLD_SCALE; camera.far = 200 * GOAL_WORLD_SCALE; camera.fov = speedFov; camera.aspect = W / H;
+        camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+        camera.position.set(
+          pxParallax * .18 + shakeX,
+          pyParallax * .12 + shakeY,
+          5.2 + dolly * GOAL_WORLD_SCALE
+        );
         camera.lookAt(pxParallax * .1, pyParallax * .1, 24 * GOAL_WORLD_SCALE);
         camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+        if (referenceBloom) {
+          (referenceBloom as GoalReferenceBloomPass & { speed?: number }).speed = travelSpeed;
+        }
       }
 
       // Pin tablet cleanly once scroll reaches `emergenceStart` (`01 -> 03 -> 04`), while tracking natural
@@ -1364,8 +1394,14 @@ export function GoalTunnelSection() {
         optics.spaceHaloMat.uniforms.uOpacity.value = haloVis;
       }
 
-      // Source-driven open spectral arcs during emergence only, never a filled tunnel halo.
-      const ringVis = inEmergencePhase ? Math.max(kf.ringFlare * 0.50, kf.sunFlare * 0.12) : 0;
+      // Spectral ring during emergence, then a thin rainbow edge flare through the
+      // dark truss (S5–S7) that fades before the pink lattice / blue room.
+      const tunnelRing = !inEmergencePhase && tTunnel > 0.02 && tTunnel < 0.78
+        ? (0.28 + 0.22 * smoothstep(0.05, 0.22, tTunnel)) * (1 - smoothstep(0.58, 0.78, tTunnel))
+        : 0;
+      const ringVis = inEmergencePhase
+        ? Math.max(kf.ringFlare * 0.50, kf.sunFlare * 0.12)
+        : tunnelRing;
       optics.chromaticRingMesh.visible = ringVis > 0.002;
       if (optics.chromaticRingMesh.visible) {
         optics.chromaticRingMat.uniforms.uResolution.value.set(glRenderer.domElement.width,glRenderer.domElement.height);
@@ -1373,13 +1409,25 @@ export function GoalTunnelSection() {
         optics.chromaticRingMat.uniforms.uAspect.value = W / H;
         optics.chromaticRingMat.uniforms.uFocalScale.value = solarFocalScale(camera.fov);
         // Height-normalized shader coordinates: fit the two arcs to portrait width too.
-        optics.chromaticRingMat.uniforms.uRadius.value = m.isMobile ? Math.min(0.64, 0.45 * W / H) : 0.72;
+        optics.chromaticRingMat.uniforms.uRadius.value = m.isMobile
+          ? Math.min(0.64, 0.45 * W / H)
+          : (inEmergencePhase ? 0.72 : 0.58);
         optics.chromaticRingMat.uniforms.uTime.value = reducedMotion ? 0 : elapsedSec;
       }
 
       // Source architectural worlds: native grid instances and stereographic
       // folding; the blue world is the captured base/wall with 4D cellular bands.
       const nativeRatios = worlds.update(tTunnel, tShatter, reducedMotion ? 1 : elapsedSec, Boolean(reducedMotion));
+      if (!inEmergencePhase && worlds.black.visible) {
+        tesseractCorridor.update(
+          reducedMotion ? 1 : elapsedSec,
+          nativeRatios.black,
+          nativeRatios.transform,
+          camera,
+        );
+      } else {
+        tesseractCorridor.group.visible = false;
+      }
       worlds.blackUniforms.u_resolution.value.set(glRenderer.domElement.width, glRenderer.domElement.height);
       const portalFlash = !inEmergencePhase ? smoothstep(.795, .815, tTunnel) * (1 - smoothstep(.815, .84, tTunnel)) : 0;
       const clipToMonitor = worlds.white.visible && tOutPull > .02;
@@ -1387,9 +1435,15 @@ export function GoalTunnelSection() {
       nativeLightMask.value = inEmergencePhase ? 0 : 1;
       if (referenceBloom) {
         referenceBloom.enabled = !inEmergencePhase;
-        referenceBloom.amount = tTunnel < .815 ? 6 : tShatter < 1 ? whiteFlight.bloom : lerp(0, 20, clamp01(tWait / .1));
-        referenceBloom.saturation = tTunnel < .815 ? lerp(1, 3, clamp01(nativeRatios.black / .7)) : 1;
-        referenceBloom.haloStrength = tTunnel < .815 ? lerp(.15 + .25 * smoothstep(.2, .4, nativeRatios.black), .08, smoothstep(.65, .75, nativeRatios.black)) : 0;
+        // Near-black shaft needs stronger HDR selection so edge glints bloom into stars;
+        // blue room keeps brighter portal windows without blowing the monitor pullback.
+        referenceBloom.amount = tTunnel < .815
+          ? lerp(7.2, 9.5, clamp01(nativeRatios.transform))
+          : tShatter < 1 ? Math.max(whiteFlight.bloom, 3.2) : lerp(0, 20, clamp01(tWait / .1));
+        referenceBloom.saturation = tTunnel < .815 ? lerp(1.15, 3.4, clamp01(nativeRatios.black / .7)) : 1.1;
+        referenceBloom.haloStrength = tTunnel < .815
+          ? lerp(.22 + .32 * smoothstep(.2, .4, nativeRatios.black), .12, smoothstep(.65, .75, nativeRatios.black))
+          : tShatter < 1 ? 0.08 : 0;
       }
       if (outputPass) outputPass.enabled = inEmergencePhase;
       if (bloomPass) {
@@ -1671,10 +1725,11 @@ export function GoalTunnelSection() {
       glRenderer.info.reset();
       worlds.renderFeedback(glRenderer, camera, Boolean(reducedMotion));
       glassRefractionReady = false;
-      // The source transfers the astronaut out of the tunnel stage when the
-      // blue root curve ends. Render that foreground once, after bloom, with
-      // display alpha rather than reusing its light-selection alpha as coverage.
-      const astronautOverlay = !inEmergencePhase && nativeRatios.white >= 1;
+      // Opaque display alpha as soon as the monitor chassis is on screen.
+      // Light-selection alpha leaves a dark suit translucent, so the CSS stand
+      // (z below the canvas) reads through the torso as "legs under the stand".
+      const monitorPhase = !inEmergencePhase && (tOutPull > 0.02 || tShatter > 0.001);
+      const astronautOverlay = !inEmergencePhase && (nativeRatios.white >= 1 || monitorPhase);
       if (mainAstro && mainAstro.root.parent !== (astronautOverlay ? overlayScene : scene)) {
         (astronautOverlay ? overlayScene : scene).add(mainAstro.root);
       }
@@ -2077,6 +2132,7 @@ export function GoalTunnelSection() {
     window.addEventListener("wheel", onScrollInput, { passive: false });
     window.addEventListener("touchmove", onScrollInput, { passive: false });
     window.addEventListener("keydown", onScrollKey);
+    window.addEventListener("pointermove", onPointerParallax, { passive: true });
     document.addEventListener("click", onNavigate, true);
     motionQuery.addEventListener("change", onMotionChange);
 
@@ -2108,6 +2164,7 @@ export function GoalTunnelSection() {
       window.removeEventListener("wheel", onScrollInput);
       window.removeEventListener("touchmove", onScrollInput);
       window.removeEventListener("keydown", onScrollKey);
+      window.removeEventListener("pointermove", onPointerParallax);
       document.removeEventListener("click", onNavigate, true);
       motionQuery.removeEventListener("change", onMotionChange);
       window.removeEventListener("popstate", onHistoryNavigate);
