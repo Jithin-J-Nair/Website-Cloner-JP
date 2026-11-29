@@ -130,12 +130,24 @@ function applyPromptForgeCaseStudy(project: LusionProjectDetail): LusionProjectD
   } as LusionProjectDetail;
 }
 
+/** Display rename + featured plate only. Depth/motion assets stay Atlas. */
+function applyXrayExcellCard<T extends LusionProjectCard>(project: T): T {
+  if (project.id !== "atlas_motion") return project;
+  return {
+    ...project,
+    title: "Xray:// Excell",
+    thumbnail: "/sites/jithin/xray-excell-featured.png",
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+  };
+}
+
 const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
   const project = cardsById.get(id);
   if (!project) throw new Error(`Missing current Lusion archive card: ${id}`);
   // Archive card for Oryzo keeps Prompt Forge stills (not the retired cork plate).
-  return id === "oryzo_ai"
-    ? {
+  if (id === "oryzo_ai") {
+    return {
       ...project,
       title: "Prompt Forge",
       thumbnail: "/sites/jithin/promptforge-featured.png",
@@ -144,16 +156,17 @@ const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
       depthMap: "/sites/jithin/promptforge-depth.png",
       depthMapWidth: 1280,
       depthMapHeight: 832,
-    }
-    : project;
+    };
+  }
+  return applyXrayExcellCard(project);
 });
 const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
   const project = cardsById.get(id);
   if (!project) throw new Error(`Missing current Lusion featured card: ${id}`);
   // Home's first featured card uses the supplied image; the archive and
   // project detail keep their existing assets and all motion remains shared.
-  return id === "oryzo_ai"
-    ? {
+  if (id === "oryzo_ai") {
+    return {
       ...project,
       title: "Prompt Forge",
       categoriesText: "RESEARCH • STRATEGY • DESIGN • CODE • AUTOMATION",
@@ -163,9 +176,10 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
       thumbnailHeight: 832,
       depthMap: "/sites/jithin/promptforge-depth.png",
       depthMapWidth: 1280,
-      depthMapHeight: 832
-    }
-    : project;
+      depthMapHeight: 832,
+    };
+  }
+  return applyXrayExcellCard(project);
 });
 
 const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
@@ -184,7 +198,12 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
     nextProject: {
       id: nextProject.id,
       href: nextProject.route,
-      title: nextProject.id === "oryzo_ai" ? "Prompt Forge" : nextProject.title,
+      title:
+        nextProject.id === "oryzo_ai"
+          ? "Prompt Forge"
+          : nextProject.id === "atlas_motion"
+            ? "Xray:// Excell"
+            : nextProject.title,
       label: project.nextProject?.label ?? "NEXT PROJECT",
       colorBg: nextProject.theme.colorBg,
       colorText: nextProject.theme.colorText,
