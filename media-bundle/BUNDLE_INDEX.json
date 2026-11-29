@@ -476,47 +476,65 @@
     {
       "rel": "projects/atlas_motion/1.webp",
       "sz": 20768,
-      "sha": "e8e7d1ce482496d6"
+      "sha": "e8e7d1ce482496d6",
+      "md5": "70f84f491d5a60cad250f56118c04b40",
+      "bytes": 57236
     },
     {
       "rel": "projects/atlas_motion/2.webp",
       "sz": 27358,
-      "sha": "89ddc0a4c3d668ba"
+      "sha": "89ddc0a4c3d668ba",
+      "md5": "d7894990121777dd750ae3a7151c8f64",
+      "bytes": 48380
     },
     {
       "rel": "projects/atlas_motion/3.webp",
       "sz": 31442,
-      "sha": "445fd70cc39f5e7b"
+      "sha": "445fd70cc39f5e7b",
+      "md5": "9bd961ddeba8a8f78fce94d8e4e3aaf6",
+      "bytes": 53708
     },
     {
       "rel": "projects/atlas_motion/4.webp",
       "sz": 43902,
-      "sha": "22e632cdf903dbfa"
+      "sha": "22e632cdf903dbfa",
+      "md5": "5a22caaa29b737bb34498aca5b42fa67",
+      "bytes": 42454
     },
     {
       "rel": "projects/atlas_motion/5.webp",
       "sz": 16802,
-      "sha": "b3f9f139a9d2b863"
+      "sha": "b3f9f139a9d2b863",
+      "md5": "2b0fcc1b5a92ac91053481dcf81ceb7a",
+      "bytes": 41506
     },
     {
       "rel": "projects/atlas_motion/6.webp",
       "sz": 32554,
-      "sha": "da426c7762582496"
+      "sha": "da426c7762582496",
+      "md5": "d725ea08706a46c69e8b423f75b5d9d6",
+      "bytes": 36614
     },
     {
       "rel": "projects/atlas_motion/home.webp",
       "sz": 100446,
-      "sha": "ba3ff92bcc087291"
+      "sha": "ba3ff92bcc087291",
+      "md5": "8f3519a752f1443febf0c214afda4363",
+      "bytes": 60440
     },
     {
       "rel": "projects/atlas_motion/home_depth.webp",
       "sz": 7664,
-      "sha": "14e5f4a735420d04"
+      "sha": "14e5f4a735420d04",
+      "md5": "a23c8a587bd78dc762b4447c2dd24169",
+      "bytes": 15718
     },
     {
       "rel": "projects/atlas_motion/main.mp4",
       "sz": 196426,
-      "sha": "8dcef329d15086b7"
+      "sha": "8dcef329d15086b7",
+      "md5": "bb923119fcf4bf720677e4b4008eda18",
+      "bytes": 62467
     },
     {
       "rel": "projects/choo_choo_world/home.webp",

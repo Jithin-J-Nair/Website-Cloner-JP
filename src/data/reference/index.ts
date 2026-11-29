@@ -130,16 +130,74 @@ function applyPromptForgeCaseStudy(project: LusionProjectDetail): LusionProjectD
   } as LusionProjectDetail;
 }
 
-/** Display rename + featured plate only. Depth/motion assets stay Atlas. */
+const XRAY_EXCELL_ASSET_BUST = "xray-excell-1";
+const XRAY_EXCELL_CATEGORIES_TEXT = "PRODUCT • DESIGN • ENGINEERING • AUDIT • AUTOMATION";
+const XRAY_EXCELL_CATEGORIES = ["Product", "Design", "Engineering", "Audit", "Automation"];
+
+function bustAtlasAssetUrl(src: string): string {
+  if (!src.includes("/projects/atlas_motion/")) return src;
+  const [path, query = ""] = src.split("?");
+  const params = new URLSearchParams(query);
+  params.set("v", XRAY_EXCELL_ASSET_BUST);
+  return `${path}?${params.toString()}`;
+}
+
+/** Featured/archive plate + subtitle for Xray:// Excell. */
 function applyXrayExcellCard<T extends LusionProjectCard>(project: T): T {
   if (project.id !== "atlas_motion") return project;
   return {
     ...project,
     title: "Xray:// Excell",
+    categoriesText: XRAY_EXCELL_CATEGORIES_TEXT,
+    categories: XRAY_EXCELL_CATEGORIES,
     thumbnail: "/sites/jithin/xray-excell-featured.png",
     thumbnailWidth: 1440,
     thumbnailHeight: 900,
+    depthMap: bustAtlasAssetUrl("/assets/projects/atlas_motion/home_depth.webp"),
+    depthMapWidth: 720,
+    depthMapHeight: 450,
   };
+}
+
+/** Case-study media: bust URLs + force horizontal 1440×900 panels (Prompt Forge pattern). */
+function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+  if (project.id !== "atlas_motion") return project;
+  const media = project.media.map((item) => {
+    const next = { ...item } as Record<string, unknown>;
+    if (typeof next.desktopSrc === "string") next.desktopSrc = bustAtlasAssetUrl(next.desktopSrc);
+    if (typeof next.mobileSrc === "string") next.mobileSrc = bustAtlasAssetUrl(next.mobileSrc);
+    if ("declaredWidth" in next) {
+      next.declaredWidth = 1440;
+      next.declaredHeight = 900;
+      next.actualWidth = 1440;
+      next.actualHeight = 900;
+    }
+    if (next.type === "video") {
+      next.durationSec = 4;
+      next.fps = 30;
+    }
+    return next;
+  }) as LusionProjectDetail["media"];
+
+  return {
+    ...project,
+    title: "Xray:// Excell",
+    categoriesText: XRAY_EXCELL_CATEGORIES_TEXT,
+    categories: XRAY_EXCELL_CATEGORIES,
+    thumbnail: bustAtlasAssetUrl("/assets/projects/atlas_motion/home.webp"),
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+    depthMap: bustAtlasAssetUrl("/assets/projects/atlas_motion/home_depth.webp"),
+    media,
+    meta: {
+      ...project.meta,
+      title: "Jithin - Xray:// Excell",
+      description: "X-RAY://EXCEL — Excel tangle detection for Japanese accounting and budgeting.",
+      ogTitle: "Jithin - Xray:// Excell",
+      ogDescription: "Detect broken formulas, full-width characters, and cross-file links — download a clean copy without overwriting the original.",
+      ogImage: bustAtlasAssetUrl("/assets/projects/atlas_motion/home.webp"),
+    },
+  } as LusionProjectDetail;
 }
 
 const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
@@ -189,7 +247,7 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   if (!project || !nextProject) {
     throw new Error(`Missing current Lusion project detail while assembling route: ${id}`);
   }
-  const resolved = applyPromptForgeCaseStudy(project);
+  const resolved = applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project));
   return {
     ...resolved,
     archiveIndex: index + 1,

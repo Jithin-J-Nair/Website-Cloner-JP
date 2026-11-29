@@ -99,7 +99,9 @@ function ProjectMediaCard({
   const fallbackPoster =
     projectId === "oryzo_ai"
       ? "/assets/projects/oryzo_ai/home.webp?v=promptforge-2"
-      : `/assets/projects/${projectId}/home.webp`;
+      : projectId === "atlas_motion"
+        ? "/assets/projects/atlas_motion/home.webp?v=xray-excell-1"
+        : `/assets/projects/${projectId}/home.webp`;
 
   if (item.type === "text" && "text" in item) {
     const fontSizeEm = "fontSizeEm" in item && typeof item.fontSizeEm === "number" ? item.fontSizeEm : 1.5;

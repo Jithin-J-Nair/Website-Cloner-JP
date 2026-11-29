@@ -66,7 +66,10 @@ function buildHeaders(mime: string, extra: Record<string, string> = {}): Record<
 /** Prompt Forge replaced Oryzo binaries under the same paths; avoid hour-long
  * stale caches of the retired cork/controller/founder frames. */
 function cacheControlForRelPath(relPath: string): string {
-  if (relPath.startsWith("projects/oryzo_ai/")) {
+  if (
+    relPath.startsWith("projects/oryzo_ai/") ||
+    relPath.startsWith("projects/atlas_motion/")
+  ) {
     return "public, max-age=0, must-revalidate";
   }
   return "public, max-age=3600";
