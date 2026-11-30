@@ -13,8 +13,9 @@ export const SAMPLE_URLS = {
   uiClick: "/sites/jithin/audio/ui-click.ogg?v=restore3",
 } as const;
 
-/** Default home/site bed — user-supplied lofi loop. */
-export const LOFI_BGM_URL = "/sites/jithin/audio/lofi-bgm.ogg?v=1";
+/** Default home/site bed — user-supplied lofi loop (m4a primary, ogg fallback). */
+export const LOFI_BGM_URL = "/sites/jithin/audio/lofi-bgm.m4a?v=2";
+export const LOFI_BGM_FALLBACK_URL = "/sites/jithin/audio/lofi-bgm.ogg?v=2";
 
 export type SampleId = keyof typeof SAMPLE_URLS;
 

@@ -22,4 +22,4 @@ Live `https://lusion.co/assets/audios/*` was inspected for structure only and is
 
 | File | Source | Role |
 |---|---|---|
-| `lofi-bgm.ogg` / `lofi-bgm.m4a` | User-supplied `lofi-bgm.m4a` | Default home/site loop; ducks through vortex→glass, then fades back |
+| `lofi-bgm.m4a` (primary) / `lofi-bgm.ogg` (fallback) | User-supplied `lofi-bgm.m4a` | Default home/site loop; autoplays on load; gain-ducks through vortex→glass, then fades back without restart |
