@@ -15,3 +15,7 @@ Royalty-free Mixkit Sound Effects (Mixkit License — free for commercial / pers
 Live `https://lusion.co/assets/audios/*` was inspected for structure only and is **not** bundled.
 
 **v=lunar2:** replaced a mistaken Mixkit ambient that decoded as insect/nature chirps.
+
+| File | Source | Role |
+|---|---|---|
+| `lofi-bgm.ogg` / `lofi-bgm.m4a` | User-supplied `lofi-bgm.m4a` | Default home/site loop; ducks through vortex→glass, then fades back |

@@ -5,6 +5,10 @@
 export type JourneyStage = "home" | "black-title" | "solar" | "tesseract" | "white-transition" | "blue" | "glass" | "fracture" | "contact";
 export type StemName = "orbit" | "pulse" | "bass" | "prism" | "resolve";
 export const STEM_NAMES: readonly StemName[] = ["orbit", "pulse", "bass", "prism", "resolve"];
+/** Lofi bed stays quiet from vortex shaft through glass shatter, then fades back. */
+export const LOFI_QUIET_STAGES: ReadonlySet<JourneyStage> = new Set([
+  "tesseract", "white-transition", "blue", "glass", "fracture",
+]);
 export interface JourneyAudioInput {
   active: boolean;
   title: boolean;

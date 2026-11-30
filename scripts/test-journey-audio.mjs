@@ -56,16 +56,18 @@ try {
   assert.equal(creations,1);assert.equal(engine.snapshot().loops,5);
   // Five journey stems + About bed + pour grain share one start clock.
   assert.equal(ctx.sources.filter(n=>n.loop).length,7);assert.equal(new Set(ctx.sources.map(n=>n.startAt)).size,1);
-  assert.ok(ctx.gains.slice(5,10).every(g=>g.gain.calls.some(c=>c[0]==='set'&&c[1]===0&&c[2]===.025)),'stem gains hold zero until scheduled common start, then fade');
+  assert.ok(ctx.gains.slice(6,11).every(g=>g.gain.calls.some(c=>c[0]==='set'&&c[1]===0&&c[2]===.025)),'stem gains hold zero until scheduled common start, then fade');
+  // Capture before one-shot SFX allocate extra gains into ctx.gains.
+  const lofiGainNode=ctx.gains[5];
   const count=ctx.sources.length;engine.setEnabled(false);assert.equal(ctx.gains[0].gain.calls.at(-1)[1],0);engine.setEnabled(true);await tick();assert.equal(ctx.sources.length,count);
   console.log('PASS async enable cancellation, rapid toggling and shared coherent loop sources');
   ctx.currentTime=.045;journey.update(input({tunnel:.36}));await tick();
-  // Stem gains start at index 5 after master/music/effects/about/pour.
+  // Stem gains start at index 6 after master/music/effects/about/pour/lofi.
   // Blue prism target is .92; fractional FROM after 20ms of the 90ms ramp:
-  const firstHeld=ctx.gains[8].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.92*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
+  const firstHeld=ctx.gains[9].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.92*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
   ctx.currentTime=.060;journey.update(input({tunnel:.94}));await tick();
   // Shaft prism is .22 while retargeting back toward blue .92
-  const secondHeld=ctx.gains[8].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.22-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
+  const secondHeld=ctx.gains[9].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.22-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
   const cases=[['home',{active:false}],['black-title',{title:true}],['solar',{emergence:true}],['tesseract',{tunnel:.4}],['white-transition',{tunnel:.822}],['blue',{tunnel:.94}],['glass',{tunnel:1,drop:.18}],['fracture',{tunnel:1,drop:.55,fractureVisible:true}],['contact',{tunnel:1,drop:1,wait:.2}]];
   for(const [name,values]of cases)assert.equal(journeyMix(input(values)).stage,name);
   for(const values of [{tunnel:.94},{tunnel:.822},{tunnel:.4},{emergence:true}]){journey.update(input(values));await tick();assert.equal(engine.snapshot().stage,journeyMix(input(values)).stage);}
@@ -115,8 +117,16 @@ try {
   assert.equal(engine.snapshot().aboutActive,true);assert.ok(Math.abs(engine.snapshot().aboutDepth-.7)<1e-9);
   assert.equal(ctx.gains[1].gain.calls.at(-1)[1],0,'journey music ducked on About');
   assert.ok(ctx.gains[3].gain.calls.at(-1)[1]>0.3,'about bed audible');
+  assert.equal(lofiGainNode.gain.calls.at(-1)[1],0,'lofi quiet on About');
   engine.setPouring(true);await tick();assert.equal(engine.snapshot().pouring,true);assert.ok(ctx.gains[4].gain.calls.at(-1)[1]>0.1);
   engine.setPouring(false);about.release();await tick();assert.equal(engine.snapshot().aboutActive,false);assert.equal(engine.snapshot().pouring,false);
+  // Lofi ducks through vortex→glass without stopping, then returns on contact.
+  const lofiJourney=engine.acquireJourney();
+  lofiJourney.update(input({tunnel:.4}));await tick();
+  assert.ok(lofiGainNode.gain.calls.at(-1)[1]<=0.03,'lofi quiet in vortex');
+  lofiJourney.update(input({tunnel:1,drop:1,wait:.2}));await tick();
+  assert.ok(lofiGainNode.gain.calls.at(-1)[1]>=0.3,'lofi resumes smoothly after glass');
+  lofiJourney.release();
   detach();assert.equal(engine.snapshot().loops,0);const reattach=engine.attach();engine.setEnabled(true);await tick();assert.equal(creations,1);assert.equal(engine.snapshot().loops,5);reattach();engine.dispose();
   console.log('PASS pause, visibility, stale lease/unmount, remount and bounded source lifecycle');
   const missing=new JourneySoundEngine(()=>null);assert.equal(missing.setEnabled(false),false);assert.equal(missing.setEnabled(true),false);assert.equal(missing.snapshot().status,'unavailable');
