@@ -1,7 +1,7 @@
 "use client";
 
 import { crossesFracture, IDLE_JOURNEY, journeyMix, STEM_NAMES, type JourneyAudioInput, type JourneyMix } from "./journey-audio-state";
-import { createFracture, createScore } from "./journey-score";
+import { createFracture, createGlassTension, createScore } from "./journey-score";
 
 type AudioStatus = "off" | "starting" | "on" | "suspended" | "unavailable";
 type Ramp = { from: number; to: number; start: number; end: number };
@@ -27,6 +27,7 @@ export class JourneySoundEngine {
   private voices = new Map<AudioScheduledSourceNode, GainNode>();
   private score: ReturnType<typeof createScore> | null = null;
   private fracture: AudioBuffer | null = null;
+  private glassTension: AudioBuffer | null = null;
   private ramps = new WeakMap<AudioParam, Ramp>();
   private requested = false;
   private hidden = false;
@@ -41,6 +42,8 @@ export class JourneySoundEngine {
   private previous: JourneyAudioInput | null = null;
   private pending = false;
   private fracturePending = false;
+  /** Audio-clock deadline: duck the looping score under the glass impact. */
+  private duckUntil = 0;
   private mix: JourneyMix = journeyMix(IDLE_JOURNEY);
   private listeners = new Set<() => void>();
   private cleanListeners: (() => void) | null = null;
@@ -182,6 +185,7 @@ export class JourneySoundEngine {
     if (!this.ctx || !this.stageFilter || this.stems.length) return;
     this.score ??= createScore(this.ctx);
     this.fracture ??= createFracture(this.ctx);
+    this.glassTension ??= createGlassTension(this.ctx);
     const at = this.ctx.currentTime + 0.025;
     for (const name of STEM_NAMES) {
       const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
@@ -237,20 +241,35 @@ export class JourneySoundEngine {
     try { this.apply(); } catch (error) { this.fail(error, this.epoch); }
   }
   private apply() {
-    const mix = journeyMix(this.latest), changed = mix.stage !== this.mix.stage;
+    const mix = journeyMix(this.latest), from = this.mix.stage, changed = mix.stage !== from;
     this.mix = mix;
     if (changed) { this.record("stage"); this.notify(); }
     if (!this.ctx || !this.master || !this.music || !this.effects || !this.stageFilter || !this.holdFilter) return;
     const audible = this.requested && !this.hidden && this.ctx.state === "running";
+    const now = this.ctx.currentTime;
+    const ducked = now < this.duckUntil;
+    const musicTarget = this.latest.paused || this.overlayPaused ? 0 : (ducked ? mix.level * 0.06 : mix.level);
     this.ramp(this.master.gain, audible ? 0.65 : 0, 0.035);
-    this.ramp(this.music.gain, this.latest.paused || this.overlayPaused ? 0 : mix.level);
+    this.ramp(this.music.gain, musicTarget, ducked ? 0.035 : 0.09);
     this.ramp(this.effects.gain, this.latest.paused || this.overlayPaused ? 0 : 0.65);
     this.ramp(this.stageFilter.frequency, Math.round(mix.cutoff));
     this.ramp(this.holdFilter.frequency, this.held ? 650 : 11000, 0.12);
     this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
+    // Forward entry into glass (after vortex/blue): rising stress before the shatter.
+    if (
+      changed && mix.stage === "glass" && (from === "blue" || from === "white-transition") &&
+      audible && !this.latest.paused && !this.overlayPaused && this.glassTension
+    ) {
+      this.record("glass-tension");
+      this.playTransient(this.glassTension, 0.48);
+    }
     if (this.fracturePending && audible && !this.latest.paused && !this.overlayPaused && this.fracture) {
       this.fracturePending = false; this.fractureEvents++; this.record("fracture");
-      this.playTransient(this.fracture, 0.70);
+      // Hard duck under the shatter so the pane body + shard cascade reads as the
+      // impact after vortex / blue / monitor reveal — then the score blooms back.
+      this.duckUntil = now + 0.38;
+      this.ramp(this.music.gain, mix.level * 0.06, 0.02);
+      this.playTransient(this.fracture, 0.92);
     }
   }
   /** Overlay/video ducking is independent of the current scene mix. */
@@ -313,7 +332,8 @@ export class JourneySoundEngine {
     this.clearGraph();
     if (this.ctx) { this.ctx.onstatechange = null; void this.ctx.close().catch(() => {}); }
     this.ctx = null; this.master = this.music = this.effects = null; this.stageFilter = this.holdFilter = null;
-    this.score = null; this.fracture = null; this.status = "off"; this.ramps = new WeakMap(); this.notify();
+    this.score = null; this.fracture = null; this.glassTension = null; this.duckUntil = 0;
+    this.status = "off"; this.ramps = new WeakMap(); this.notify();
   }
 }
 export const soundEngine = new JourneySoundEngine();

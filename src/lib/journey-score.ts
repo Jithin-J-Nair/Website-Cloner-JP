@@ -49,23 +49,117 @@ export function createScore(ctx: BaseAudioContext): Map<StemName, AudioBuffer> {
   }
   return result;
 }
-/** Original glass-like transient: seeded noise + decaying inharmonic modes.
- * It is an authored substitute, not a recording of the reference glass effect.
+/** Rising glass-stress whoosh as the monitor appears after the blue corridor.
+ * Plays once on forward entry into the glass stage; fracture is the impact.
+ */
+export function createGlassTension(ctx: BaseAudioContext): AudioBuffer {
+  const duration = 0.55;
+  const rate = SCORE_SAMPLE_RATE;
+  const n = Math.round(duration * rate);
+  const buffer = ctx.createBuffer(2, n, rate);
+  const left = buffer.getChannelData(0);
+  const right = buffer.getChannelData(1);
+  let seedL = 4091;
+  let seedR = 7331;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    seedL = (Math.imul(seedL, 1664525) + 1013904223) | 0;
+    seedR = (Math.imul(seedR, 1664525) + 1013904223) | 0;
+    const nl = seedL / 2147483648;
+    const nr = seedR / 2147483648;
+    const rise = Math.pow(t / duration, 1.35);
+    const gate = Math.min(1, t / 0.04) * Math.max(0, 1 - (t - 0.42) / 0.13);
+    const hiss = (nl * 0.55 + nr * 0.45) * rise * 0.16;
+    const tone =
+      Math.sin(TAU * (920 + 2400 * rise) * t) * 0.07 * rise +
+      Math.sin(TAU * (1480 + 3100 * rise) * t) * 0.045 * rise;
+    const grit = (nl - nr) * rise * 0.05;
+    left[i] = (hiss + tone + grit) * gate;
+    right[i] = (hiss * 0.92 + tone * 1.05 - grit) * gate;
+  }
+  return buffer;
+}
+
+/** Original cinematic glass shatter after vortex → blue → monitor reveal.
+ * Layered impact body, plate crack, cascading crystalline shards, and short
+ * room air. Authored substitute — not a recording of the reference effect.
+ * Duration locked at 0.95s (journey-audio unit contract).
  */
 export function createFracture(ctx: BaseAudioContext): AudioBuffer {
-  const buffer = ctx.createBuffer(2, SCORE_SAMPLE_RATE * 0.95, SCORE_SAMPLE_RATE);
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel);
-    let seed = 1827 + channel * 719;
-    for (let i = 0; i < data.length; i++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-      const t = i / SCORE_SAMPLE_RATE;
-      const attack = Math.min(1, t / 0.003);
-      const tail = Math.max(0, 1 - t / 0.95);
-      const noise = (seed / 2147483648) * Math.exp(-t * 17) * 0.27;
-      let ring = 0;
-      for (const hz of [1137, 1789, 2711, 4219]) ring += Math.sin(TAU * (hz + channel * 13) * t) * Math.exp(-t * 7.5) * 0.035;
-      data[i] = (noise + ring) * attack * tail;
+  const duration = 0.95;
+  const rate = SCORE_SAMPLE_RATE;
+  const n = Math.round(duration * rate);
+  const buffer = ctx.createBuffer(2, n, rate);
+  const left = buffer.getChannelData(0);
+  const right = buffer.getChannelData(1);
+  // Secondary shard strikes after the main pane failure (time, pan −1..1, Hz, amp).
+  const shards = [
+    [0.016, -0.72, 4820, 0.24], [0.038, 0.58, 6180, 0.20], [0.062, -0.38, 3940, 0.17],
+    [0.091, 0.82, 7340, 0.15], [0.124, -0.88, 5410, 0.13], [0.168, 0.28, 8860, 0.11],
+    [0.218, -0.48, 4560, 0.09], [0.295, 0.66, 6520, 0.07], [0.390, -0.22, 5180, 0.05],
+    [0.520, 0.42, 7760, 0.035],
+  ] as const;
+  const modes = [780, 1240, 1860, 2480, 3120, 4210, 5680, 7340];
+  let seedL = 1827;
+  let seedR = 2545;
+  const noise = (side: "l" | "r") => {
+    if (side === "l") {
+      seedL = (Math.imul(seedL, 1664525) + 1013904223) | 0;
+      return seedL / 2147483648;
+    }
+    seedR = (Math.imul(seedR, 1664525) + 1013904223) | 0;
+    return seedR / 2147483648;
+  };
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    const nl = noise("l");
+    const nr = noise("r");
+    // A — pane body thud (pitch-falling sub + mid punch)
+    const thudEnv = Math.min(1, t / 0.002) * Math.exp(-t * 26);
+    const thud =
+      Math.sin(TAU * (38 + 110 * Math.exp(-t * 42)) * t) * 0.58 * thudEnv +
+      Math.sin(TAU * 86 * t) * 0.20 * thudEnv;
+    // B — broadband crack transient
+    const crackEnv = Math.min(1, t / 0.0012) * Math.exp(-t * 24);
+    const crackL = nl * crackEnv * 0.62;
+    const crackR = nr * crackEnv * 0.62;
+    // C — inharmonic glass plate modes (stereo detune)
+    let modeL = 0;
+    let modeR = 0;
+    for (let m = 0; m < modes.length; m++) {
+      const amp = (0.09 / (1 + m * 0.32)) * Math.min(1, t / 0.002) * Math.exp(-t * (4.2 + m * 1.7));
+      modeL += Math.sin(TAU * (modes[m] + 9) * t) * amp;
+      modeR += Math.sin(TAU * (modes[m] - 7) * t) * amp;
+    }
+    // D — cascading shard tinkles with stereo scatter
+    let shardL = 0;
+    let shardR = 0;
+    for (const [at, pan, hz, amp] of shards) {
+      const age = t - at;
+      if (age < 0 || age > 0.38) continue;
+      const env = Math.min(1, age / 0.001) * Math.exp(-age * 17);
+      const tone =
+        Math.sin(TAU * hz * age) * 0.55 +
+        Math.sin(TAU * hz * 1.51 * age) * 0.28 +
+        Math.sin(TAU * hz * 2.19 * age) * 0.12;
+      const grit = (age < 0.01 ? Math.min(1, age / 0.001) * Math.exp(-age * 90) : 0) * (pan < 0 ? nl : nr) * 0.4;
+      const sample = (tone + grit) * env * amp;
+      shardL += sample * (0.4 + (1 - pan) * 0.5);
+      shardR += sample * (0.4 + (1 + pan) * 0.5);
+    }
+    // E — short room air after the break
+    const air = (1 - Math.exp(-t * 35)) * Math.exp(-t * 3.1) * 0.045;
+    const gate = t < 0.84 ? 1 : Math.max(0, 1 - (t - 0.84) / 0.11);
+    left[i] = (thud + crackL + modeL + shardL + nl * air) * gate;
+    right[i] = (thud + crackR + modeR + shardR + nr * air) * gate;
+  }
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+  if (peak > 1e-6) {
+    const scale = 0.92 / peak;
+    for (let i = 0; i < n; i++) {
+      left[i] *= scale;
+      right[i] *= scale;
     }
   }
   return buffer;

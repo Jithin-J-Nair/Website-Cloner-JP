@@ -14,7 +14,7 @@ try {
   }
   const {JourneySoundEngine}=await import(pathToFileURL(`${dir}/audio.mjs`));
   const {journeyMix,IDLE_JOURNEY,crossesFracture}=await import(pathToFileURL(`${dir}/journey-audio-state.mjs`));
-  const {createScore,createFracture}=await import(pathToFileURL(`${dir}/journey-score.mjs`));
+  const {createScore,createFracture,createGlassTension}=await import(pathToFileURL(`${dir}/journey-score.mjs`));
   const input=(values={})=>({...IDLE_JOURNEY,active:true,...values});
   const tick=async()=>{await Promise.resolve();await Promise.resolve();};
   class Param {
@@ -74,6 +74,10 @@ try {
   engine.setHeld(true);await tick();assert.equal(ctx.filters[1].frequency.calls.at(-1)[1],650);assert.equal(engine.snapshot().cutoff,cutoff);
   for(const event of ['pointerup','pointercancel','lostpointercapture','blur']){engine.setHeld(true);await tick();window.dispatchEvent(new Event(event));await tick();assert.equal(engine.snapshot().held,false);assert.equal(ctx.filters[1].frequency.calls.at(-1)[1],11000);assert.equal(engine.snapshot().cutoff,cutoff);}
   console.log('PASS composable hold API and every interruption release; production pointer-down intentionally unbound');
+  // Forward blue → glass fires a one-shot tension whoosh before the shatter.
+  journey.update(input({tunnel:.94}));await tick();
+  journey.update(input({tunnel:1,drop:.18}));await tick();
+  assert.ok(engine.snapshot().events.some(e=>e.type==='glass-tension'));
   journey.update(input({tunnel:1,drop:.2}));await tick();journey.update(input({tunnel:1,drop:.4,fractureVisible:true}));await tick();assert.equal(engine.snapshot().fractureEvents,1);
   for(let i=0;i<10;i++){journey.update(input({tunnel:1,drop:.5,fractureVisible:true}));await tick();}assert.equal(engine.snapshot().fractureEvents,1);
   journey.update(input({tunnel:1,drop:.2}));await tick();journey.update(input({tunnel:1,drop:.5,fractureVisible:true}));await tick();assert.equal(engine.snapshot().fractureEvents,2);
@@ -99,6 +103,11 @@ try {
   const c=new Context(),score=createScore(c);assert.equal(score.size,5);
   const fracture=createFracture(c);
   assert.ok(Math.abs(fracture.duration-.95)<1e-9,'fracture transient is a tight sub-second impact, not a long shatter wash');
+  assert.ok(fracture.getChannelData(0).every(Number.isFinite));
+  assert.ok(Math.max(...fracture.getChannelData(0).map(Math.abs))<=0.921);
+  const tension=createGlassTension(c);
+  assert.ok(Math.abs(tension.duration-.55)<1e-9,'glass tension is a short pre-shatter whoosh');
+  assert.ok(tension.getChannelData(0).every(Number.isFinite));
   for(const buffer of score.values()){const l=buffer.getChannelData(0);assert.ok(l.every(Number.isFinite));assert.ok(Math.max(...l.subarray(0,1000))<.7);assert.ok(Math.abs(l[0]-l.at(-1))<.02,'continuous loop seam');}
   const rms=b=>{let s=0;for(const v of b.getChannelData(0))s+=v*v;return Math.sqrt(s/b.length);};assert.ok(new Set([...score.values()].map(b=>rms(b).toFixed(4))).size>=3);
   globalThis.window=oldWindow;globalThis.document=oldDocument;
