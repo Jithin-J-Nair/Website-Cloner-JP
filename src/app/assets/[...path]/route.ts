@@ -69,7 +69,8 @@ function cacheControlForRelPath(relPath: string): string {
   if (
     relPath.startsWith("projects/oryzo_ai/") ||
     relPath.startsWith("projects/atlas_motion/") ||
-    relPath.startsWith("projects/devin_ai/")
+    relPath.startsWith("projects/devin_ai/") ||
+    relPath.startsWith("projects/of_the_oak/")
   ) {
     return "public, max-age=0, must-revalidate";
   }

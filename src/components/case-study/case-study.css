@@ -25,17 +25,19 @@
 .case-study .case-panel[data-panel-type="text"] { aspect-ratio:auto; }
 .case-study .case-media { height:100%; border-radius:var(--global-border-radius,20px); aspect-ratio:auto!important; box-shadow:none; }
 .case-study [data-case-pixels="ready"] .case-media img,.case-study [data-case-pixels="ready"] .case-media video { opacity:0; }
-/* Prompt Forge / Xray:// Excell / Silent Fleet: never paint stale DOM posters
+/* Prompt Forge / Xray / Silent Fleet / Luna: never paint stale DOM posters
  * before WebGL samples the busted replacement sources. Blank until ready. */
 .case-study[data-case-study="oryzo_ai"] .case-media img,
 .case-study[data-case-study="oryzo_ai"] .case-media video,
 .case-study[data-case-study="atlas_motion"] .case-media img,
 .case-study[data-case-study="atlas_motion"] .case-media video,
 .case-study[data-case-study="devin_ai"] .case-media img,
-.case-study[data-case-study="devin_ai"] .case-media video { opacity:0; }
+.case-study[data-case-study="devin_ai"] .case-media video,
+.case-study[data-case-study="of_the_oak"] .case-media img,
+.case-study[data-case-study="of_the_oak"] .case-media video { opacity:0; }
 .case-study #case-gallery-canvas { position:fixed; inset:0; width:100%; height:100vh; z-index:3; pointer-events:none; }
 .case-study .case-text { display:grid; align-items:center; padding:0 1.2em; margin:1em 0; white-space:normal; line-height:1.4; }
-.case-study .case-text p { margin:0; }
+.case-study .case-text p { margin:0; white-space:pre-line; }
 .case-study .case-next { position:relative; flex:none; width:100vw; height:auto; background:#f3f4f9; color:#c2c3c7; }
 .case-study .case-next > a { display:flex; flex-direction:column; justify-content:flex-start; height:auto; padding:2vh var(--base-padding-x); transform:translateY(var(--case-next-y,0px)); }
 .case-study .case-next h2 { margin:0; max-width:10ch; font-size:4.5em; font-weight:400; line-height:.95; letter-spacing:-.025em; }

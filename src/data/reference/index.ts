@@ -139,6 +139,25 @@ const SILENT_FLEET_CATEGORIES = ["NASA HACKATON 2026"];
 const SILENT_FLEET_ASSET_BUST = "silent-fleet-1";
 const SILENT_FLEET_REPO = "https://github.com/Jithin-J-Nair/Silent-Fleet-";
 
+const LUNA_CATEGORIES_TEXT = "AI AGENT • AI VOICE ASSISTANT • PERSONAL AI • DESKTOP ORACLE";
+const LUNA_CATEGORIES = [
+  "AI Agent",
+  "AI Voice Assistant",
+  "Personal AI",
+  "Desktop Oracle",
+];
+const LUNA_TITLE = "LUNA v5 AI";
+const LUNA_ASSET_BUST = "luna-2";
+const LUNA_REPO = "https://github.com/Jithin-J-Nair/Luna-AI-v5";
+
+function bustOakAssetUrl(src: string): string {
+  if (!src.includes("/projects/of_the_oak/")) return src;
+  const [path, query = ""] = src.split("?");
+  const params = new URLSearchParams(query);
+  params.set("v", LUNA_ASSET_BUST);
+  return `${path}?${params.toString()}`;
+}
+
 function bustDevinAssetUrl(src: string): string {
   if (!src.includes("/projects/devin_ai/")) return src;
   const [path, query = ""] = src.split("?");
@@ -186,6 +205,24 @@ function applySilentFleetCard<T extends LusionProjectCard>(project: T): T {
     depthMap: "/sites/jithin/silent-fleet-depth.png?v=2",
     depthMapWidth: 1440,
     depthMapHeight: 900,
+  };
+}
+
+/** Featured/archive plate + subtitle for Luna (replaces Of The Oak). */
+function applyLunaCard<T extends LusionProjectCard>(project: T): T {
+  if (project.id !== "of_the_oak") return project;
+  return {
+    ...project,
+    title: LUNA_TITLE,
+    categoriesText: LUNA_CATEGORIES_TEXT,
+    categories: LUNA_CATEGORIES,
+    // Letterboxed to card pt-[65%] aspect so object-cover cannot clip LUNA.
+    thumbnail: "/sites/jithin/luna-featured.webp?v=2",
+    thumbnailWidth: 1440,
+    thumbnailHeight: 936,
+    depthMap: "/sites/jithin/luna-depth.png?v=2",
+    depthMapWidth: 1440,
+    depthMapHeight: 936,
   };
 }
 
@@ -351,6 +388,100 @@ function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectD
   } as LusionProjectDetail;
 }
 
+/** Case-study media + README copy for LUNA v5 AI (replaces Of The Oak). */
+function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+  if (project.id !== "of_the_oak") return project;
+
+  const pipelineTextEn =
+    "I engineered LUNA v5 as a voice-native desktop agent that sees your screen, drives your apps, and answers in your place—Gemini Live conversation, local long-term memory, and a Dedsec-grade command HUD unified in one listen–think–act loop.";
+  const pipelineTextJa =
+    "画面を見てアプリを動かし、あなたに代わって応える音声ネイティブなデスクトップエージェントとして、私は LUNA v5 を設計しました。Gemini Live によるリアルタイム対話、端末内の長期メモリ、Dedsec 級コマンド HUD を、聴取・思考・実行の一連のループとして統合しています。";
+  const dedsecNoteEn =
+    "* Dedsec — my personal codename for LUNA’s on-device security spine: every memory shard, mic frame, and plugin handshake stays sealed on this machine until I open the gate.";
+  const dedsecNoteJa =
+    "* Dedsec — 私が名付けた LUNA 専用の端末内セキュリティ骨格。メモリ断片・マイク映像・プラグイン接続のすべてを、私が開錠するまでこのマシンの中に封じます。";
+
+  const media = project.media.map((item) => {
+    const next = { ...item } as Record<string, unknown>;
+    if (typeof next.desktopSrc === "string") next.desktopSrc = bustOakAssetUrl(next.desktopSrc);
+    if (typeof next.mobileSrc === "string") next.mobileSrc = bustOakAssetUrl(next.mobileSrc);
+    if (next.type === "text") {
+      next.text = `${pipelineTextEn}\n\n${pipelineTextJa}\n\n\n${dedsecNoteEn}\n${dedsecNoteJa}`;
+      next.fontSizeEm = 1.35;
+    } else if ("declaredWidth" in next) {
+      next.declaredWidth = 1440;
+      next.declaredHeight = 900;
+      next.actualWidth = 1440;
+      next.actualHeight = 900;
+    }
+    if (next.type === "video") {
+      next.durationSec = 4;
+      next.fps = 25;
+      next.fullscreen = false;
+    }
+    return next;
+  }) as LusionProjectDetail["media"];
+
+  const overview = `${LUNA_REPO}#luna`;
+  const architecture = `${LUNA_REPO}#system-architecture`;
+  const capabilities = `${LUNA_REPO}#core-capabilities`;
+
+  return {
+    ...project,
+    title: LUNA_TITLE,
+    categoriesText: LUNA_CATEGORIES_TEXT,
+    categories: LUNA_CATEGORIES,
+    thumbnail: bustOakAssetUrl("/assets/projects/of_the_oak/home.webp"),
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+    depthMap: bustOakAssetUrl("/assets/projects/of_the_oak/home_depth.webp"),
+    media,
+    meta: {
+      ...project.meta,
+      title: `Jithin - ${LUNA_TITLE}`,
+      description: "A voice-driven desktop AI that sees your screen, runs your apps, and answers for you.",
+      ogTitle: `Jithin - ${LUNA_TITLE}`,
+      ogDescription: "Watch. Operate. Send. Reply. Beside you — or as you.",
+      ogImage: bustOakAssetUrl("/assets/projects/of_the_oak/home.webp"),
+    },
+    paragraphs: [
+      {
+        text: "LUNA is a desktop-first, voice-driven AI assistant built with Python and PyQt. It supports real-time conversation, background tasks, routines, local and remote model providers, and direct system automation—watch, operate, send, and reply beside you or as you.",
+        html: "LUNA is a desktop-first, voice-driven AI assistant built with Python and PyQt. It supports real-time conversation, background tasks, routines, local and remote model providers, and direct system automation—<a href=\"https://github.com/Jithin-J-Nair/Luna-AI-v5#core-capabilities\">watch, operate, send, and reply</a> beside you or as you.",
+        links: [{ label: "watch, operate, send, and reply", href: capabilities }],
+      },
+      {
+        text: "Dedsec v5 / LUNA OS pairs Gemini Live voice with on-device memory, a plugin manager, and a command HUD—screen vision, app control, messaging, and continuous listen–think–speak sessions without shipping private facts off the machine.",
+        html: "Dedsec v5 / LUNA OS pairs Gemini Live voice with on-device memory, a plugin manager, and a command HUD—screen vision, app control, messaging, and continuous listen–think–speak sessions without shipping private facts off the machine. See <a href=\"https://github.com/Jithin-J-Nair/Luna-AI-v5#system-architecture\">Architecture</a> and <a href=\"https://github.com/Jithin-J-Nair/Luna-AI-v5#core-capabilities\">Capabilities</a>.",
+        links: [
+          { label: "Architecture", href: architecture },
+          { label: "Capabilities", href: capabilities },
+        ],
+      },
+    ],
+    services: [
+      "Python",
+      "PyQt",
+      "Gemini Live",
+      "Voice",
+      "Desktop Automation",
+      "Plugins",
+    ],
+    links: [
+      { label: "GitHub", href: LUNA_REPO },
+      { label: "Overview", href: overview },
+      { label: "Architecture", href: architecture },
+      { label: "Capabilities", href: capabilities },
+    ],
+    launchCta: {
+      label: "Launch Project",
+      href: LUNA_REPO,
+      isVimeoOverlay: false,
+      vimeoId: null,
+    },
+  } as LusionProjectDetail;
+}
+
 const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
   const project = cardsById.get(id);
   if (!project) throw new Error(`Missing current Lusion archive card: ${id}`);
@@ -367,7 +498,7 @@ const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
-  return applySilentFleetCard(applyXrayExcellCard(project));
+  return applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project)));
 });
 const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
   const project = cardsById.get(id);
@@ -388,7 +519,7 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
-  return applySilentFleetCard(applyXrayExcellCard(project));
+  return applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project)));
 });
 
 const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
@@ -398,7 +529,9 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   if (!project || !nextProject) {
     throw new Error(`Missing current Lusion project detail while assembling route: ${id}`);
   }
-  const resolved = applySilentFleetCaseStudy(applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project)));
+  const resolved = applyLunaCaseStudy(
+    applySilentFleetCaseStudy(applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project)))
+  );
   return {
     ...resolved,
     archiveIndex: index + 1,
@@ -414,7 +547,9 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
             ? "Xray:// Excell"
             : nextProject.id === "devin_ai"
               ? "Silent Fleet"
-              : nextProject.title,
+              : nextProject.id === "of_the_oak"
+                ? LUNA_TITLE
+                : nextProject.title,
       label: project.nextProject?.label ?? "NEXT PROJECT",
       colorBg: nextProject.theme.colorBg,
       colorText: nextProject.theme.colorText,
