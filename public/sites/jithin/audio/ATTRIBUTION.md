@@ -5,9 +5,10 @@ Royalty-free Mixkit Sound Effects (Mixkit License — free for commercial / pers
 | File | Mixkit preview IDs used | Role |
 |---|---|---|
 | `about-bed.ogg` | `2465` + `2488` (layered, truncated, loudnorm) | Lunar / void About ambient — **not** nature |
-| `vortex-breakthrough.ogg` | `1489` + `1714` + `787` | Vortex enter + time-space flash |
+| `vortex-whoosh.ogg` | Mixkit whoosh bank | Astronaut / shaft **entry** whoosh |
+| `vortex-breakthrough.ogg` | `1489` + `1714` + `787` (pre-lunar2 composite) | White-flash time-space breakthrough |
 | `blue-rush.ogg` | `1492` | Blue corridor entry |
-| `glass-stress.ogg` | `164` | Pre-shatter tension |
+| `glass-stress.ogg` | `164` (pre-lunar2) | Pre-shatter tension |
 | `glass-shatter-xl.ogg` | `677` + `759` + `172` (earlier composite) | Monitor glass break |
 | `pour-grain.ogg` | synthesized pink-noise dust | Contact pour (lunar dust, not sand beach) |
 | `ui-click.ogg` | synthesized soft sines | Soft UI click confirm |
@@ -16,6 +17,8 @@ Royalty-free Mixkit Sound Effects (Mixkit License — free for commercial / pers
 Live `https://lusion.co/assets/audios/*` was inspected for structure only and is **not** bundled.
 
 **v=lunar2:** replaced a mistaken Mixkit ambient that decoded as insect/nature chirps.
+
+**v=restore3:** restored pre-lunar2 vortex breakthrough + glass stress (lunar2 breakthrough sounded like a pressurized glass leak on shaft entry); shaft entry now uses `vortex-whoosh.ogg`; About bed always wins while the About lease is active.
 
 | File | Source | Role |
 |---|---|---|

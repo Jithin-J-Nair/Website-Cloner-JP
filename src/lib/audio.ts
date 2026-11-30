@@ -36,6 +36,7 @@ export class JourneySoundEngine {
   private score: ReturnType<typeof createScore> | null = null;
   private fracture: AudioBuffer | null = null;
   private glassTension: AudioBuffer | null = null;
+  private vortexEnter: AudioBuffer | null = null;
   private vortexFlash: AudioBuffer | null = null;
   private blueRush: AudioBuffer | null = null;
   private aboutBed: AudioBuffer | null = null;
@@ -173,6 +174,8 @@ export class JourneySoundEngine {
     const token = Symbol("about-audio");
     this.aboutOwner = token;
     this.aboutActive = true;
+    // About can be opened before a home gesture; keep trying to unlock audio.
+    this.beginDefaultPlayback();
     this.schedule();
     return {
       update: (input: { depth: number }) => {
@@ -253,6 +256,7 @@ export class JourneySoundEngine {
     // Sync procedural fallbacks first so SFX work before sample fetch settles.
     this.fracture ??= createFracture(this.ctx);
     this.glassTension ??= createGlassTension(this.ctx);
+    this.vortexEnter ??= createVortexFlash(this.ctx);
     this.vortexFlash ??= createVortexFlash(this.ctx);
     this.blueRush ??= createBlueRush(this.ctx);
     this.aboutBed ??= createAboutBed(this.ctx);
@@ -336,6 +340,8 @@ export class JourneySoundEngine {
       const take = (id: SampleId) => bank[id] ?? null;
       if (take("glassShatter")) this.fracture = take("glassShatter");
       if (take("glassStress")) this.glassTension = take("glassStress");
+      // Shaft entry uses the dedicated whoosh; flash uses the breakthrough hit.
+      if (take("vortexWhoosh")) this.vortexEnter = take("vortexWhoosh");
       if (take("vortexBreakthrough")) this.vortexFlash = take("vortexBreakthrough");
       if (take("blueRush")) this.blueRush = take("blueRush");
       if (take("uiClick")) this.uiClick = take("uiClick");
@@ -422,45 +428,46 @@ export class JourneySoundEngine {
     const audible = this.requested && !this.hidden && this.ctx.state === "running";
     const now = this.ctx.currentTime;
     const ducked = now < this.duckUntil;
-    const onAbout = this.aboutActive && !this.latest.active;
+    // About lease always owns the atmospheric bed while that page is mounted.
+    const onAbout = this.aboutActive;
     const lofiQuiet = LOFI_QUIET_STAGES.has(mix.stage);
-    // Lofi keeps looping; only gain moves. Quiet through vortex→glass, then smooth return.
-    const lofiTarget = !audible || this.latest.paused || this.overlayPaused || onAbout
+    // Lofi keeps looping; gain only. Fully mute under About and vortex→glass.
+    const lofiTarget = !audible || this.latest.paused || this.overlayPaused || onAbout || lofiQuiet
       ? 0
-      : lofiQuiet ? 0.02 : 0.34;
+      : 0.34;
     const musicTarget = this.latest.paused || this.overlayPaused || onAbout ? 0 : (ducked ? mix.level * 0.06 : mix.level);
-    const aboutLevel = audible && onAbout && !this.overlayPaused ? 0.32 + this.aboutDepth * 0.22 : 0;
+    const aboutLevel = audible && onAbout && !this.overlayPaused ? 0.38 + this.aboutDepth * 0.24 : 0;
     const pourLevel = audible && onAbout && this.pouring && !this.overlayPaused ? 0.2 : 0;
     this.ramp(this.master.gain, audible ? 0.65 : 0, 0.035);
     this.ramp(this.music.gain, musicTarget, ducked ? 0.035 : 0.09);
     this.ramp(this.effects.gain, this.latest.paused || this.overlayPaused ? 0 : 0.65);
     this.ramp(this.aboutGain.gain, aboutLevel, 0.18);
     this.ramp(this.pourGain.gain, pourLevel, 0.08);
-    this.ramp(this.lofiGain.gain, lofiTarget, lofiQuiet ? 0.55 : 1.25);
+    this.ramp(this.lofiGain.gain, lofiTarget, lofiQuiet || onAbout ? 0.35 : 1.25);
     this.ramp(this.stageFilter.frequency, Math.round(mix.cutoff));
     this.ramp(this.holdFilter.frequency, this.held ? 650 : 11000, 0.12);
     // Prefer lofi on idle home; keep journey stems for solar/vortex/contact drama.
-    const preferLofiHome = Boolean(this.lofiSource) && (mix.stage === "home" || mix.stage === "black-title");
+    const preferLofiHome = Boolean(this.lofiSource) && !onAbout && (mix.stage === "home" || mix.stage === "black-title");
     this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, onAbout || preferLofiHome ? 0 : Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
-    const live = audible && !this.latest.paused && !this.overlayPaused;
+    const live = audible && !this.latest.paused && !this.overlayPaused && !onAbout;
     const forward = changed && STAGE_RANK[mix.stage] > STAGE_RANK[from];
-    // Entering the vortex shaft itself — deep whoosh so the tunnel is not silent.
-    if (forward && live && mix.stage === "tesseract" && this.vortexFlash) {
+    // Shaft entry — dedicated whoosh (not the leaky breakthrough composite).
+    if (forward && live && mix.stage === "tesseract" && this.vortexEnter) {
       this.record("vortex-enter");
       this.duckUntil = Math.max(this.duckUntil, now + 0.45);
       this.ramp(this.music.gain, mix.level * 0.12, 0.03);
-      this.playTransient(this.vortexFlash, 0.72);
+      this.playTransient(this.vortexEnter, 0.85, true);
     }
     if (forward && live && mix.stage === "white-transition" && this.vortexFlash) {
       this.record("vortex-flash");
       // Time-space breakthrough: layered boom + whoosh (louder than Lusion's flash).
       this.duckUntil = Math.max(this.duckUntil, now + 0.7);
       this.ramp(this.music.gain, mix.level * 0.06, 0.02);
-      this.playTransient(this.vortexFlash, 1.0);
+      this.playTransient(this.vortexFlash, 1.0, true);
     }
     if (forward && live && mix.stage === "blue" && this.blueRush) {
       this.record("blue-rush");
-      this.playTransient(this.blueRush, 0.95);
+      this.playTransient(this.blueRush, 0.95, true);
     }
     // Forward entry into glass (after vortex/blue): rising stress before the shatter.
     if (
@@ -468,14 +475,14 @@ export class JourneySoundEngine {
       live && this.glassTension
     ) {
       this.record("glass-tension");
-      this.playTransient(this.glassTension, 0.7);
+      this.playTransient(this.glassTension, 0.7, true);
     }
     if (this.fracturePending && live && this.fracture) {
       this.fracturePending = false; this.fractureEvents++; this.record("fracture");
       // Hard duck under the XL shatter (impact + crack + debris) after the blue corridor.
       this.duckUntil = now + 1.15;
       this.ramp(this.music.gain, mix.level * 0.04, 0.02);
-      this.playTransient(this.fracture, 1.0);
+      this.playTransient(this.fracture, 1.0, true);
     }
   }
   /** Overlay/video ducking is independent of the current scene mix. */
@@ -513,8 +520,10 @@ export class JourneySoundEngine {
     }
     this.aboutSource = this.pourSource = this.lofiSource = null;
   }
-  private playTransient(buffer: AudioBuffer, level: number) {
-    if (!this.ctx || !this.effects || !this.requested || this.hidden || this.latest.paused || this.overlayPaused || this.voices.size >= 12) return;
+  private playTransient(buffer: AudioBuffer, level: number, important = false) {
+    if (!this.ctx || !this.effects || !this.requested || this.hidden || this.latest.paused || this.overlayPaused) return;
+    // Hover ticks share the voice pool; journey/About impacts must never be dropped.
+    if (!important && this.voices.size >= 12) return;
     try {
       const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
       source.buffer = buffer; gain.gain.value = level;
@@ -568,7 +577,7 @@ export class JourneySoundEngine {
     this.ctx = null; this.master = this.music = this.effects = null; this.stageFilter = this.holdFilter = null;
     this.aboutGain = this.pourGain = this.lofiGain = null;
     this.score = null; this.fracture = null; this.glassTension = null; this.lofiBuffer = null;
-    this.vortexFlash = this.blueRush = this.aboutBed = this.pourGrain = null;
+    this.vortexEnter = this.vortexFlash = this.blueRush = this.aboutBed = this.pourGrain = null;
     this.liquidTick = this.liquidBubble = this.liquidDrop = this.uiClick = null;
     this.samplesLoaded = false; this.sampleLoadEpoch++;
     this.duckUntil = 0;
