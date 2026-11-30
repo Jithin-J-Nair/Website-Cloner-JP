@@ -5,7 +5,7 @@ import {
   createAboutBed, createBlueRush, createFracture, createGlassTension, createLiquidBubble,
   createLiquidDrop, createLiquidTick, createPourGrain, createScore, createUiClick, createVortexFlash,
 } from "./journey-score";
-import { LOFI_BGM_URL, loadSampleBank, type SampleId } from "./sample-bank";
+import { LOFI_BGM_FALLBACK_URL, LOFI_BGM_URL, loadSampleBank, type SampleId } from "./sample-bank";
 
 type AudioStatus = "off" | "starting" | "on" | "suspended" | "unavailable";
 type Ramp = { from: number; to: number; start: number; end: number };
@@ -285,12 +285,20 @@ export class JourneySoundEngine {
   private async ensureLofi(epoch: number) {
     if (!this.ctx || !this.lofiGain || this.lofiSource) return;
     try {
-      const response = await fetch(LOFI_BGM_URL);
-      if (!response.ok || epoch !== this.epoch || !this.ctx || !this.lofiGain) return;
-      const raw = await response.arrayBuffer();
-      if (epoch !== this.epoch || !this.ctx || !this.lofiGain || this.lofiSource) return;
-      const buffer = await this.ctx.decodeAudioData(raw.slice(0));
-      if (epoch !== this.epoch || !this.ctx || !this.lofiGain || this.lofiSource) return;
+      let buffer: AudioBuffer | null = null;
+      for (const url of [LOFI_BGM_URL, LOFI_BGM_FALLBACK_URL]) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok || epoch !== this.epoch || !this.ctx || !this.lofiGain) continue;
+          const raw = await response.arrayBuffer();
+          if (epoch !== this.epoch || !this.ctx || !this.lofiGain || this.lofiSource) return;
+          buffer = await this.ctx.decodeAudioData(raw.slice(0));
+          if (buffer) break;
+        } catch {
+          // Try next candidate (m4a → ogg).
+        }
+      }
+      if (!buffer || epoch !== this.epoch || !this.ctx || !this.lofiGain || this.lofiSource) return;
       this.lofiBuffer = buffer;
       const source = this.ctx.createBufferSource();
       source.buffer = buffer; source.loop = true;
