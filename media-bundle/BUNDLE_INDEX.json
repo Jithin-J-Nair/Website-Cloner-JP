@@ -1573,47 +1573,65 @@
     {
       "rel": "projects/of_the_oak/home.webp",
       "sz": 182162,
-      "sha": "625507c1c04e3988"
+      "sha": "625507c1c04e3988",
+      "md5": "d827051a9f34fe006453afba4e7e0500",
+      "bytes": 59186
     },
     {
       "rel": "projects/of_the_oak/home_depth.webp",
       "sz": 10850,
-      "sha": "c03df126d65220dc"
+      "sha": "c03df126d65220dc",
+      "md5": "e49649066a0941e475005b3990a81a1b",
+      "bytes": 5960
     },
     {
       "rel": "projects/of_the_oak/houdini_custom_branch_flow.webp",
       "sz": 89786,
-      "sha": "71fb2e108791047e"
+      "sha": "71fb2e108791047e",
+      "md5": "4f31a5e86b2959b3e56fd6b0279b9142",
+      "bytes": 34176
     },
     {
       "rel": "projects/of_the_oak/making_of_artwork.webp",
       "sz": 40606,
-      "sha": "d30029745887ace1"
+      "sha": "d30029745887ace1",
+      "md5": "103fbde875c1f8287df6b09a48b414e0",
+      "bytes": 41954
     },
     {
       "rel": "projects/of_the_oak/meditation.webp",
       "sz": 16762,
-      "sha": "32b23d5701cc736c"
+      "sha": "32b23d5701cc736c",
+      "md5": "5326ac8e2cbf760aa8fcd48588c586d6",
+      "bytes": 38538
     },
     {
       "rel": "projects/of_the_oak/mobile.webp",
       "sz": 56498,
-      "sha": "08cc0e15af1cd44b"
+      "sha": "08cc0e15af1cd44b",
+      "md5": "eb8da48ecaadac2e506324bff80b0d16",
+      "bytes": 42014
     },
     {
       "rel": "projects/of_the_oak/mobile_video0.mp4",
       "sz": 412208,
-      "sha": "247306d2ccdb513b"
+      "sha": "247306d2ccdb513b",
+      "md5": "55ff11c1e079b4aaab79d74d8eb930dd",
+      "bytes": 36012
     },
     {
       "rel": "projects/of_the_oak/species.webp",
       "sz": 51856,
-      "sha": "de4e6ae5ed7ad393"
+      "sha": "de4e6ae5ed7ad393",
+      "md5": "d502a8e5efaf45a154b7c5eeaf4d72d1",
+      "bytes": 43604
     },
     {
       "rel": "projects/of_the_oak/video0.mp4",
       "sz": 484576,
-      "sha": "f67ce37d1e8fce21"
+      "sha": "f67ce37d1e8fce21",
+      "md5": "1fd47819531a6800ca7843263bde0ddc",
+      "bytes": 114147
     },
     {
       "rel": "projects/oryzo_ai/bts.mp4",

@@ -147,6 +147,16 @@ const LUNA_CATEGORIES = [
   "Desktop Oracle",
 ];
 const LUNA_TITLE = "LUNA v5 AI";
+const LUNA_ASSET_BUST = "luna-1";
+const LUNA_REPO = "https://github.com/Jithin-J-Nair/Luna-AI-v5";
+
+function bustOakAssetUrl(src: string): string {
+  if (!src.includes("/projects/of_the_oak/")) return src;
+  const [path, query = ""] = src.split("?");
+  const params = new URLSearchParams(query);
+  params.set("v", LUNA_ASSET_BUST);
+  return `${path}?${params.toString()}`;
+}
 
 function bustDevinAssetUrl(src: string): string {
   if (!src.includes("/projects/devin_ai/")) return src;
@@ -378,25 +388,92 @@ function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectD
   } as LusionProjectDetail;
 }
 
-/** Case-study title + subtitle for Luna (gallery media left for a later pass). */
+/** Case-study media + README copy for LUNA v5 AI (replaces Of The Oak). */
 function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
   if (project.id !== "of_the_oak") return project;
+
+  const pipelineTextEn =
+    "We engineered LUNA v5 as a voice-native desktop agent that sees your screen, drives your apps, and answers in your place—Gemini Live conversation, local long-term memory, and a Dedsec-grade command HUD unified in one listen–think–act loop.";
+  const pipelineTextJa =
+    "画面を見てアプリを動かし、あなたに代わって応える音声ネイティブなデスクトップエージェントとして、LUNA v5 を設計しました。Gemini Live によるリアルタイム対話、端末内の長期メモリ、Dedsec 級コマンド HUD を、聴取・思考・実行の一連のループとして統合しています。";
+
+  const media = project.media.map((item) => {
+    const next = { ...item } as Record<string, unknown>;
+    if (typeof next.desktopSrc === "string") next.desktopSrc = bustOakAssetUrl(next.desktopSrc);
+    if (typeof next.mobileSrc === "string") next.mobileSrc = bustOakAssetUrl(next.mobileSrc);
+    if (next.type === "text") {
+      next.text = `${pipelineTextEn}\n\n${pipelineTextJa}`;
+      next.fontSizeEm = 1.35;
+    } else if ("declaredWidth" in next) {
+      next.declaredWidth = 1440;
+      next.declaredHeight = 900;
+      next.actualWidth = 1440;
+      next.actualHeight = 900;
+    }
+    if (next.type === "video") {
+      next.durationSec = 4;
+      next.fps = 25;
+      next.fullscreen = false;
+    }
+    return next;
+  }) as LusionProjectDetail["media"];
+
+  const overview = `${LUNA_REPO}#luna`;
+  const architecture = `${LUNA_REPO}#system-architecture`;
+  const capabilities = `${LUNA_REPO}#core-capabilities`;
+
   return {
     ...project,
     title: LUNA_TITLE,
     categoriesText: LUNA_CATEGORIES_TEXT,
     categories: LUNA_CATEGORIES,
-    thumbnail: "/sites/jithin/luna-featured.webp?v=2",
+    thumbnail: bustOakAssetUrl("/assets/projects/of_the_oak/home.webp"),
     thumbnailWidth: 1440,
-    thumbnailHeight: 936,
-    depthMap: "/sites/jithin/luna-depth.png?v=2",
+    thumbnailHeight: 900,
+    depthMap: bustOakAssetUrl("/assets/projects/of_the_oak/home_depth.webp"),
+    media,
     meta: {
       ...project.meta,
       title: `Jithin - ${LUNA_TITLE}`,
       description: "A voice-driven desktop AI that sees your screen, runs your apps, and answers for you.",
       ogTitle: `Jithin - ${LUNA_TITLE}`,
       ogDescription: "Watch. Operate. Send. Reply. Beside you — or as you.",
-      ogImage: "/sites/jithin/luna-featured.webp?v=2",
+      ogImage: bustOakAssetUrl("/assets/projects/of_the_oak/home.webp"),
+    },
+    paragraphs: [
+      {
+        text: "LUNA is a desktop-first, voice-driven AI assistant built with Python and PyQt. It supports real-time conversation, background tasks, routines, local and remote model providers, and direct system automation—watch, operate, send, and reply beside you or as you.",
+        html: "LUNA is a desktop-first, voice-driven AI assistant built with Python and PyQt. It supports real-time conversation, background tasks, routines, local and remote model providers, and direct system automation—<a href=\"https://github.com/Jithin-J-Nair/Luna-AI-v5#core-capabilities\">watch, operate, send, and reply</a> beside you or as you.",
+        links: [{ label: "watch, operate, send, and reply", href: capabilities }],
+      },
+      {
+        text: "Dedsec v5 / LUNA OS pairs Gemini Live voice with on-device memory, a plugin manager, and a command HUD—screen vision, app control, messaging, and continuous listen–think–speak sessions without shipping private facts off the machine.",
+        html: "Dedsec v5 / LUNA OS pairs Gemini Live voice with on-device memory, a plugin manager, and a command HUD—screen vision, app control, messaging, and continuous listen–think–speak sessions without shipping private facts off the machine. See <a href=\"https://github.com/Jithin-J-Nair/Luna-AI-v5#system-architecture\">Architecture</a> and <a href=\"https://github.com/Jithin-J-Nair/Luna-AI-v5#core-capabilities\">Capabilities</a>.",
+        links: [
+          { label: "Architecture", href: architecture },
+          { label: "Capabilities", href: capabilities },
+        ],
+      },
+    ],
+    services: [
+      "Python",
+      "PyQt",
+      "Gemini Live",
+      "Voice",
+      "Desktop Automation",
+      "Plugins",
+    ],
+    links: [
+      { label: "GitHub", href: LUNA_REPO },
+      { label: "Overview", href: overview },
+      { label: "Architecture", href: architecture },
+      { label: "Capabilities", href: capabilities },
+    ],
+    launchCta: {
+      label: "Launch Project",
+      href: LUNA_REPO,
+      isVimeoOverlay: false,
+      vimeoId: null,
     },
   } as LusionProjectDetail;
 }
