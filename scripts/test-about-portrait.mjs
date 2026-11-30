@@ -61,7 +61,8 @@ try {
   assert.match(page, /function PixelGlyph\(/, "team HUD includes a procedural pixel-font initial");
   assert.match(page, /shapeRendering="crispEdges"/, "team initial uses crisp block pixels");
   assert.match(page, /<PixelGlyph[\s\S]*?char=\{activeMember\.name\[0\]\}/, "glyph follows the active team member");
-  assert.match(page, /Original point portrait of/, "source portrait loading status remains accessible");
+  assert.match(page, /Particle face scan\.|Loading team portrait\.|Team portrait unavailable\./, "source portrait loading status remains accessible");
+  assert.match(page, /face-particle-scan\.html/, "supplied face scan HTML stays mounted for the team stage");
   assert.match(page, /createAboutSourceTeam/, "approved source-team pipeline stays mounted");
   await import("./test-about-source-team.mjs");
   await import("./test-about-source-lifecycle-extra.mjs");
