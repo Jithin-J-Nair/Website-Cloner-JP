@@ -134,6 +134,9 @@ const XRAY_EXCELL_ASSET_BUST = "xray-excell-1";
 const XRAY_EXCELL_CATEGORIES_TEXT = "PRODUCT • DESIGN • ENGINEERING • AUDIT • AUTOMATION";
 const XRAY_EXCELL_CATEGORIES = ["Product", "Design", "Engineering", "Audit", "Automation"];
 
+const SILENT_FLEET_CATEGORIES_TEXT = "NASA HACKATON 2026";
+const SILENT_FLEET_CATEGORIES = ["NASA HACKATON 2026"];
+
 function bustAtlasAssetUrl(src: string): string {
   if (!src.includes("/projects/atlas_motion/")) return src;
   const [path, query = ""] = src.split("?");
@@ -156,6 +159,23 @@ function applyXrayExcellCard<T extends LusionProjectCard>(project: T): T {
     depthMap: bustAtlasAssetUrl("/assets/projects/atlas_motion/home_depth.webp"),
     depthMapWidth: 720,
     depthMapHeight: 450,
+  };
+}
+
+/** Featured/archive plate + subtitle for Silent Fleet (replaces Devin AI). */
+function applySilentFleetCard<T extends LusionProjectCard>(project: T): T {
+  if (project.id !== "devin_ai") return project;
+  return {
+    ...project,
+    title: "Silent Fleet",
+    categoriesText: SILENT_FLEET_CATEGORIES_TEXT,
+    categories: SILENT_FLEET_CATEGORIES,
+    thumbnail: "/sites/jithin/silent-fleet-featured.webp",
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+    depthMap: "/sites/jithin/silent-fleet-depth.png",
+    depthMapWidth: 1440,
+    depthMapHeight: 900,
   };
 }
 
@@ -235,6 +255,29 @@ function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDe
   } as LusionProjectDetail;
 }
 
+/** Case-study title + subtitle + hero plate for Silent Fleet. */
+function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+  if (project.id !== "devin_ai") return project;
+  return {
+    ...project,
+    title: "Silent Fleet",
+    categoriesText: SILENT_FLEET_CATEGORIES_TEXT,
+    categories: SILENT_FLEET_CATEGORIES,
+    thumbnail: "/sites/jithin/silent-fleet-featured.webp",
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+    depthMap: "/sites/jithin/silent-fleet-depth.png",
+    meta: {
+      ...project.meta,
+      title: "Jithin - Silent Fleet",
+      description: "NASA Space Apps 2026 · Discarded equipment storytelling. Abandoned but not forgotten.",
+      ogTitle: "Jithin - Silent Fleet",
+      ogDescription: "They were built to listen, dig, and wander — then left behind. Hear them speak.",
+      ogImage: "/sites/jithin/silent-fleet-featured.webp",
+    },
+  } as LusionProjectDetail;
+}
+
 const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
   const project = cardsById.get(id);
   if (!project) throw new Error(`Missing current Lusion archive card: ${id}`);
@@ -251,7 +294,7 @@ const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
-  return applyXrayExcellCard(project);
+  return applySilentFleetCard(applyXrayExcellCard(project));
 });
 const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
   const project = cardsById.get(id);
@@ -272,7 +315,7 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
-  return applyXrayExcellCard(project);
+  return applySilentFleetCard(applyXrayExcellCard(project));
 });
 
 const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
@@ -282,7 +325,7 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   if (!project || !nextProject) {
     throw new Error(`Missing current Lusion project detail while assembling route: ${id}`);
   }
-  const resolved = applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project));
+  const resolved = applySilentFleetCaseStudy(applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project)));
   return {
     ...resolved,
     archiveIndex: index + 1,
@@ -296,7 +339,9 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
           ? "Prompt Forge"
           : nextProject.id === "atlas_motion"
             ? "Xray:// Excell"
-            : nextProject.title,
+            : nextProject.id === "devin_ai"
+              ? "Silent Fleet"
+              : nextProject.title,
       label: project.nextProject?.label ?? "NEXT PROJECT",
       colorBg: nextProject.theme.colorBg,
       colorText: nextProject.theme.colorText,

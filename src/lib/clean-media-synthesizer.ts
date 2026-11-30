@@ -52,6 +52,7 @@ const CANONICAL_DISPLAY_TITLES: Record<string, string> = {
   spaace: "Spaace - NFT Marketplace",
   oryzo_ai: "Prompt Forge",
   atlas_motion: "Xray:// Excell",
+  devin_ai: "Silent Fleet",
 };
 
 export function getCanonicalProjectTitle(id: string, fallbackTitle: string): string {
