@@ -164,3 +164,153 @@ export function createFracture(ctx: BaseAudioContext): AudioBuffer {
   }
   return buffer;
 }
+
+/** White-flash bang at the vortex → corridor hinge (tunnel ≈ .785). */
+export function createVortexFlash(ctx: BaseAudioContext): AudioBuffer {
+  const duration = 0.42;
+  const rate = SCORE_SAMPLE_RATE;
+  const n = Math.round(duration * rate);
+  const buffer = ctx.createBuffer(2, n, rate);
+  const left = buffer.getChannelData(0);
+  const right = buffer.getChannelData(1);
+  let seed = 991;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const noise = seed / 2147483648;
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 14);
+    const sweep = Math.sin(TAU * (180 + 4200 * Math.exp(-t * 18)) * t) * 0.22 * env;
+    const air = noise * Math.exp(-t * 9) * 0.35 * env;
+    const side = Math.sin(TAU * 2400 * t) * Math.exp(-t * 20) * 0.08;
+    left[i] = sweep + air + side;
+    right[i] = sweep + air * 0.92 - side;
+  }
+  return buffer;
+}
+
+/** Metallic rush as the blue corridor opens after the flash. */
+export function createBlueRush(ctx: BaseAudioContext): AudioBuffer {
+  const duration = 0.62;
+  const rate = SCORE_SAMPLE_RATE;
+  const n = Math.round(duration * rate);
+  const buffer = ctx.createBuffer(2, n, rate);
+  const left = buffer.getChannelData(0);
+  const right = buffer.getChannelData(1);
+  let seedL = 1201;
+  let seedR = 3407;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    seedL = (Math.imul(seedL, 1664525) + 1013904223) | 0;
+    seedR = (Math.imul(seedR, 1664525) + 1013904223) | 0;
+    const nl = seedL / 2147483648;
+    const nr = seedR / 2147483648;
+    const rise = Math.min(1, t / 0.08);
+    const fall = Math.exp(-Math.max(0, t - 0.12) * 5.5);
+    const gate = rise * fall;
+    const tone =
+      Math.sin(TAU * (660 + 900 * t) * t) * 0.08 +
+      Math.sin(TAU * (990 + 1400 * t) * t) * 0.05;
+    left[i] = (nl * 0.22 + tone) * gate;
+    right[i] = (nr * 0.22 + tone * 1.05) * gate;
+  }
+  return buffer;
+}
+
+/** About-page atmospheric bed (12s loop). Dark studio pad → brighter toward contact. */
+export function createAboutBed(ctx: BaseAudioContext): AudioBuffer {
+  const seconds = 12;
+  const n = seconds * SCORE_SAMPLE_RATE;
+  const buffer = ctx.createBuffer(2, n, SCORE_SAMPLE_RATE);
+  const tones = [73.42, 110, 146.83, 174.61, 220];
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < n; i++) {
+      const t = i / SCORE_SAMPLE_RATE;
+      let value = 0;
+      for (let k = 0; k < tones.length; k++) {
+        const hz = Math.round((tones[k] + channel * 0.15) * seconds) / seconds;
+        value += Math.sin(TAU * hz * t + k * 0.55) * (0.018 + 0.01 * Math.cos(TAU * t / seconds + k));
+      }
+      // Soft high shimmer — expertise / contact cobalt air
+      const shimmerHz = Math.round((1480 + channel * 3) * seconds) / seconds;
+      value += Math.sin(TAU * shimmerHz * t) * 0.006 * (0.5 + 0.5 * Math.sin(TAU * t / 3));
+      data[i] = value;
+    }
+  }
+  return buffer;
+}
+
+/** Seamless grain pour loop for the About contact hold interaction. */
+export function createPourGrain(ctx: BaseAudioContext): AudioBuffer {
+  const duration = 0.8;
+  const rate = SCORE_SAMPLE_RATE;
+  const n = Math.round(duration * rate);
+  const buffer = ctx.createBuffer(2, n, rate);
+  const left = buffer.getChannelData(0);
+  const right = buffer.getChannelData(1);
+  let seedL = 5779;
+  let seedR = 8831;
+  // One-pole highpass state so the loop isn't muddy
+  let hpL = 0;
+  let hpR = 0;
+  for (let i = 0; i < n; i++) {
+    seedL = (Math.imul(seedL, 1664525) + 1013904223) | 0;
+    seedR = (Math.imul(seedR, 1664525) + 1013904223) | 0;
+    const nl = seedL / 2147483648;
+    const nr = seedR / 2147483648;
+    hpL += 0.18 * (nl - hpL);
+    hpR += 0.18 * (nr - hpR);
+    const brightL = nl - hpL;
+    const brightR = nr - hpR;
+    // Soft periodic tick so pour feels like falling mass, not static hiss
+    const tick = Math.pow(Math.max(0, Math.sin(TAU * (i / n) * 17)), 24) * 0.35;
+    left[i] = brightL * 0.22 + brightL * tick * 0.15;
+    right[i] = brightR * 0.22 + brightR * tick * 0.15;
+  }
+  // Crossfade seam for loop continuity
+  const fade = Math.min(256, Math.floor(n / 8));
+  for (let i = 0; i < fade; i++) {
+    const w = i / fade;
+    const a = left[i];
+    const b = left[n - fade + i];
+    left[i] = b * (1 - w) + a * w;
+    left[n - fade + i] = a * (1 - w) + b * w;
+    const ar = right[i];
+    const br = right[n - fade + i];
+    right[i] = br * (1 - w) + ar * w;
+    right[n - fade + i] = ar * (1 - w) + br * w;
+  }
+  return buffer;
+}
+
+/** Tactile UI hover tick — short filtered noise pulse. */
+export function createUiHover(ctx: BaseAudioContext): AudioBuffer {
+  const n = Math.round(0.06 * SCORE_SAMPLE_RATE);
+  const buffer = ctx.createBuffer(1, n, SCORE_SAMPLE_RATE);
+  const data = buffer.getChannelData(0);
+  let seed = 2203;
+  for (let i = 0; i < n; i++) {
+    const t = i / SCORE_SAMPLE_RATE;
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 55);
+    data[i] = (seed / 2147483648) * env * 0.45 + Math.sin(TAU * 1240 * t) * env * 0.12;
+  }
+  return buffer;
+}
+
+/** Soft UI confirm click. */
+export function createUiClick(ctx: BaseAudioContext): AudioBuffer {
+  const n = Math.round(0.09 * SCORE_SAMPLE_RATE);
+  const buffer = ctx.createBuffer(1, n, SCORE_SAMPLE_RATE);
+  const data = buffer.getChannelData(0);
+  let seed = 4517;
+  for (let i = 0; i < n; i++) {
+    const t = i / SCORE_SAMPLE_RATE;
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 38);
+    data[i] =
+      Math.sin(TAU * (190 + 80 * Math.exp(-t * 40)) * t) * env * 0.55 +
+      (seed / 2147483648) * env * 0.12;
+  }
+  return buffer;
+}

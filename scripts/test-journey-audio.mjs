@@ -14,7 +14,7 @@ try {
   }
   const {JourneySoundEngine}=await import(pathToFileURL(`${dir}/audio.mjs`));
   const {journeyMix,IDLE_JOURNEY,crossesFracture}=await import(pathToFileURL(`${dir}/journey-audio-state.mjs`));
-  const {createScore,createFracture,createGlassTension}=await import(pathToFileURL(`${dir}/journey-score.mjs`));
+  const {createScore,createFracture,createGlassTension,createVortexFlash,createBlueRush,createAboutBed,createPourGrain}=await import(pathToFileURL(`${dir}/journey-score.mjs`));
   const input=(values={})=>({...IDLE_JOURNEY,active:true,...values});
   const tick=async()=>{await Promise.resolve();await Promise.resolve();};
   class Param {
@@ -50,23 +50,30 @@ try {
   assert.equal(creations,0);assert.equal(engine.snapshot().loops,0);engine.playClick();assert.equal(ctx.sources.length,0);
   console.log('PASS silence before explicit enable; state handoff does not create context/nodes');
   engine.setEnabled(true);engine.setEnabled(false);engine.setEnabled(true);engine.setEnabled(true);await tick();
-  assert.equal(creations,1);assert.equal(engine.snapshot().loops,5);assert.equal(ctx.sources.filter(n=>n.loop).length,5);assert.equal(new Set(ctx.sources.map(n=>n.startAt)).size,1);assert.ok(ctx.gains.slice(3).every(g=>g.gain.calls.some(c=>c[0]==='set'&&c[1]===0&&c[2]===.025)),'hold zero until scheduled common start, then fade');
+  assert.equal(creations,1);assert.equal(engine.snapshot().loops,5);
+  // Five journey stems + About bed + pour grain share one start clock.
+  assert.equal(ctx.sources.filter(n=>n.loop).length,7);assert.equal(new Set(ctx.sources.map(n=>n.startAt)).size,1);
+  assert.ok(ctx.gains.slice(5,10).every(g=>g.gain.calls.some(c=>c[0]==='set'&&c[1]===0&&c[2]===.025)),'stem gains hold zero until scheduled common start, then fade');
   const count=ctx.sources.length;engine.setEnabled(false);assert.equal(ctx.gains[0].gain.calls.at(-1)[1],0);engine.setEnabled(true);await tick();assert.equal(ctx.sources.length,count);
   console.log('PASS async enable cancellation, rapid toggling and shared coherent loop sources');
   ctx.currentTime=.045;journey.update(input({tunnel:.36}));await tick();
-  const firstHeld=ctx.gains[6].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.70*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
+  // Stem gains start at index 5 after master/music/effects/about/pour.
+  const firstHeld=ctx.gains[8].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.70*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
   ctx.currentTime=.060;journey.update(input({tunnel:.94}));await tick();
-  const secondHeld=ctx.gains[6].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.08-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
+  const secondHeld=ctx.gains[8].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.08-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
   const cases=[['home',{active:false}],['black-title',{title:true}],['solar',{emergence:true}],['tesseract',{tunnel:.4}],['white-transition',{tunnel:.822}],['blue',{tunnel:.94}],['glass',{tunnel:1,drop:.18}],['fracture',{tunnel:1,drop:.55,fractureVisible:true}],['contact',{tunnel:1,drop:1,wait:.2}]];
   for(const [name,values]of cases)assert.equal(journeyMix(input(values)).stage,name);
   for(const values of [{tunnel:.94},{tunnel:.822},{tunnel:.4},{emergence:true}]){journey.update(input(values));await tick();assert.equal(engine.snapshot().stage,journeyMix(input(values)).stage);}
   journey.update(input({tunnel:.4}));journey.update(input({tunnel:.94}));journey.update(input({tunnel:.822}));await tick();assert.equal(engine.snapshot().stage,'white-transition');
   assert.equal(ctx.filters[0].frequency.calls.at(-1)[2],ctx.currentTime+.09);
   assert.equal(ctx.filters[1].frequency.calls.at(-1)[2],.12,'unchanged targets do not append automation');
-  assert.equal(ctx.sources.length,count);console.log('PASS every stage, continuous crossfade boundaries, reverse and rapid latest-state replacement');
-  const stableNodes=ctx.gains.length;
+  // Stage-entry cues may allocate one-shot sources; looping bed count stays fixed.
+  assert.equal(ctx.sources.filter(n=>n.loop).length,7);assert.ok(ctx.sources.length>=count);
+  console.log('PASS every stage, continuous crossfade boundaries, reverse and rapid latest-state replacement');
+  const stableFilters=ctx.filters.length;
   for(let i=0;i<100;i++){journey.update(input({tunnel:i/100}));await tick();}
-  assert.equal(ctx.gains.length,stableNodes);assert.equal(ctx.filters.length,2);
+  // Rapid stage walks may spawn one-shot cue gains; graph filters stay fixed (no leak).
+  assert.equal(ctx.filters.length,stableFilters);assert.equal(ctx.filters.length,2);
   for(const boundary of [.785,.865]){const a=journeyMix(input({tunnel:boundary-1e-7})),b=journeyMix(input({tunnel:boundary+1e-7}));assert.ok(a.gains.every((v,i)=>Math.abs(v-b.gains[i])<1e-4));}
   for(const boundary of [.30,.92,.99]){const a=journeyMix(input({tunnel:1,drop:boundary-1e-7})),b=journeyMix(input({tunnel:1,drop:boundary+1e-7}));assert.ok(a.gains.every((v,i)=>Math.abs(v-b.gains[i])<1e-4));}
   const a=journeyMix(input({tunnel:.785-1e-7})),b=journeyMix(input({tunnel:.785+1e-7}));assert.ok(a.gains.every((v,i)=>Math.abs(v-b.gains[i])<1e-6));
@@ -74,8 +81,12 @@ try {
   engine.setHeld(true);await tick();assert.equal(ctx.filters[1].frequency.calls.at(-1)[1],650);assert.equal(engine.snapshot().cutoff,cutoff);
   for(const event of ['pointerup','pointercancel','lostpointercapture','blur']){engine.setHeld(true);await tick();window.dispatchEvent(new Event(event));await tick();assert.equal(engine.snapshot().held,false);assert.equal(ctx.filters[1].frequency.calls.at(-1)[1],11000);assert.equal(engine.snapshot().cutoff,cutoff);}
   console.log('PASS composable hold API and every interruption release; production pointer-down intentionally unbound');
-  // Forward blue → glass fires a one-shot tension whoosh before the shatter.
+  // Forward vortex flash → blue rush → glass tension → shatter.
+  journey.update(input({tunnel:.4}));await tick();
+  journey.update(input({tunnel:.822}));await tick();
+  assert.ok(engine.snapshot().events.some(e=>e.type==='vortex-flash'));
   journey.update(input({tunnel:.94}));await tick();
+  assert.ok(engine.snapshot().events.some(e=>e.type==='blue-rush'));
   journey.update(input({tunnel:1,drop:.18}));await tick();
   assert.ok(engine.snapshot().events.some(e=>e.type==='glass-tension'));
   journey.update(input({tunnel:1,drop:.2}));await tick();journey.update(input({tunnel:1,drop:.4,fractureVisible:true}));await tick();assert.equal(engine.snapshot().fractureEvents,1);
@@ -92,12 +103,19 @@ try {
   document.visibilityState='visible';document.dispatchEvent(new Event('visibilitychange'));await tick();assert.equal(ctx.state,'running');assert.equal(engine.snapshot().loops,5);
   engine.setOverlayPaused(true);await tick();assert.equal(engine.snapshot().paused,true);assert.equal(ctx.gains[1].gain.calls.at(-1)[1],0);assert.equal(ctx.gains[2].gain.calls.at(-1)[1],0);engine.setOverlayPaused(false);await tick();assert.equal(engine.snapshot().loops,5);
   const successor=engine.acquireJourney();successor.update(input({emergence:true}));journey.release();await tick();assert.equal(engine.snapshot().stage,'solar');successor.release();await tick();assert.equal(engine.snapshot().stage,'home');
+  // About bed replaces home stems while the About lease is active.
+  const about=engine.acquireAbout();about.update({depth:.7});await tick();
+  assert.equal(engine.snapshot().aboutActive,true);assert.ok(Math.abs(engine.snapshot().aboutDepth-.7)<1e-9);
+  assert.equal(ctx.gains[1].gain.calls.at(-1)[1],0,'journey music ducked on About');
+  assert.ok(ctx.gains[3].gain.calls.at(-1)[1]>0.3,'about bed audible');
+  engine.setPouring(true);await tick();assert.equal(engine.snapshot().pouring,true);assert.ok(ctx.gains[4].gain.calls.at(-1)[1]>0.1);
+  engine.setPouring(false);about.release();await tick();assert.equal(engine.snapshot().aboutActive,false);assert.equal(engine.snapshot().pouring,false);
   detach();assert.equal(engine.snapshot().loops,0);const reattach=engine.attach();engine.setEnabled(true);await tick();assert.equal(creations,1);assert.equal(engine.snapshot().loops,5);reattach();engine.dispose();
   console.log('PASS pause, visibility, stale lease/unmount, remount and bounded source lifecycle');
   const missing=new JourneySoundEngine(()=>null);assert.equal(missing.setEnabled(false),false);assert.equal(missing.setEnabled(true),false);assert.equal(missing.snapshot().status,'unavailable');
   const failing=new Context();failing.resume=()=>Promise.reject(new Error('blocked'));const failed=new JourneySoundEngine(()=>failing);failed.setEnabled(true);await tick();await tick();assert.equal(failed.snapshot().status,'unavailable');assert.equal(failed.isEnabled(),false);failed.dispose();
   const broken=new Context();broken.createBuffer=()=>{throw new Error('buffer allocation failed');};const synthesisFailure=new JourneySoundEngine(()=>broken);synthesisFailure.setEnabled(true);await tick();await tick();assert.equal(synthesisFailure.snapshot().status,'unavailable');assert.equal(synthesisFailure.snapshot().loops,0);synthesisFailure.dispose();
-  const partial=new Context(),originalFilter=partial.createBiquadFilter;let deny=true;partial.createBiquadFilter=function(){if(deny)throw new Error('node creation denied');return originalFilter.call(this);};const retry=new JourneySoundEngine(()=>partial);assert.equal(retry.setEnabled(true),false);assert.equal(retry.getStatus(),'unavailable');assert.ok(partial.gains.every(n=>n.connections.length===0));deny=false;assert.equal(retry.setEnabled(true),true);await tick();assert.equal(retry.snapshot().loops,5);assert.equal(retry.snapshot().contextCreations,1);partial.createOscillator=()=>{throw new Error('transient denied');};assert.doesNotThrow(()=>retry.playHover());assert.equal(retry.getStatus(),'unavailable');assert.equal(retry.snapshot().loops,0);retry.dispose();
+  const partial=new Context(),originalFilter=partial.createBiquadFilter;let deny=true;partial.createBiquadFilter=function(){if(deny)throw new Error('node creation denied');return originalFilter.call(this);};const retry=new JourneySoundEngine(()=>partial);assert.equal(retry.setEnabled(true),false);assert.equal(retry.getStatus(),'unavailable');assert.ok(partial.gains.every(n=>n.connections.length===0));deny=false;assert.equal(retry.setEnabled(true),true);await tick();assert.equal(retry.snapshot().loops,5);assert.equal(retry.snapshot().contextCreations,1);partial.createBufferSource=()=>{throw new Error('transient denied');};assert.doesNotThrow(()=>retry.playHover());assert.equal(retry.getStatus(),'unavailable');assert.equal(retry.snapshot().loops,0);retry.dispose();
   const c1=new Context(),c2=new Context();let ci=0;const closed=new JourneySoundEngine(()=>ci++===0?c1:c2);closed.setEnabled(true);await tick();await c1.close();c1.onstatechange();closed.setEnabled(true);await tick();assert.equal(closed.snapshot().loops,5);assert.equal(closed.snapshot().contextCreations,2);assert.ok(c1.sources.every(s=>s.stopped));closed.dispose();
   const hiddenRemount=new JourneySoundEngine(()=>new Context());document.visibilityState='hidden';let d=hiddenRemount.attach();assert.equal(hiddenRemount.snapshot().hidden,true);d();document.visibilityState='visible';d=hiddenRemount.attach();assert.equal(hiddenRemount.snapshot().hidden,false);d();hiddenRemount.dispose();
   const c=new Context(),score=createScore(c);assert.equal(score.size,5);
@@ -108,6 +126,10 @@ try {
   const tension=createGlassTension(c);
   assert.ok(Math.abs(tension.duration-.55)<1e-9,'glass tension is a short pre-shatter whoosh');
   assert.ok(tension.getChannelData(0).every(Number.isFinite));
+  assert.ok(Math.abs(createVortexFlash(c).duration-.42)<1e-9);
+  assert.ok(Math.abs(createBlueRush(c).duration-.62)<1e-9);
+  const aboutBed=createAboutBed(c);assert.equal(aboutBed.duration,12);assert.ok(Math.abs(aboutBed.getChannelData(0)[0]-aboutBed.getChannelData(0).at(-1))<.02);
+  assert.ok(Math.abs(createPourGrain(c).duration-.8)<1e-9);
   for(const buffer of score.values()){const l=buffer.getChannelData(0);assert.ok(l.every(Number.isFinite));assert.ok(Math.max(...l.subarray(0,1000))<.7);assert.ok(Math.abs(l[0]-l.at(-1))<.02,'continuous loop seam');}
   const rms=b=>{let s=0;for(const v of b.getChannelData(0))s+=v*v;return Math.sqrt(s/b.length);};assert.ok(new Set([...score.values()].map(b=>rms(b).toFixed(4))).size>=3);
   globalThis.window=oldWindow;globalThis.document=oldDocument;

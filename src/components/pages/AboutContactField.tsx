@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createAboutContactWave } from "@/components/three/AboutContactWave";
 import { createAboutContactMotion } from "@/components/three/AboutContactMotion";
+import { soundEngine } from "@/lib/audio";
 import { useStudioStore } from "@/lib/store";
 
 declare global {
@@ -42,9 +43,15 @@ export function AboutContactField() {
     let rafId = 0, frames = 0, previous = 0, time = .5, progress = 0;
     let visible = false, lost = false, needsStill = true;
     let heldId: number | null = null, downTime = 0, downX = 0, downY = 0, moved = 0, suppressClickUntil = 0;
+    let lastPouring = false;
     const frameTimes: number[] = [];
     const blocked = () => { const s = useStudioStore.getState(); return s.menuOpen || s.reelOpen; };
-    const release = () => { heldId = null; field.uniforms.uHeld.value = 0; field.fluid.pouring = false; };
+    const syncPour = (next: boolean) => {
+      if (next === lastPouring) return;
+      lastPouring = next;
+      soundEngine.setPouring(next);
+    };
+    const release = () => { heldId = null; field.uniforms.uHeld.value = 0; field.fluid.pouring = false; syncPour(false); };
     const cancel = () => { cancelAnimationFrame(rafId); rafId = 0; previous = 0; release(); };
     const frame = (now: number) => {
       rafId = 0;
@@ -55,6 +62,7 @@ export function AboutContactField() {
       progress = Math.max(0, Math.min(1, (window.scrollY - start) / length));
       field.uniforms.uProgress.value = progress; field.uniforms.uPointer.value.copy(pointer);
       field.setTime(reducedMotion ? 0 : time); motion.update(elapsed);
+      syncPour(field.fluid.pouring);
       renderer.render(scene, camera); frames++; needsStill = false;
       if (frames === 1) { canvas.style.opacity = "1"; setState("ready"); }
       if (!reducedMotion) rafId = requestAnimationFrame(frame);
@@ -128,7 +136,7 @@ export function AboutContactField() {
     };
     if (window.__enableCtaProbe) window.__ctaProbe = probe;
     return () => {
-      disposed = true; cancel(); io.disconnect(); ro.disconnect(); unsubscribe();
+      disposed = true; cancel(); syncPour(false); io.disconnect(); ro.disconnect(); unsubscribe();
       canvas.removeEventListener("webglcontextlost", onLost); canvas.removeEventListener("webglcontextrestored", onRestored);
       stage.removeEventListener("pointerdown", onDown); stage.removeEventListener("pointerleave", onLeave); stage.removeEventListener('click', onClick, true); stage.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener("pointermove", onPointerMove); window.removeEventListener("pointerup", onUp); window.removeEventListener("pointercancel", onCancel); window.removeEventListener('blur', onCancel);
