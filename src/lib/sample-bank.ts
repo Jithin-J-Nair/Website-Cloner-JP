@@ -1,0 +1,41 @@
+/** Royalty-free sample bank for journey + About (Mixkit License).
+ * Loaded only after sound opt-in. Procedural buffers remain the sync fallback.
+ * Cache-bust query so browsers do not keep the old nature-bed / pebble assets.
+ */
+export const SAMPLE_URLS = {
+  aboutBed: "/sites/jithin/audio/about-bed.ogg?v=lunar2",
+  pourGrain: "/sites/jithin/audio/pour-grain.ogg?v=lunar2",
+  glassShatter: "/sites/jithin/audio/glass-shatter-xl.ogg?v=lunar2",
+  glassStress: "/sites/jithin/audio/glass-stress.ogg?v=lunar2",
+  vortexBreakthrough: "/sites/jithin/audio/vortex-breakthrough.ogg?v=lunar2",
+  blueRush: "/sites/jithin/audio/blue-rush.ogg?v=lunar2",
+  uiHover: "/sites/jithin/audio/ui-hover.ogg?v=lunar2",
+  uiClick: "/sites/jithin/audio/ui-click.ogg?v=lunar2",
+} as const;
+
+/** Default home/site bed — user-supplied lofi loop. */
+export const LOFI_BGM_URL = "/sites/jithin/audio/lofi-bgm.ogg?v=1";
+
+export type SampleId = keyof typeof SAMPLE_URLS;
+
+export async function loadSampleBank(
+  ctx: BaseAudioContext,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Partial<Record<SampleId, AudioBuffer>>> {
+  const entries = await Promise.all(
+    (Object.keys(SAMPLE_URLS) as SampleId[]).map(async (id) => {
+      try {
+        const response = await fetchImpl(SAMPLE_URLS[id]);
+        if (!response.ok) return [id, null] as const;
+        const raw = await response.arrayBuffer();
+        const buffer = await ctx.decodeAudioData(raw.slice(0));
+        return [id, buffer] as const;
+      } catch {
+        return [id, null] as const;
+      }
+    }),
+  );
+  const out: Partial<Record<SampleId, AudioBuffer>> = {};
+  for (const [id, buffer] of entries) if (buffer) out[id] = buffer;
+  return out;
+}

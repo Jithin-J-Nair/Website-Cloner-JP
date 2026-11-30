@@ -1,19 +1,27 @@
 "use client";
 
-import { crossesFracture, IDLE_JOURNEY, journeyMix, STEM_NAMES, type JourneyAudioInput, type JourneyMix } from "./journey-audio-state";
-import { createFracture, createScore } from "./journey-score";
+import { crossesFracture, IDLE_JOURNEY, journeyMix, LOFI_QUIET_STAGES, STEM_NAMES, type JourneyAudioInput, type JourneyMix, type JourneyStage } from "./journey-audio-state";
+import {
+  createAboutBed, createBlueRush, createFracture, createGlassTension, createPourGrain,
+  createScore, createUiClick, createUiHover, createVortexFlash,
+} from "./journey-score";
+import { LOFI_BGM_URL, loadSampleBank, type SampleId } from "./sample-bank";
 
 type AudioStatus = "off" | "starting" | "on" | "suspended" | "unavailable";
 type Ramp = { from: number; to: number; start: number; end: number };
+const STAGE_RANK: Record<JourneyStage, number> = {
+  home: 0, "black-title": 1, solar: 2, tesseract: 3, "white-transition": 4,
+  blue: 5, glass: 6, fracture: 7, contact: 8,
+};
 const defaultContext = (): AudioContext | null => {
   if (typeof window === "undefined") return null;
   const Constructor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   return Constructor ? new Constructor() : null;
 };
 
-/** One document-level audio owner. No fetches, proprietary samples or audio RAF.
- * Scene update() only hands off the latest coordinates; graph/automation runs in
- * a coalesced microtask outside the render call. All music AND UI/SFX use master.
+/** One document-level audio owner. After opt-in, loads royalty-free Mixkit samples
+ * (not Lusion proprietary assets). Procedural buffers stay as sync fallback.
+ * Scene update() only hands off coordinates; graph work coalesces off-render.
  */
 export class JourneySoundEngine {
   private ctx: AudioContext | null = null;
@@ -27,6 +35,21 @@ export class JourneySoundEngine {
   private voices = new Map<AudioScheduledSourceNode, GainNode>();
   private score: ReturnType<typeof createScore> | null = null;
   private fracture: AudioBuffer | null = null;
+  private glassTension: AudioBuffer | null = null;
+  private vortexFlash: AudioBuffer | null = null;
+  private blueRush: AudioBuffer | null = null;
+  private aboutBed: AudioBuffer | null = null;
+  private pourGrain: AudioBuffer | null = null;
+  private uiHover: AudioBuffer | null = null;
+  private uiClick: AudioBuffer | null = null;
+  private aboutGain: GainNode | null = null;
+  private pourGain: GainNode | null = null;
+  private lofiGain: GainNode | null = null;
+  private aboutSource: AudioBufferSourceNode | null = null;
+  private pourSource: AudioBufferSourceNode | null = null;
+  private lofiSource: AudioBufferSourceNode | null = null;
+  private lofiBuffer: AudioBuffer | null = null;
+  private unlockListeners: (() => void) | null = null;
   private ramps = new WeakMap<AudioParam, Ramp>();
   private requested = false;
   private hidden = false;
@@ -37,15 +60,23 @@ export class JourneySoundEngine {
   private epoch = 0;
   private owners = 0;
   private owner: symbol | null = null;
+  private aboutOwner: symbol | null = null;
+  private aboutActive = false;
+  private aboutDepth = 0;
+  private pouring = false;
   private latest: JourneyAudioInput = { ...IDLE_JOURNEY };
   private previous: JourneyAudioInput | null = null;
   private pending = false;
   private fracturePending = false;
+  /** Audio-clock deadline: duck the looping score under the glass impact. */
+  private duckUntil = 0;
   private mix: JourneyMix = journeyMix(IDLE_JOURNEY);
   private listeners = new Set<() => void>();
   private cleanListeners: (() => void) | null = null;
   private contextCreations = 0;
   private fractureEvents = 0;
+  private samplesLoaded = false;
+  private sampleLoadEpoch = 0;
   private events: { at: number; type: string; stage: string }[] = [];
 
   constructor(private readonly makeContext: () => AudioContext | null = defaultContext) {}
@@ -61,7 +92,9 @@ export class JourneySoundEngine {
       gains: [...this.mix.gains], cutoff: this.mix.cutoff, held: this.held, hidden: this.hidden,
       paused: this.latest.paused || this.overlayPaused, contextState: this.ctx?.state ?? "not-created",
       contextCreations: this.contextCreations, loops: this.stems.length, voices: this.voices.size,
-      fractureEvents: this.fractureEvents, input: { ...this.latest }, events: [...this.events] };
+      fractureEvents: this.fractureEvents, aboutActive: this.aboutActive, aboutDepth: this.aboutDepth,
+      pouring: this.pouring, samplesLoaded: this.samplesLoaded, lofi: Boolean(this.lofiSource),
+      input: { ...this.latest }, events: [...this.events] };
   }
   private notify() { for (const listener of this.listeners) listener(); }
   private record(type: string) {
@@ -132,6 +165,34 @@ export class JourneySoundEngine {
       },
     };
   }
+
+  /** About-page lease: atmospheric bed + contact pour. Does not own scroll/render. */
+  public acquireAbout() {
+    const token = Symbol("about-audio");
+    this.aboutOwner = token;
+    this.aboutActive = true;
+    this.schedule();
+    return {
+      update: (input: { depth: number }) => {
+        if (this.aboutOwner !== token) return;
+        this.aboutActive = true;
+        this.aboutDepth = Math.max(0, Math.min(1, input.depth));
+        this.schedule();
+      },
+      release: () => {
+        if (this.aboutOwner !== token) return;
+        this.aboutOwner = null; this.aboutActive = false; this.aboutDepth = 0;
+        this.pouring = false; this.schedule();
+      },
+    };
+  }
+
+  /** Contact glyph pour — only audible while the About lease is active. */
+  public setPouring(pouring: boolean) {
+    if (pouring === this.pouring) return;
+    this.pouring = pouring;
+    this.schedule();
+  }
   private schedule() {
     if (this.pending) return;
     this.pending = true;
@@ -157,6 +218,7 @@ export class JourneySoundEngine {
     this.nodes = [];
     this.master = this.music = this.effects = null;
     this.stageFilter = this.holdFilter = null;
+    this.aboutGain = this.pourGain = this.lofiGain = null;
     this.ramps = new WeakMap();
   }
   private graph() {
@@ -167,21 +229,34 @@ export class JourneySoundEngine {
     try {
       const master = keep(ctx.createGain()); master.gain.value = 0;
       const music = keep(ctx.createGain()), effects = keep(ctx.createGain());
+      const about = keep(ctx.createGain()); about.gain.value = 0;
+      const pour = keep(ctx.createGain()); pour.gain.value = 0;
+      const lofi = keep(ctx.createGain()); lofi.gain.value = 0;
       const stage = keep(ctx.createBiquadFilter()); stage.type = "lowpass"; stage.Q.value = 0.55;
       const hold = keep(ctx.createBiquadFilter()); hold.type = "lowpass"; hold.Q.value = 0.65;
       const limiter = keep(ctx.createDynamicsCompressor());
       limiter.threshold.value = -12; limiter.knee.value = 12; limiter.ratio.value = 4;
       limiter.attack.value = 0.004; limiter.release.value = 0.20;
       stage.connect(hold); hold.connect(music); music.connect(master); effects.connect(master);
+      about.connect(master); pour.connect(master); lofi.connect(master);
       master.connect(limiter); limiter.connect(ctx.destination);
       this.master = master; this.music = music; this.effects = effects;
+      this.aboutGain = about; this.pourGain = pour; this.lofiGain = lofi;
       this.stageFilter = stage; this.holdFilter = hold; this.nodes = nodes;
     } catch (error) { for (const node of nodes) node.disconnect(); throw error; }
   }
   private startSources() {
-    if (!this.ctx || !this.stageFilter || this.stems.length) return;
+    if (!this.ctx || !this.stageFilter || !this.aboutGain || !this.pourGain || !this.lofiGain || this.stems.length) return;
     this.score ??= createScore(this.ctx);
+    // Sync procedural fallbacks first so SFX work before sample fetch settles.
     this.fracture ??= createFracture(this.ctx);
+    this.glassTension ??= createGlassTension(this.ctx);
+    this.vortexFlash ??= createVortexFlash(this.ctx);
+    this.blueRush ??= createBlueRush(this.ctx);
+    this.aboutBed ??= createAboutBed(this.ctx);
+    this.pourGrain ??= createPourGrain(this.ctx);
+    this.uiHover ??= createUiHover(this.ctx);
+    this.uiClick ??= createUiClick(this.ctx);
     const at = this.ctx.currentTime + 0.025;
     for (const name of STEM_NAMES) {
       const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
@@ -189,7 +264,107 @@ export class JourneySoundEngine {
       source.buffer = this.score.get(name)!; source.loop = true; gain.gain.value = 0;
       source.connect(gain); gain.connect(this.stageFilter); source.start(at);
     }
+    const aboutSource = this.ctx.createBufferSource(), pourSource = this.ctx.createBufferSource();
+    aboutSource.buffer = this.aboutBed; aboutSource.loop = true; aboutSource.connect(this.aboutGain); aboutSource.start(at);
+    pourSource.buffer = this.pourGrain; pourSource.loop = true; pourSource.connect(this.pourGain); pourSource.start(at);
+    this.aboutSource = aboutSource; this.pourSource = pourSource;
     this.record("sources-started");
+    void this.upgradeSamples(this.epoch);
+    void this.ensureLofi(this.epoch);
+  }
+
+  /** Home/site lofi loop — starts once and keeps running; ducking only changes gain. */
+  private async ensureLofi(epoch: number) {
+    if (!this.ctx || !this.lofiGain || this.lofiSource) return;
+    try {
+      const response = await fetch(LOFI_BGM_URL);
+      if (!response.ok || epoch !== this.epoch || !this.ctx || !this.lofiGain) return;
+      const raw = await response.arrayBuffer();
+      if (epoch !== this.epoch || !this.ctx || !this.lofiGain || this.lofiSource) return;
+      const buffer = await this.ctx.decodeAudioData(raw.slice(0));
+      if (epoch !== this.epoch || !this.ctx || !this.lofiGain || this.lofiSource) return;
+      this.lofiBuffer = buffer;
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer; source.loop = true;
+      source.connect(this.lofiGain);
+      source.start(this.ctx.currentTime + 0.02);
+      this.lofiSource = source;
+      this.record("lofi-started");
+      this.schedule();
+      this.notify();
+    } catch {
+      // Optional bed — journey/About still work without it.
+    }
+  }
+
+  /**
+   * Default website sound: try to start on load. If the browser blocks unmuted
+   * autoplay, unlock on the next pointer/key gesture without restarting the loop.
+   */
+  public beginDefaultPlayback() {
+    if (typeof window === "undefined") return;
+    const start = () => { this.setEnabled(true); };
+    start();
+    if (this.ctx?.state === "running" && this.requested) return;
+    if (this.unlockListeners) return;
+    const unlock = () => {
+      start();
+      this.unlockListeners?.();
+      this.unlockListeners = null;
+    };
+    window.addEventListener("pointerdown", unlock, { once: true, capture: true });
+    window.addEventListener("keydown", unlock, { once: true, capture: true });
+    window.addEventListener("touchstart", unlock, { once: true, capture: true });
+    this.unlockListeners = () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+      window.removeEventListener("touchstart", unlock, true);
+    };
+  }
+
+  /** Prefer Mixkit royalty-free buffers once fetched; restart About/pour loops if replaced. */
+  private async upgradeSamples(epoch: number) {
+    if (!this.ctx || this.samplesLoaded) return;
+    const loadEpoch = ++this.sampleLoadEpoch;
+    try {
+      const bank = await loadSampleBank(this.ctx);
+      if (epoch !== this.epoch || loadEpoch !== this.sampleLoadEpoch || !this.ctx) return;
+      const take = (id: SampleId) => bank[id] ?? null;
+      if (take("glassShatter")) this.fracture = take("glassShatter");
+      if (take("glassStress")) this.glassTension = take("glassStress");
+      if (take("vortexBreakthrough")) this.vortexFlash = take("vortexBreakthrough");
+      if (take("blueRush")) this.blueRush = take("blueRush");
+      if (take("uiHover")) this.uiHover = take("uiHover");
+      if (take("uiClick")) this.uiClick = take("uiClick");
+      const about = take("aboutBed");
+      const pour = take("pourGrain");
+      if (about || pour) this.restartAmbientLoops(about, pour);
+      this.samplesLoaded = Object.keys(bank).length > 0;
+      if (this.samplesLoaded) { this.record("samples-loaded"); this.notify(); }
+    } catch {
+      // Procedural fallbacks already running.
+    }
+  }
+
+  private restartAmbientLoops(about: AudioBuffer | null, pour: AudioBuffer | null) {
+    if (!this.ctx || !this.aboutGain || !this.pourGain) return;
+    const at = this.ctx.currentTime + 0.02;
+    if (about) {
+      try { this.aboutSource?.stop(); } catch { /* already stopped */ }
+      this.aboutSource?.disconnect();
+      this.aboutBed = about;
+      const source = this.ctx.createBufferSource();
+      source.buffer = about; source.loop = true; source.connect(this.aboutGain); source.start(at);
+      this.aboutSource = source;
+    }
+    if (pour) {
+      try { this.pourSource?.stop(); } catch { /* already stopped */ }
+      this.pourSource?.disconnect();
+      this.pourGrain = pour;
+      const source = this.ctx.createBufferSource();
+      source.buffer = pour; source.loop = true; source.connect(this.pourGain); source.start(at);
+      this.pourSource = source;
+    }
   }
   private resume(epoch: number) {
     if (!this.ctx || this.hidden) return;
@@ -237,20 +412,67 @@ export class JourneySoundEngine {
     try { this.apply(); } catch (error) { this.fail(error, this.epoch); }
   }
   private apply() {
-    const mix = journeyMix(this.latest), changed = mix.stage !== this.mix.stage;
+    const mix = journeyMix(this.latest), from = this.mix.stage, changed = mix.stage !== from;
     this.mix = mix;
     if (changed) { this.record("stage"); this.notify(); }
-    if (!this.ctx || !this.master || !this.music || !this.effects || !this.stageFilter || !this.holdFilter) return;
+    if (!this.ctx || !this.master || !this.music || !this.effects || !this.stageFilter || !this.holdFilter || !this.aboutGain || !this.pourGain || !this.lofiGain) return;
     const audible = this.requested && !this.hidden && this.ctx.state === "running";
+    const now = this.ctx.currentTime;
+    const ducked = now < this.duckUntil;
+    const onAbout = this.aboutActive && !this.latest.active;
+    const lofiQuiet = LOFI_QUIET_STAGES.has(mix.stage);
+    // Lofi keeps looping; only gain moves. Quiet through vortex→glass, then smooth return.
+    const lofiTarget = !audible || this.latest.paused || this.overlayPaused || onAbout
+      ? 0
+      : lofiQuiet ? 0.02 : 0.34;
+    const musicTarget = this.latest.paused || this.overlayPaused || onAbout ? 0 : (ducked ? mix.level * 0.06 : mix.level);
+    const aboutLevel = audible && onAbout && !this.overlayPaused ? 0.32 + this.aboutDepth * 0.22 : 0;
+    const pourLevel = audible && onAbout && this.pouring && !this.overlayPaused ? 0.2 : 0;
     this.ramp(this.master.gain, audible ? 0.65 : 0, 0.035);
-    this.ramp(this.music.gain, this.latest.paused || this.overlayPaused ? 0 : mix.level);
+    this.ramp(this.music.gain, musicTarget, ducked ? 0.035 : 0.09);
     this.ramp(this.effects.gain, this.latest.paused || this.overlayPaused ? 0 : 0.65);
+    this.ramp(this.aboutGain.gain, aboutLevel, 0.18);
+    this.ramp(this.pourGain.gain, pourLevel, 0.08);
+    this.ramp(this.lofiGain.gain, lofiTarget, lofiQuiet ? 0.55 : 1.25);
     this.ramp(this.stageFilter.frequency, Math.round(mix.cutoff));
     this.ramp(this.holdFilter.frequency, this.held ? 650 : 11000, 0.12);
-    this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
-    if (this.fracturePending && audible && !this.latest.paused && !this.overlayPaused && this.fracture) {
+    // Prefer lofi on idle home; keep journey stems for solar/vortex/contact drama.
+    const preferLofiHome = Boolean(this.lofiSource) && (mix.stage === "home" || mix.stage === "black-title");
+    this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, onAbout || preferLofiHome ? 0 : Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
+    const live = audible && !this.latest.paused && !this.overlayPaused;
+    const forward = changed && STAGE_RANK[mix.stage] > STAGE_RANK[from];
+    // Entering the vortex shaft itself — deep whoosh so the tunnel is not silent.
+    if (forward && live && mix.stage === "tesseract" && this.vortexFlash) {
+      this.record("vortex-enter");
+      this.duckUntil = Math.max(this.duckUntil, now + 0.45);
+      this.ramp(this.music.gain, mix.level * 0.12, 0.03);
+      this.playTransient(this.vortexFlash, 0.72);
+    }
+    if (forward && live && mix.stage === "white-transition" && this.vortexFlash) {
+      this.record("vortex-flash");
+      // Time-space breakthrough: layered boom + whoosh (louder than Lusion's flash).
+      this.duckUntil = Math.max(this.duckUntil, now + 0.7);
+      this.ramp(this.music.gain, mix.level * 0.06, 0.02);
+      this.playTransient(this.vortexFlash, 1.0);
+    }
+    if (forward && live && mix.stage === "blue" && this.blueRush) {
+      this.record("blue-rush");
+      this.playTransient(this.blueRush, 0.95);
+    }
+    // Forward entry into glass (after vortex/blue): rising stress before the shatter.
+    if (
+      changed && mix.stage === "glass" && (from === "blue" || from === "white-transition") &&
+      live && this.glassTension
+    ) {
+      this.record("glass-tension");
+      this.playTransient(this.glassTension, 0.7);
+    }
+    if (this.fracturePending && live && this.fracture) {
       this.fracturePending = false; this.fractureEvents++; this.record("fracture");
-      this.playTransient(this.fracture, 0.70);
+      // Hard duck under the XL shatter (impact + crack + debris) after the blue corridor.
+      this.duckUntil = now + 1.15;
+      this.ramp(this.music.gain, mix.level * 0.04, 0.02);
+      this.playTransient(this.fracture, 1.0);
     }
   }
   /** Overlay/video ducking is independent of the current scene mix. */
@@ -281,14 +503,22 @@ export class JourneySoundEngine {
     this.stopVoices();
     for (const { source, gain } of this.stems) { try { source.stop(); } catch {} source.disconnect(); gain.disconnect(); }
     this.stems = [];
+    for (const source of [this.aboutSource, this.pourSource, this.lofiSource]) {
+      if (!source) continue;
+      try { source.stop(); } catch {}
+      source.disconnect();
+    }
+    this.aboutSource = this.pourSource = this.lofiSource = null;
   }
   private playTransient(buffer: AudioBuffer, level: number) {
     if (!this.ctx || !this.effects || !this.requested || this.hidden || this.latest.paused || this.overlayPaused || this.voices.size >= 12) return;
-    const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
-    source.buffer = buffer; gain.gain.value = level;
-    source.connect(gain); gain.connect(this.effects); this.voices.set(source, gain);
-    source.onended = () => { this.voices.delete(source); source.disconnect(); gain.disconnect(); };
-    source.start();
+    try {
+      const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      source.buffer = buffer; gain.gain.value = level;
+      source.connect(gain); gain.connect(this.effects); this.voices.set(source, gain);
+      source.onended = () => { this.voices.delete(source); source.disconnect(); gain.disconnect(); };
+      source.start();
+    } catch (error) { this.fail(error, this.epoch); }
   }
   private tone(hz: number, duration: number, level: number) {
     if (!this.ctx || !this.effects || !this.requested || this.hidden || this.latest.paused || this.overlayPaused || this.voices.size >= 12) return;
@@ -301,19 +531,32 @@ export class JourneySoundEngine {
       source.start(now); source.stop(now + duration + 0.01);
     } catch (error) { this.fail(error, this.epoch); }
   }
-  public playHover() { this.tone(880, 0.045, 0.035); }
+  public playHover() {
+    if (this.uiHover) this.playTransient(this.uiHover, 0.28);
+    else this.tone(840, 0.04, 0.028);
+  }
   public playHoverTick() { this.playHover(); }
-  public playClick() { this.tone(220, 0.085, 0.07); }
+  public playClick() {
+    if (this.uiClick) this.playTransient(this.uiClick, 0.4);
+    else this.tone(210, 0.07, 0.05);
+  }
   public playChime(hz = 659.25, duration = 0.09) { this.tone(hz, duration, 0.05); }
   public playTransitionWhoosh() { this.tone(110, 0.32, 0.07); }
   /** Retained compatibility; no callers may overwrite the stage filter. */
   public modulateByVelocity(velocity: number) { void velocity; /* scene mix owns tonal state */ }
   public dispose() {
     this.epoch++; this.requested = false; this.cleanListeners?.(); this.cleanListeners = null; this.owners = 0;
+    this.aboutOwner = null; this.aboutActive = false; this.pouring = false;
+    this.unlockListeners?.(); this.unlockListeners = null;
     this.clearGraph();
     if (this.ctx) { this.ctx.onstatechange = null; void this.ctx.close().catch(() => {}); }
     this.ctx = null; this.master = this.music = this.effects = null; this.stageFilter = this.holdFilter = null;
-    this.score = null; this.fracture = null; this.status = "off"; this.ramps = new WeakMap(); this.notify();
+    this.aboutGain = this.pourGain = this.lofiGain = null;
+    this.score = null; this.fracture = null; this.glassTension = null; this.lofiBuffer = null;
+    this.vortexFlash = this.blueRush = this.aboutBed = this.pourGrain = this.uiHover = this.uiClick = null;
+    this.samplesLoaded = false; this.sampleLoadEpoch++;
+    this.duckUntil = 0;
+    this.status = "off"; this.ramps = new WeakMap(); this.notify();
   }
 }
 export const soundEngine = new JourneySoundEngine();

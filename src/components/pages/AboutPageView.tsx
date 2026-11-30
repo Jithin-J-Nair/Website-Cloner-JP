@@ -1074,6 +1074,36 @@ export function AboutPageView() {
   }, [setActiveSurface]);
 
 
+  // About atmospheric bed + scroll depth (contact pour is owned by AboutContactField).
+  useEffect(() => {
+    const lease = soundEngine.acquireAbout();
+    let raf = 0;
+    const publish = () => {
+      raf = 0;
+      const end = document.getElementById("end-section");
+      let depth = 0.15;
+      if (end) {
+        const rect = end.getBoundingClientRect();
+        const approach = 1 - Math.max(0, Math.min(1, rect.top / Math.max(1, window.innerHeight)));
+        depth = 0.15 + approach * 0.85;
+      } else {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        depth = Math.max(0, Math.min(1, window.scrollY / max));
+      }
+      lease.update({ depth });
+    };
+    const schedule = () => { if (!raf) raf = window.requestAnimationFrame(publish); };
+    publish();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      lease.release();
+    };
+  }, []);
+
   const stepMember = (delta: number) => {
     soundEngine.playClick();
     setActiveMemberIdx((prev) => (prev + delta + team.length) % team.length);

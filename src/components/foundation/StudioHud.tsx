@@ -83,6 +83,8 @@ export function StudioHud() {
   const [audioStage, setAudioStage] = useState("home");
   useEffect(() => {
     const detach = soundEngine.attach();
+    // Default site bed: start lofi on load (unlocks on first gesture if autoplay is blocked).
+    soundEngine.beginDefaultPlayback();
     const sync = () => {
       setAudioStatus(soundEngine.getStatus());
       setAudioStage(soundEngine.snapshot().stage);
