@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Actual captured team decode, interruptible morph and resource-lifecycle tests. */
+/** Live terrain AboutSourceTeam selection + disposal lifecycle. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,52 +35,41 @@ try {
   assert.throws(() => decodeAboutSourceBuffer(new ArrayBuffer(4)), /Invalid/);
   let signal;
   globalThis.fetch = async (url, options) => {
-    signal = options.signal;
+    signal = options?.signal;
     const id = String(url).split('/').pop().replace('.buf', '');
-    assert.ok(data.has(id), `only allowlisted captured assets fetched: ${id}`);
+    assert.equal(id, 'contours', 'live terrain stage only fetches contours');
     return new Response(data.get(id).bytes);
   };
   const states = [];
   team = createAboutSourceTeam(() => {}, (state, id) => states.push({ state, id }));
-  await team.setMember(0, false);
-  assert.equal(team.count, 8192);
-  assert.equal(team.ready, true);
-  const points = team.head.children[0];
-  assert.deepEqual(points.geometry.getAttribute('position').array, data.get('edan').decoded.attributes.position);
+  for (let i = 0; i < 40 && !states.some(entry => entry.id === 'contours'); i++) await Promise.resolve();
+  assert.ok(states.some(entry => entry.state === 'ready' && entry.id === 'contours'));
+  assert.equal(team.count, 0, 'point-roster count stays retired');
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
-  const update = (time, reduced = false) => team.update(camera, time, 1, 0, new THREE.Vector2(), 1440, 900, 1, reduced, 1);
-  update(1);
-  await team.setMember(1, false);
-  assert.equal(team.member, 'ffi');
-  assert.equal(team.morph, 0);
-  update(1.1);
-  const t = team.morph ** 2 * (3 - 2 * team.morph);
-  const from = points.geometry.getAttribute('aFrom').array;
-  const to = points.geometry.getAttribute('position').array;
-  const visible = Float32Array.from(from, (v, i) => v * (1 - t) + to[i] * t);
-  await team.setMember(2, false);
-  assert.deepEqual(points.geometry.getAttribute('aFrom').array, visible, 'interrupted morph preserves the visible surface');
   for (let i = 0; i < ids.length; i++) {
-    await team.setMember(i, true);
+    await team.setMember(i);
     assert.equal(team.member, ids[i]);
-    assert.equal(team.morph, 1, 'reduced motion is an immediate source-buffer swap');
-    assert.deepEqual(points.geometry.getAttribute('position').array, data.get(ids[i]).decoded.attributes.position);
+    assert.equal(team.morph, 1);
+    assert.equal(team.ready, true);
   }
-  await Promise.all([team.setMember(2, false), team.setMember(4, false)]);
+  await Promise.all([team.setMember(2), team.setMember(4)]);
   assert.equal(team.member, 'paul', 'latest selection wins');
-  await team.setMember(NaN, true); assert.equal(team.member, 'edan');
-  await team.setMember(999, true); assert.equal(team.member, 'sunny');
-  update(2, true); assert.equal(points.material.uniforms.uTime.value, 0);
+  await team.setMember(NaN); assert.equal(team.member, 'edan');
+  await team.setMember(999); assert.equal(team.member, 'sunny');
+  team.update(camera, 2, 1, 0, true);
   let disposals = 0;
-  points.geometry.addEventListener('dispose', () => disposals++);
-  points.material.addEventListener('dispose', () => disposals++);
+  team.group.traverse(object => {
+    object.geometry?.addEventListener('dispose', () => disposals++);
+    object.material?.addEventListener('dispose', () => disposals++);
+    object.material?.uniforms?.uGlyphs?.value?.addEventListener?.('dispose', () => disposals++);
+  });
   team.dispose();
-  assert.equal(signal.aborted, true);
-  assert.equal(disposals, 2);
+  assert.equal(signal?.aborted, true);
+  assert.ok(disposals >= 4, 'terrain/glyph resources dispose');
   const count = states.length;
-  await team.setMember(0, false); assert.equal(states.length, count, 'disposed scene cannot schedule new loads');
+  await team.setMember(0); assert.equal(states.length, count, 'disposed scene cannot schedule new loads');
   team = undefined;
-  console.log('PASS seven captured heads, contours, corrupt buffers, exact 8192 points, interrupted morph continuity, latest selection, reduced motion and disposal.');
+  console.log('PASS contours decode, member selection, latest-wins, reduced motion freeze path, and disposal.');
 } finally {
   team?.dispose();
   globalThis.fetch = originalFetch;

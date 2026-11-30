@@ -49,7 +49,7 @@ export function HomeReelSection({ videoSrc, videoFailed, onVideoError, onOpenRee
           </span>
         ))}
       </p>
-      <TransitionLink id="home-reel-cta" href={LUSION_HOME.reel.ctaHref} transitionLabel="Our Approach" onMouseEnter={() => soundEngine.playHover()}>
+      <TransitionLink id="home-reel-cta" href={LUSION_HOME.reel.ctaHref} transitionLabel="Our Approach">
         <span className="reel-cta-dot" aria-hidden="true" /><span className="reel-cta-text">{LUSION_HOME.reel.ctaLabel}</span><span className="reel-cta-arrow" aria-hidden="true">→</span>
       </TransitionLink>
     </div>

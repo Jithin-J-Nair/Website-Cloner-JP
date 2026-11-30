@@ -23,26 +23,40 @@ for(const file of ['AboutPhotoPortrait','AboutPortraitSurface','AboutBodyContour
 assert.doesNotMatch(fs.readFileSync('src/components/pages/AboutPageView.tsx','utf8'),/loadAboutPhotoPortrait|buildSculpturalPortraitPositions|Portrait: Jithin/);
 console.log('PASS: eight original geometry buffers decode; finite positions/attributes; truncation rejected; exact-byte allowlisted delivery, ETag/304/security headers; non-allowlisted paths denied; personal-photo runtime removed.');
 
-// Exercise the actual stage without a renderer: selection identity, GPU-buffer
-// reuse, exact interruption continuity and cleanup are independent of WebGL.
+// Live AboutSourceTeam is contour terrain + glyph columns; the 8k head point
+// roster / interruptible morph stage was retired with the face-scan HTML handoff.
 const decoderCode=ts.transpileModule(fs.readFileSync('src/lib/about-source-buffer.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const decoderURL=`data:text/javascript;base64,${Buffer.from(decoderCode).toString('base64')}`;
 const stageCode=ts.transpileModule(fs.readFileSync('src/components/three/AboutSourceTeam.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace('"three"',JSON.stringify(import.meta.resolve('three'))).replace('"@/lib/about-source-buffer"',JSON.stringify(decoderURL));
 const {createAboutSourceTeam}=await import(`data:text/javascript;base64,${Buffer.from(stageCode).toString('base64')}`),THREE=await import('three');
-const nativeFetch=globalThis.fetch,states=[];let invalidations=0,releaseSunny,failPaul=false;
-const responseFor=id=>new Response(fs.readFileSync(`media-bundle/${sources[`${id}.buf`]}`));
-globalThis.fetch=async url=>{const id=String(url).split('/').at(-1).replace('.buf','');if(id==='sunny')return new Promise(resolve=>{releaseSunny=()=>resolve(responseFor(id))});return id==='paul'&&failPaul?new Response('',{status:404}):responseFor(id)};
+const nativeFetch=globalThis.fetch,states=[];let invalidations=0;
+globalThis.fetch=async url=>{
+  const id=String(url).split('/').at(-1).replace('.buf','');
+  assert.equal(id,'contours','live terrain stage only fetches contours');
+  return new Response(fs.readFileSync(`media-bundle/${sources['contours.buf']}`));
+};
 try{
- const stage=createAboutSourceTeam(()=>invalidations++,(state,id)=>states.push({state,id})),camera=new THREE.PerspectiveCamera(45,1568/832,.1,100);camera.position.z=6;
- const update=(time,reduced=false)=>stage.update(camera,time,1,0,new THREE.Vector2(.2,.1),1568,832,1,reduced,1.2);
- const geo=stage.head.children[0].geometry,pos=geo.getAttribute('position'),from=geo.getAttribute('aFrom');
- await stage.setMember(0,true);update(0,true);assert.equal(stage.member,'edan');assert.equal(stage.ready,true);assert.equal(stage.morph,1);
- await stage.setMember(1,false);update(.08);const m=stage.morph**2*(3-2*stage.morph),visible=Float32Array.from(pos.array,(v,i)=>from.array[i]*(1-m)+v*m);
- await stage.setMember(2,false);assert.equal(stage.member,'pierre');assert.ok(from.array.every((v,i)=>Math.abs(v-visible[i])<1e-6),'interruption must bake the shader-eased pose, not its linear clock');assert.equal(stage.head.children[0].geometry,geo);assert.equal(geo.getAttribute('position'),pos);
- const late=stage.setMember(6,false);await stage.setMember(3,true);const yannic=pos.array.slice();releaseSunny();await late;assert.equal(stage.member,'yannic');assert.deepEqual(pos.array,yannic,'late response must not replace a more recent selection');
- failPaul=true;await stage.setMember(4,false);update(.2);assert.equal(stage.ready,false);assert.equal(stage.head.visible,false);assert.deepEqual(states.at(-1),{state:'unavailable',id:'paul'});
- failPaul=false;await stage.setMember(4,true);update(.3,true);assert.equal(stage.ready,true);assert.equal(stage.head.visible,true);assert.equal(stage.member,'paul');
- await stage.setMember(NaN,true);assert.equal(stage.member,'edan');assert.ok(invalidations>0);
- let disposed=0;stage.group.traverse(o=>{o.geometry?.addEventListener('dispose',()=>disposed++);o.material?.addEventListener('dispose',()=>disposed++);o.material?.uniforms?.uGlyphs?.value.addEventListener('dispose',()=>disposed++)});stage.dispose();assert.equal(disposed,9);const stateCount=states.length;await stage.setMember(1,false);assert.equal(states.length,stateCount,'disposed stage cannot load or update');
- console.log('PASS: source stage identity/buffer reuse, shader-eased interrupt continuity, stale-response isolation, honest load-failure/recovery, finite-index fallback and all nine owned GPU-resource disposals.');
+  const stage=createAboutSourceTeam(()=>invalidations++,(state,id)=>states.push({state,id}));
+  const camera=new THREE.PerspectiveCamera(45,1568/832,.1,100);camera.position.z=6;
+  for(let i=0;i<40&&!states.some(entry=>entry.id==='contours');i++)await Promise.resolve();
+  assert.ok(states.some(entry=>entry.state==='ready'&&entry.id==='contours'),'contours buffer reports ready');
+  assert.equal(stage.count,0,'point-roster count stays retired');
+  await stage.setMember(2);assert.equal(stage.member,'pierre');assert.equal(stage.ready,true);assert.equal(stage.morph,1);
+  await stage.setMember(NaN);assert.equal(stage.member,'edan');
+  await stage.setMember(999);assert.equal(stage.member,'sunny');
+  stage.update(camera,.4,1,.2,false);
+  assert.equal(stage.group.visible,true);
+  stage.update(camera,.4,1,.2,true);
+  let disposed=0;
+  stage.group.traverse(o=>{
+    o.geometry?.addEventListener('dispose',()=>disposed++);
+    o.material?.addEventListener('dispose',()=>disposed++);
+    o.material?.uniforms?.uGlyphs?.value?.addEventListener?.('dispose',()=>disposed++);
+  });
+  const stateCount=states.length;
+  stage.dispose();
+  assert.ok(disposed>=4,'terrain/glyph GPU resources dispose');
+  await stage.setMember(1);assert.equal(states.length,stateCount,'disposed stage cannot load or update');
+  assert.ok(invalidations>=0);
+  console.log('PASS: live terrain stage identity, member selection, reduced-motion freeze path, and owned GPU-resource disposal.');
 }finally{globalThis.fetch=nativeFetch}

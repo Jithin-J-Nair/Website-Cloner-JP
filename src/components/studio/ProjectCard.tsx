@@ -28,7 +28,7 @@ export function ProjectCard({ project, staggerOffset = false }: ProjectCardProps
           setProjectAccentHex(project.accentHex);
         }}
         onMouseLeave={() => setHovered(false)}
-        className="group block focus:outline-none"
+        className="project-item ai-card group block focus:outline-none"
       >
         {/* Rounded Optical Stage Card */}
         <GlowCard>

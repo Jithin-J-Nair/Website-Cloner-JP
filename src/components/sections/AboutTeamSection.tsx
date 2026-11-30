@@ -150,14 +150,14 @@ export function AboutTeamSection({ compactCta = false }: AboutTeamSectionProps) 
                   onMouseEnter={() => {
                     if (activeIndex !== idx) {
                       setActiveIndex(idx);
-                      soundEngine.playHoverTick();
+                      soundEngine.playHoverBubble();
                     }
                   }}
                   onClick={() => {
                     setActiveIndex(idx);
                     soundEngine.playChime(554.37, 0.06);
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-[22px] border px-6 py-4 text-left transition-all duration-250 ${
+                  className={`ai-card flex w-full cursor-pointer items-center justify-between gap-4 rounded-[22px] border px-6 py-4 text-left transition-all duration-250 ${
                     selected
                       ? "border-[#2434ff] bg-white shadow-[0_14px_34px_-12px_rgba(36,52,255,0.28)]"
                       : "border-black/10 bg-white/65 hover:bg-white"

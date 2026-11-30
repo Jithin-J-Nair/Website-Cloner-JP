@@ -10,7 +10,8 @@ Royalty-free Mixkit Sound Effects (Mixkit License — free for commercial / pers
 | `glass-stress.ogg` | `164` | Pre-shatter tension |
 | `glass-shatter-xl.ogg` | `677` + `759` + `172` (earlier composite) | Monitor glass break |
 | `pour-grain.ogg` | synthesized pink-noise dust | Contact pour (lunar dust, not sand beach) |
-| `ui-hover.ogg` / `ui-click.ogg` | synthesized soft sines | Professional UI ticks |
+| `ui-click.ogg` | synthesized soft sines | Soft UI click confirm |
+| *(procedural)* liquid tick / bubble / drop | Web Audio synth in `journey-score.ts` | Hover voices: chip plink, card plop, link drip |
 
 Live `https://lusion.co/assets/audios/*` was inspected for structure only and is **not** bundled.
 

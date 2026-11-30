@@ -68,7 +68,7 @@ export function ContactPageView() {
   }, []);
 
   const toggleScope = (scope: string) => {
-    soundEngine.playHoverTick();
+    soundEngine.playClick();
     setSelectedScopes((prev) =>
       prev.includes(scope) ? prev.filter((item) => item !== scope) : [...prev, scope]
     );
@@ -192,8 +192,9 @@ export function ContactPageView() {
                             key={scope}
                             type="button"
                             aria-pressed={active}
+                            onMouseEnter={() => soundEngine.playHoverTick()}
                             onClick={() => toggleScope(scope)}
-                            className={`cursor-pointer rounded-full px-4 py-2 font-mono text-xs uppercase transition ${
+                            className={`tool-chip cursor-pointer rounded-full px-4 py-2 font-mono text-xs uppercase transition ${
                               active
                                 ? "bg-[#2434ff] text-white shadow-md"
                                 : "border border-black/12 bg-[#eef0f6] text-[#0a0c12] hover:bg-black/10"
@@ -219,11 +220,12 @@ export function ContactPageView() {
                             key={tier}
                             type="button"
                             aria-pressed={active}
+                            onMouseEnter={() => soundEngine.playHoverTick()}
                             onClick={() => {
-                              soundEngine.playHoverTick();
+                              soundEngine.playClick();
                               setBudget(tier);
                             }}
-                            className={`cursor-pointer rounded-full px-4 py-2 font-mono text-xs uppercase transition ${
+                            className={`tool-chip cursor-pointer rounded-full px-4 py-2 font-mono text-xs uppercase transition ${
                               active
                                 ? "bg-[#0a0c12] text-white"
                                 : "border border-black/12 bg-[#eef0f6] text-[#0a0c12] hover:bg-black/10"
