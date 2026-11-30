@@ -139,6 +139,9 @@ const SILENT_FLEET_CATEGORIES = ["NASA HACKATON 2026"];
 const SILENT_FLEET_ASSET_BUST = "silent-fleet-1";
 const SILENT_FLEET_REPO = "https://github.com/Jithin-J-Nair/Silent-Fleet-";
 
+const LUNA_CATEGORIES_TEXT = "WATCH • OPERATE • SEND • REPLY";
+const LUNA_CATEGORIES = ["Watch", "Operate", "Send", "Reply"];
+
 function bustDevinAssetUrl(src: string): string {
   if (!src.includes("/projects/devin_ai/")) return src;
   const [path, query = ""] = src.split("?");
@@ -184,6 +187,23 @@ function applySilentFleetCard<T extends LusionProjectCard>(project: T): T {
     thumbnailWidth: 1440,
     thumbnailHeight: 900,
     depthMap: "/sites/jithin/silent-fleet-depth.png?v=2",
+    depthMapWidth: 1440,
+    depthMapHeight: 900,
+  };
+}
+
+/** Featured/archive plate + subtitle for Luna (replaces Of The Oak). */
+function applyLunaCard<T extends LusionProjectCard>(project: T): T {
+  if (project.id !== "of_the_oak") return project;
+  return {
+    ...project,
+    title: "Luna",
+    categoriesText: LUNA_CATEGORIES_TEXT,
+    categories: LUNA_CATEGORIES,
+    thumbnail: "/sites/jithin/luna-featured.webp",
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+    depthMap: "/sites/jithin/luna-depth.png",
     depthMapWidth: 1440,
     depthMapHeight: 900,
   };
@@ -351,6 +371,29 @@ function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectD
   } as LusionProjectDetail;
 }
 
+/** Case-study title + subtitle for Luna (gallery media left for a later pass). */
+function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+  if (project.id !== "of_the_oak") return project;
+  return {
+    ...project,
+    title: "Luna",
+    categoriesText: LUNA_CATEGORIES_TEXT,
+    categories: LUNA_CATEGORIES,
+    thumbnail: "/sites/jithin/luna-featured.webp",
+    thumbnailWidth: 1440,
+    thumbnailHeight: 900,
+    depthMap: "/sites/jithin/luna-depth.png",
+    meta: {
+      ...project.meta,
+      title: "Jithin - Luna",
+      description: "A voice-driven desktop AI that sees your screen, runs your apps, and answers for you.",
+      ogTitle: "Jithin - Luna",
+      ogDescription: "Watch. Operate. Send. Reply. Beside you — or as you.",
+      ogImage: "/sites/jithin/luna-featured.webp",
+    },
+  } as LusionProjectDetail;
+}
+
 const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
   const project = cardsById.get(id);
   if (!project) throw new Error(`Missing current Lusion archive card: ${id}`);
@@ -367,7 +410,7 @@ const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
-  return applySilentFleetCard(applyXrayExcellCard(project));
+  return applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project)));
 });
 const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
   const project = cardsById.get(id);
@@ -388,7 +431,7 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
-  return applySilentFleetCard(applyXrayExcellCard(project));
+  return applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project)));
 });
 
 const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
@@ -398,7 +441,9 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   if (!project || !nextProject) {
     throw new Error(`Missing current Lusion project detail while assembling route: ${id}`);
   }
-  const resolved = applySilentFleetCaseStudy(applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project)));
+  const resolved = applyLunaCaseStudy(
+    applySilentFleetCaseStudy(applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project)))
+  );
   return {
     ...resolved,
     archiveIndex: index + 1,
@@ -414,7 +459,9 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
             ? "Xray:// Excell"
             : nextProject.id === "devin_ai"
               ? "Silent Fleet"
-              : nextProject.title,
+              : nextProject.id === "of_the_oak"
+                ? "Luna"
+                : nextProject.title,
       label: project.nextProject?.label ?? "NEXT PROJECT",
       colorBg: nextProject.theme.colorBg,
       colorText: nextProject.theme.colorText,

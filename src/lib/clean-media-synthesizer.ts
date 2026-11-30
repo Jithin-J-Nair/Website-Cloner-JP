@@ -53,6 +53,7 @@ const CANONICAL_DISPLAY_TITLES: Record<string, string> = {
   oryzo_ai: "Prompt Forge",
   atlas_motion: "Xray:// Excell",
   devin_ai: "Silent Fleet",
+  of_the_oak: "Luna",
 };
 
 export function getCanonicalProjectTitle(id: string, fallbackTitle: string): string {
