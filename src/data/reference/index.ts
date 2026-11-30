@@ -147,7 +147,7 @@ const LUNA_CATEGORIES = [
   "Desktop Oracle",
 ];
 const LUNA_TITLE = "LUNA v5 AI";
-const LUNA_ASSET_BUST = "luna-1";
+const LUNA_ASSET_BUST = "luna-2";
 const LUNA_REPO = "https://github.com/Jithin-J-Nair/Luna-AI-v5";
 
 function bustOakAssetUrl(src: string): string {
@@ -393,16 +393,20 @@ function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
   if (project.id !== "of_the_oak") return project;
 
   const pipelineTextEn =
-    "We engineered LUNA v5 as a voice-native desktop agent that sees your screen, drives your apps, and answers in your place—Gemini Live conversation, local long-term memory, and a Dedsec-grade command HUD unified in one listen–think–act loop.";
+    "I engineered LUNA v5 as a voice-native desktop agent that sees your screen, drives your apps, and answers in your place—Gemini Live conversation, local long-term memory, and a Dedsec-grade command HUD unified in one listen–think–act loop.";
   const pipelineTextJa =
-    "画面を見てアプリを動かし、あなたに代わって応える音声ネイティブなデスクトップエージェントとして、LUNA v5 を設計しました。Gemini Live によるリアルタイム対話、端末内の長期メモリ、Dedsec 級コマンド HUD を、聴取・思考・実行の一連のループとして統合しています。";
+    "画面を見てアプリを動かし、あなたに代わって応える音声ネイティブなデスクトップエージェントとして、私は LUNA v5 を設計しました。Gemini Live によるリアルタイム対話、端末内の長期メモリ、Dedsec 級コマンド HUD を、聴取・思考・実行の一連のループとして統合しています。";
+  const dedsecNoteEn =
+    "* Dedsec — my personal codename for LUNA’s on-device security spine: every memory shard, mic frame, and plugin handshake stays sealed on this machine until I open the gate.";
+  const dedsecNoteJa =
+    "* Dedsec — 私が名付けた LUNA 専用の端末内セキュリティ骨格。メモリ断片・マイク映像・プラグイン接続のすべてを、私が開錠するまでこのマシンの中に封じます。";
 
   const media = project.media.map((item) => {
     const next = { ...item } as Record<string, unknown>;
     if (typeof next.desktopSrc === "string") next.desktopSrc = bustOakAssetUrl(next.desktopSrc);
     if (typeof next.mobileSrc === "string") next.mobileSrc = bustOakAssetUrl(next.mobileSrc);
     if (next.type === "text") {
-      next.text = `${pipelineTextEn}\n\n${pipelineTextJa}`;
+      next.text = `${pipelineTextEn}\n\n${pipelineTextJa}\n\n\n${dedsecNoteEn}\n${dedsecNoteJa}`;
       next.fontSizeEm = 1.35;
     } else if ("declaredWidth" in next) {
       next.declaredWidth = 1440;

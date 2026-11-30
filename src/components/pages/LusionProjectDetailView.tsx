@@ -104,7 +104,7 @@ function ProjectMediaCard({
         : projectId === "devin_ai"
           ? "/assets/projects/devin_ai/home.webp?v=silent-fleet-1"
           : projectId === "of_the_oak"
-            ? "/assets/projects/of_the_oak/home.webp?v=luna-1"
+            ? "/assets/projects/of_the_oak/home.webp?v=luna-2"
             : `/assets/projects/${projectId}/home.webp`;
 
   if (item.type === "text" && "text" in item) {
