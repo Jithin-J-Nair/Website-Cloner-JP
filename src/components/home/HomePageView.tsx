@@ -36,7 +36,6 @@ function LusionExpandingCta({
       id={id}
       href={href}
       transitionLabel={label}
-      onMouseEnter={() => soundEngine.playHover()}
       className={`group relative inline-flex h-[3.375em] w-fit cursor-pointer items-center gap-[1em] overflow-hidden rounded-[5.3125em] bg-[#ffffff] py-[1em] pr-[1.65em] pl-[1.625em] font-sans text-[clamp(0.875rem,1vw,1.2rem)] font-medium text-[#000000] uppercase shadow-[0_6px_14px_rgba(0,0,0,0.05),0_2px_4px_rgba(0,0,0,0.04)] transition-colors duration-300 hover:bg-[#1a2ffb] hover:text-[#ffffff] focus-visible:outline-2 focus-visible:outline-[#1a2ffb] ${className}`}
     >
       <span

@@ -17,7 +17,7 @@ try {
   }
   const {JourneySoundEngine}=await import(pathToFileURL(`${dir}/audio.mjs`));
   const {journeyMix,IDLE_JOURNEY,crossesFracture}=await import(pathToFileURL(`${dir}/journey-audio-state.mjs`));
-  const {createScore,createFracture,createGlassTension,createVortexFlash,createBlueRush,createAboutBed,createPourGrain}=await import(pathToFileURL(`${dir}/journey-score.mjs`));
+  const {createScore,createFracture,createGlassTension,createVortexFlash,createBlueRush,createAboutBed,createPourGrain,createLiquidTick,createLiquidBubble,createLiquidDrop}=await import(pathToFileURL(`${dir}/journey-score.mjs`));
   const input=(values={})=>({...IDLE_JOURNEY,active:true,...values});
   const tick=async()=>{await Promise.resolve();await Promise.resolve();};
   class Param {
@@ -147,8 +147,16 @@ try {
   assert.ok(Math.abs(createBlueRush(c).duration-.62)<1e-9);
   const aboutBed=createAboutBed(c);assert.equal(aboutBed.duration,12);assert.ok(Math.abs(aboutBed.getChannelData(0)[0]-aboutBed.getChannelData(0).at(-1))<.02);
   assert.ok(Math.abs(createPourGrain(c).duration-.8)<1e-9);
+  const liquidTickBuf=createLiquidTick(c),liquidBubbleBuf=createLiquidBubble(c),liquidDropBuf=createLiquidDrop(c);
+  assert.ok(liquidTickBuf.duration<=0.06&&liquidTickBuf.duration>=0.04,'tick is a tiny plink');
+  assert.ok(liquidBubbleBuf.duration<=0.16&&liquidBubbleBuf.duration>=0.1,'bubble is a short double plop');
+  assert.ok(liquidDropBuf.duration<=0.1&&liquidDropBuf.duration>=0.06,'drop is a single drip');
+  for(const buffer of [liquidTickBuf,liquidBubbleBuf,liquidDropBuf]){assert.ok(buffer.getChannelData(0).every(Number.isFinite));assert.ok(Math.max(...buffer.getChannelData(0).map(Math.abs))<0.5);}
+  const liquidEngine=new JourneySoundEngine(()=>new Context());liquidEngine.setEnabled(true);await tick();
+  const before=liquidEngine.snapshot().loops;assert.doesNotThrow(()=>{liquidEngine.playHoverTick();liquidEngine.playHoverBubble();liquidEngine.playHoverDrop();liquidEngine.playHover();});
+  assert.equal(liquidEngine.snapshot().loops,before);liquidEngine.dispose();
   for(const buffer of score.values()){const l=buffer.getChannelData(0);assert.ok(l.every(Number.isFinite));assert.ok(Math.max(...l.subarray(0,1000))<.7);assert.ok(Math.abs(l[0]-l.at(-1))<.02,'continuous loop seam');}
   const rms=b=>{let s=0;for(const v of b.getChannelData(0))s+=v*v;return Math.sqrt(s/b.length);};assert.ok(new Set([...score.values()].map(b=>rms(b).toFixed(4))).size>=3);
   globalThis.window=oldWindow;globalThis.document=oldDocument;
-  console.log('PASS unsupported/rejected context fallback; original finite, bounded, distinct looping stems; no audio URL/decode dependency');
+  console.log('PASS unsupported/rejected context fallback; liquid hover voices; original finite, bounded, distinct looping stems; no audio URL/decode dependency');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}

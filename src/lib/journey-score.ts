@@ -281,20 +281,54 @@ export function createPourGrain(ctx: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
-/** Professional UI hover — soft sine blip, no grit / pebble noise. */
-export function createUiHover(ctx: BaseAudioContext): AudioBuffer {
-  const n = Math.round(0.045 * SCORE_SAMPLE_RATE);
+/** Liquid hover voices — tiny high plink for tool chips. */
+export function createLiquidTick(ctx: BaseAudioContext): AudioBuffer {
+  const n = Math.round(0.05 * SCORE_SAMPLE_RATE);
   const buffer = ctx.createBuffer(1, n, SCORE_SAMPLE_RATE);
   const data = buffer.getChannelData(0);
+  const hz = 1280;
   for (let i = 0; i < n; i++) {
     const t = i / SCORE_SAMPLE_RATE;
-    const env = Math.min(1, t / 0.002) * Math.exp(-t * 70);
-    data[i] = Math.sin(TAU * 840 * t) * env * 0.22;
+    const env = Math.min(1, t / 0.0012) * Math.exp(-t * 85);
+    data[i] = Math.sin(TAU * hz * t) * env * 0.2 + Math.sin(TAU * hz * 2.1 * t) * env * 0.04;
   }
   return buffer;
 }
 
-/** Professional UI click — muted low sine confirm. */
+/** Liquid hover — deep double plop for case-study / ai-card. */
+export function createLiquidBubble(ctx: BaseAudioContext): AudioBuffer {
+  const n = Math.round(0.14 * SCORE_SAMPLE_RATE);
+  const buffer = ctx.createBuffer(1, n, SCORE_SAMPLE_RATE);
+  const data = buffer.getChannelData(0);
+  const plop = (age: number, hz: number, amp: number) => {
+    if (age < 0 || age > 0.08) return 0;
+    const env = Math.min(1, age / 0.002) * Math.exp(-age * 42);
+    return Math.sin(TAU * (hz + 40 * Math.exp(-age * 50)) * age) * env * amp;
+  };
+  for (let i = 0; i < n; i++) {
+    const t = i / SCORE_SAMPLE_RATE;
+    data[i] = plop(t, 260, 0.34) + plop(t - 0.045, 245, 0.26);
+  }
+  return buffer;
+}
+
+/** Liquid hover — single drip for anchors / buttons. */
+export function createLiquidDrop(ctx: BaseAudioContext): AudioBuffer {
+  const n = Math.round(0.08 * SCORE_SAMPLE_RATE);
+  const buffer = ctx.createBuffer(1, n, SCORE_SAMPLE_RATE);
+  const data = buffer.getChannelData(0);
+  const hz = 720;
+  for (let i = 0; i < n; i++) {
+    const t = i / SCORE_SAMPLE_RATE;
+    const env = Math.min(1, t / 0.0015) * Math.exp(-t * 55);
+    data[i] =
+      Math.sin(TAU * (hz + 90 * Math.exp(-t * 60)) * t) * env * 0.28 +
+      Math.sin(TAU * hz * 2 * t) * env * 0.05;
+  }
+  return buffer;
+}
+
+/** Soft UI click confirm (not a hover voice). */
 export function createUiClick(ctx: BaseAudioContext): AudioBuffer {
   const n = Math.round(0.07 * SCORE_SAMPLE_RATE);
   const buffer = ctx.createBuffer(1, n, SCORE_SAMPLE_RATE);

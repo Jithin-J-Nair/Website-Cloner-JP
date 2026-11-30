@@ -82,11 +82,12 @@ export function UpstreamWorkArchiveView() {
                     key={cat}
                     type="button"
                     aria-pressed={active}
+                    onMouseEnter={() => soundEngine.playHoverTick()}
                     onClick={() => {
                       setSelectedCategory(cat);
-                      soundEngine.playHoverTick();
+                      soundEngine.playClick();
                     }}
-                    className={`cursor-pointer rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
+                    className={`tool-chip cursor-pointer rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
                       active
                         ? "bg-[#2434ff] text-white"
                         : "border border-white/12 bg-white/[0.04] text-[#9aa3b8] hover:border-white/30 hover:text-white"
@@ -152,7 +153,7 @@ export function UpstreamWorkArchiveView() {
                         setHoveredProject(project);
                         setProjectAccentHex(project.accentHex);
                       }}
-                      className="group flex flex-wrap items-baseline justify-between gap-4 py-6 transition hover:px-2"
+                      className="project-item ai-card group flex flex-wrap items-baseline justify-between gap-4 py-6 transition hover:px-2"
                     >
                       <div className="flex items-baseline gap-5">
                         <span className="font-mono text-xs text-[#00d2ff]">

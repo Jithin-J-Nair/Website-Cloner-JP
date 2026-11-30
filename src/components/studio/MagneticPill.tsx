@@ -78,6 +78,7 @@ export function MagneticPill({
   };
 
   const handleMouseEnter = () => {
+    // Pill chips use the high liquid plink.
     soundEngine.playHoverTick();
     if (cursorText) {
       setCursor("badge", cursorText);
@@ -132,7 +133,7 @@ export function MagneticPill({
   );
 
   const sharedClasses = cn(
-    "group relative inline-flex cursor-pointer select-none items-center justify-center rounded-full whitespace-nowrap transition-[background-color,color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] disabled:pointer-events-none disabled:opacity-50",
+    "tool group relative inline-flex cursor-pointer select-none items-center justify-center rounded-full whitespace-nowrap transition-[background-color,color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] disabled:pointer-events-none disabled:opacity-50",
     VARIANT_STYLES[variant],
     SIZE_STYLES[size],
     className

@@ -111,7 +111,7 @@ export function IntroStatementSection() {
             }}
             onMouseEnter={() => {
               setHovered(true);
-              soundEngine.playHoverTick();
+              soundEngine.playHoverDrop();
               setCursor("badge", "PLAY REEL ▶");
             }}
             onMouseLeave={() => {

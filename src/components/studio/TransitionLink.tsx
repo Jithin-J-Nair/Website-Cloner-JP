@@ -60,7 +60,13 @@ export function TransitionLink({
       href={href}
       onClick={handleClick}
       onMouseEnter={(e) => {
-        soundEngine.playHoverTick();
+        const el = e.currentTarget;
+        // Case-study / project cards → bubble; normal anchors → drip.
+        if (el.classList.contains("project-item") || el.classList.contains("ai-card")) {
+          soundEngine.playHoverBubble();
+        } else {
+          soundEngine.playHoverDrop();
+        }
         if (cursorBadge) setCursor("badge", cursorBadge);
         else setCursor("interactive");
         onMouseEnter?.(e);

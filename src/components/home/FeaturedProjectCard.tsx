@@ -3,7 +3,6 @@
 
 import React, { useState } from "react";
 import { TransitionLink } from "@/components/studio/TransitionLink";
-import { soundEngine } from "@/lib/audio";
 import { getCanonicalProjectTitle } from "@/lib/clean-media-synthesizer";
 import type { LusionProjectCard } from "@/data/reference";
 
@@ -27,8 +26,7 @@ export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps
       data-color-bg={project.colorBg}
       data-color-text={project.colorText}
       data-categories={project.categoriesText.toUpperCase()}
-      onPointerEnter={event => { if (event.pointerType !== "touch") soundEngine.playHover(); }}
-      className={`project-item project-type-website group relative col-span-6 block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-[#1a2ffb] ${
+      className={`project-item ai-card project-type-website group relative col-span-6 block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-[#1a2ffb] ${
         index >= 2 ? "min-[813px]:mt-[5em]" : ""
       } ${index >= 1 ? "max-[812px]:mt-[2em]" : ""}`}
     >

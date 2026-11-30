@@ -348,7 +348,7 @@ export function LusionProjectDetailView({ project }: LusionProjectDetailViewProp
               <ProjectMediaCard item={item} projectId={project.id} canonicalTitle={canonicalTitle} onOpenModal={openMediaModal} />
             </div>)}
             <section id="project-next" className="case-next" aria-label="Next project">
-              <TransitionLink href={project.nextProject.href} transitionLabel={nextTitle} onMouseEnter={() => soundEngine.playHover()}>
+              <TransitionLink href={project.nextProject.href} transitionLabel={nextTitle} className="project-item ai-card">
                 <h2 id="project-details-preview-title">{nextTitle}</h2>
                 <div className="case-next-footer"><span>{project.nextProject.label}</span><span className="case-next-bar"><span /></span><span aria-hidden="true">→</span></div>
               </TransitionLink>

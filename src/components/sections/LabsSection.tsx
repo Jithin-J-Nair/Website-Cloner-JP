@@ -53,14 +53,14 @@ export function LabsSection() {
                 type="button"
                 aria-pressed={active}
                 onMouseEnter={() => {
-                  soundEngine.playHoverTick();
+                  soundEngine.playHoverBubble();
                   updateLabUniforms({ experiment: exp.index, ...exp.preset });
                 }}
                 onClick={() => {
                   soundEngine.playChime(587.33 + exp.index * 55, 0.07);
                   updateLabUniforms({ experiment: exp.index, ...exp.preset });
                 }}
-                className={`group flex cursor-pointer flex-col justify-between rounded-[24px] border p-6 text-left backdrop-blur-xl transition-all duration-300 ${
+                className={`ai-card group flex cursor-pointer flex-col justify-between rounded-[24px] border p-6 text-left backdrop-blur-xl transition-all duration-300 ${
                   active
                     ? "border-[#00d2ff]/70 bg-[#121829]/88 shadow-[0_20px_50px_rgba(36,52,255,0.32)]"
                     : "border-white/12 bg-[#0d111c]/75 hover:border-white/30"

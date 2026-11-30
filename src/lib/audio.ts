@@ -2,8 +2,8 @@
 
 import { crossesFracture, IDLE_JOURNEY, journeyMix, LOFI_QUIET_STAGES, STEM_NAMES, type JourneyAudioInput, type JourneyMix, type JourneyStage } from "./journey-audio-state";
 import {
-  createAboutBed, createBlueRush, createFracture, createGlassTension, createPourGrain,
-  createScore, createUiClick, createUiHover, createVortexFlash,
+  createAboutBed, createBlueRush, createFracture, createGlassTension, createLiquidBubble,
+  createLiquidDrop, createLiquidTick, createPourGrain, createScore, createUiClick, createVortexFlash,
 } from "./journey-score";
 import { LOFI_BGM_URL, loadSampleBank, type SampleId } from "./sample-bank";
 
@@ -40,7 +40,9 @@ export class JourneySoundEngine {
   private blueRush: AudioBuffer | null = null;
   private aboutBed: AudioBuffer | null = null;
   private pourGrain: AudioBuffer | null = null;
-  private uiHover: AudioBuffer | null = null;
+  private liquidTick: AudioBuffer | null = null;
+  private liquidBubble: AudioBuffer | null = null;
+  private liquidDrop: AudioBuffer | null = null;
   private uiClick: AudioBuffer | null = null;
   private aboutGain: GainNode | null = null;
   private pourGain: GainNode | null = null;
@@ -255,7 +257,9 @@ export class JourneySoundEngine {
     this.blueRush ??= createBlueRush(this.ctx);
     this.aboutBed ??= createAboutBed(this.ctx);
     this.pourGrain ??= createPourGrain(this.ctx);
-    this.uiHover ??= createUiHover(this.ctx);
+    this.liquidTick ??= createLiquidTick(this.ctx);
+    this.liquidBubble ??= createLiquidBubble(this.ctx);
+    this.liquidDrop ??= createLiquidDrop(this.ctx);
     this.uiClick ??= createUiClick(this.ctx);
     const at = this.ctx.currentTime + 0.025;
     for (const name of STEM_NAMES) {
@@ -334,7 +338,6 @@ export class JourneySoundEngine {
       if (take("glassStress")) this.glassTension = take("glassStress");
       if (take("vortexBreakthrough")) this.vortexFlash = take("vortexBreakthrough");
       if (take("blueRush")) this.blueRush = take("blueRush");
-      if (take("uiHover")) this.uiHover = take("uiHover");
       if (take("uiClick")) this.uiClick = take("uiClick");
       const about = take("aboutBed");
       const pour = take("pourGrain");
@@ -531,11 +534,23 @@ export class JourneySoundEngine {
       source.start(now); source.stop(now + duration + 0.01);
     } catch (error) { this.fail(error, this.epoch); }
   }
-  public playHover() {
-    if (this.uiHover) this.playTransient(this.uiHover, 0.28);
-    else this.tone(840, 0.04, 0.028);
+  /** Default a/button hover — single liquid drip (~620–820 Hz). */
+  public playHover() { this.playHoverDrop(); }
+  /** Tool-chip hover — tiny high plink (~1150–1400 Hz). */
+  public playHoverTick() {
+    if (this.liquidTick) this.playTransient(this.liquidTick, 0.32);
+    else this.tone(1280, 0.04, 0.03);
   }
-  public playHoverTick() { this.playHover(); }
+  /** Case-study / .ai-card hover — deep double plop (~230–290 Hz). */
+  public playHoverBubble() {
+    if (this.liquidBubble) this.playTransient(this.liquidBubble, 0.4);
+    else this.tone(260, 0.07, 0.04);
+  }
+  /** Anchor/button hover — single drip. */
+  public playHoverDrop() {
+    if (this.liquidDrop) this.playTransient(this.liquidDrop, 0.34);
+    else this.tone(720, 0.055, 0.032);
+  }
   public playClick() {
     if (this.uiClick) this.playTransient(this.uiClick, 0.4);
     else this.tone(210, 0.07, 0.05);
@@ -553,7 +568,8 @@ export class JourneySoundEngine {
     this.ctx = null; this.master = this.music = this.effects = null; this.stageFilter = this.holdFilter = null;
     this.aboutGain = this.pourGain = this.lofiGain = null;
     this.score = null; this.fracture = null; this.glassTension = null; this.lofiBuffer = null;
-    this.vortexFlash = this.blueRush = this.aboutBed = this.pourGrain = this.uiHover = this.uiClick = null;
+    this.vortexFlash = this.blueRush = this.aboutBed = this.pourGrain = null;
+    this.liquidTick = this.liquidBubble = this.liquidDrop = this.uiClick = null;
     this.samplesLoaded = false; this.sampleLoadEpoch++;
     this.duckUntil = 0;
     this.status = "off"; this.ramps = new WeakMap(); this.notify();

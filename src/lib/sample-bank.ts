@@ -9,7 +9,6 @@ export const SAMPLE_URLS = {
   glassStress: "/sites/jithin/audio/glass-stress.ogg?v=lunar2",
   vortexBreakthrough: "/sites/jithin/audio/vortex-breakthrough.ogg?v=lunar2",
   blueRush: "/sites/jithin/audio/blue-rush.ogg?v=lunar2",
-  uiHover: "/sites/jithin/audio/ui-hover.ogg?v=lunar2",
   uiClick: "/sites/jithin/audio/ui-click.ogg?v=lunar2",
 } as const;
 

@@ -70,7 +70,7 @@ export function AboutExpertiseCards({ sectionRef, reducedMotion }: {
           <div className="about-expertise-caption">
             <p>{LUSION_ABOUT.capability.subtitle}</p>
             <div className="about-expertise-controls pointer-events-auto" aria-label="Expertise areas">
-              {cards.map((card, i) => <button key={card.title} type="button" aria-label={`Focus ${card.title}`} aria-controls={`expertise-${i}`} aria-pressed={active === i} onClick={() => { soundEngine.playClick(); readCard(i, true); }}><CapabilityGlyph index={i} /></button>)}
+              {cards.map((card, i) => <button key={card.title} type="button" aria-label={`Focus ${card.title}`} aria-controls={`expertise-${i}`} aria-pressed={active === i} className="tool-chip" onMouseEnter={() => soundEngine.playHoverTick()} onClick={() => { soundEngine.playClick(); readCard(i, true); }}><CapabilityGlyph index={i} /></button>)}
             </div>
           </div>
         </div>
@@ -86,6 +86,7 @@ export function AboutExpertiseCards({ sectionRef, reducedMotion }: {
               aria-describedby={`expertise-services-${i}`}
               aria-pressed={active === i}
               onFocus={() => readCard(i)}
+              onMouseEnter={() => soundEngine.playHoverBubble()}
               onClick={() => { soundEngine.playClick(); readCard(i); }}
               onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); soundEngine.playClick(); readCard(i); } }}
               onBlur={event => { event.currentTarget.style.transform = ""; }}

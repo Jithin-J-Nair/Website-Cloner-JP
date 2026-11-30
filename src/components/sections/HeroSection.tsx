@@ -96,7 +96,7 @@ export function HeroSection() {
                 setReelOpen(true);
               }}
               onMouseEnter={() => {
-                soundEngine.playHoverTick();
+                soundEngine.playHoverDrop();
                 setCursor("badge", "PLAY REEL");
               }}
               onMouseLeave={resetCursor}
