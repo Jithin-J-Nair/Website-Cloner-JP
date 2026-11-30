@@ -200,12 +200,13 @@ function applyLunaCard<T extends LusionProjectCard>(project: T): T {
     title: "Luna",
     categoriesText: LUNA_CATEGORIES_TEXT,
     categories: LUNA_CATEGORIES,
-    thumbnail: "/sites/jithin/luna-featured.webp",
+    // Letterboxed to card pt-[65%] aspect so object-cover cannot clip LUNA.
+    thumbnail: "/sites/jithin/luna-featured.webp?v=2",
     thumbnailWidth: 1440,
-    thumbnailHeight: 900,
-    depthMap: "/sites/jithin/luna-depth.png",
+    thumbnailHeight: 936,
+    depthMap: "/sites/jithin/luna-depth.png?v=2",
     depthMapWidth: 1440,
-    depthMapHeight: 900,
+    depthMapHeight: 936,
   };
 }
 
@@ -379,17 +380,17 @@ function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
     title: "Luna",
     categoriesText: LUNA_CATEGORIES_TEXT,
     categories: LUNA_CATEGORIES,
-    thumbnail: "/sites/jithin/luna-featured.webp",
+    thumbnail: "/sites/jithin/luna-featured.webp?v=2",
     thumbnailWidth: 1440,
-    thumbnailHeight: 900,
-    depthMap: "/sites/jithin/luna-depth.png",
+    thumbnailHeight: 936,
+    depthMap: "/sites/jithin/luna-depth.png?v=2",
     meta: {
       ...project.meta,
       title: "Jithin - Luna",
       description: "A voice-driven desktop AI that sees your screen, runs your apps, and answers for you.",
       ogTitle: "Jithin - Luna",
       ogDescription: "Watch. Operate. Send. Reply. Beside you — or as you.",
-      ogImage: "/sites/jithin/luna-featured.webp",
+      ogImage: "/sites/jithin/luna-featured.webp?v=2",
     },
   } as LusionProjectDetail;
 }
