@@ -7,33 +7,25 @@ const aboutView = fs.readFileSync('src/components/pages/AboutPageView.tsx', 'utf
 const sourceTeam = fs.readFileSync('src/components/three/AboutSourceTeam.ts', 'utf8');
 const wordmarkSweep = fs.readFileSync('src/components/three/AboutWordmarkSweep.ts', 'utf8');
 
-// The active source-team renderer owns the actual roster point shader. Verify its
-// local pointer glint and the camera-facing head tilt at the point where reduced
-// motion is applied, rather than asserting against the retired portraitPoints shader.
-assert.match(sourceTeam, /uniform float uTime,uMorph,uReveal,uPointSize,uPixelRatio;uniform vec2 uPointer;/, 'team point shader receives normalized pointer input');
-assert.match(sourceTeam, /float hot=exp\(-dot\(p\.xy-uPointer\*vec2\(1\.4,1\.1\),p\.xy-uPointer\*vec2\(1\.4,1\.1\)\)\*3\.\)/, 'team hologram glints respond locally around the pointer');
-assert.match(sourceTeam, /vGlint=.*hot\*shade/, 'pointer influence is isolated to local point highlights');
-assert.match(sourceTeam, /head\.rotation\.set\(reduced \? 0 : -pointer\.y \* \.035, reduced \? 0 : pointer\.x \* \.09, 0\)/, 'whole portrait tilt is damped to zero when reduced motion is active');
-assert.match(aboutView, /sourceTeam\.update\(camera, elapsedSec, tTeamPhase,[\s\S]*pointerNDC,[\s\S]*reducedMotion/, 'the shared scene pointer and reduced-motion preference reach the active source-team renderer');
+// Current About team stage is camera-locked contour terrain + glyph columns.
+// The retired 8k point-roster / uPointer hologram contracts were removed with
+// the face-scan HTML handoff — assert the live terrain renderer only.
+assert.match(sourceTeam, /const terrainUniforms = \{ uTime: \{ value: 0 \}, uOpacity: \{ value: 0 \}, uTeam: \{ value: 0 \} \}/, 'team terrain owns time/opacity/team uniforms');
+assert.match(sourceTeam, /vec3 p=mix\(ground,overhead,uTeam\)/, 'captured contours morph from ground plan into overhead view with team phase');
+assert.match(sourceTeam, /fetchGeometry\("contours"\)/, 'team terrain loads the archived contours buffer');
+assert.match(sourceTeam, /terrainUniforms\.uTime\.value = reduced \? 0 : time/, 'reduced motion freezes terrain time');
+assert.match(aboutView, /sourceTeam\.update\(camera, elapsedSec, tTeamPhase,[\s\S]*reducedMotion\)/, 'About scene drives team terrain with phase + reduced-motion');
 
-// Verify the current interruptible point-buffer morph. The GPU interpolates the
-// previous member into the selected member over the scene-owned morph uniform.
-assert.match(sourceTeam, /attribute vec3 aFrom,aNormal,aNormalFrom;attribute float aShade,aShadeFrom;/, 'source roster uses dedicated prior-position and shading buffers');
-assert.match(sourceTeam, /vec3 p=mix\(aFrom,position,t\)/, 'team members interpolate in the existing point vertex shader');
-assert.match(sourceTeam, /if \(disposed \|\| token !== revision\) return/, 'stale roster loads cannot overwrite the latest selected member');
-assert.match(sourceTeam, /morph = reduced \|\| !ready \? 1 : 0/, 'initial and reduced-motion roster states avoid an unnecessary morph');
-assert.match(sourceTeam, /morph = reduced \? 1 : Math\.min\(1, morph \+ dt \/ \.85\)/, 'subsequent team changes use the scene clock for their morph');
-
-// The active logo now uses the archived vector silhouette, not canvas text or
-// a planar texture. Verify the actual geometry/morph and post-effects ownership.
+// Live wordmark is a canvas-painted JITHIN plane (archived logo_text.buf spelled
+// the old brand). Keep the scroll morph / overlay ownership checks current.
 assert.match(aboutView, /createAboutWordmarkSweep\(\(\) => ensureLoop\(\)\)/);
 assert.match(aboutView, /wordmarkSweep\.uniforms\.uPhase\.value = sweep\.deformation/);
-assert.match(aboutView, /sceneOverlay\.add\(wordmarkSweep\.mesh\)/, 'white vector must be excluded from bloom');
-assert.match(wordmarkSweep, /fetch\("\/about\/scene\/logo_text\.buf"/);
-assert.match(wordmarkSweep, /geometry\.setAttribute\("aChar"/);
+assert.match(aboutView, /sceneOverlay\.add\(wordmarkSweep\.mesh\)/, 'white wordmark stays on the overlay outside bloom');
+assert.match(wordmarkSweep, /measureText\("JITHIN"\)/, 'wordmark paints the current six-letter brand');
+assert.match(wordmarkSweep, /new THREE\.CanvasTexture\(canvas\)/, 'wordmark texture is authored locally, not fetched from logo_text.buf');
 assert.match(wordmarkSweep, /uPhase\*2\.2-p\.x-pow/, 'reference per-vertex stagger drives a continuous cubic morph');
 assert.match(wordmarkSweep, /mix\(from,to,t\)/);
-assert.doesNotMatch(wordmarkSweep, /CanvasTexture|fillText|PlaneGeometry/);
+assert.match(wordmarkSweep, /PlaneGeometry\(1, 1, 120, 24\)/, 'subdivided plane carries the scroll deformation');
 fs.mkdirSync('temp',{recursive:true});
 const dir=fs.mkdtempSync(path.resolve('temp/about-camera-'));
 try {
@@ -129,6 +121,6 @@ assert.match(narrativeBlock, /-\s*58 \* exit/, "narrative block slides left on e
 assert.match(aboutView, /setInterval\(evaluateTeamStage, 160\)/, "team auto-advance is polled only while the team stage is active");
 assert.match(aboutView, /\}, 4800\)/, "team member dwell is 4.8 seconds");
 assert.match(aboutView, /document\.hidden \|\| teamOverlayRef\.current\?\.dataset\.teamActive !== "true"/, "auto-advance pauses off-stage or in a hidden tab");
-assert.match(sourceTeam, /const count = 8192/, "team stage renders the complete 8,192-point captured roster buffer");
-assert.match(aboutView, /const teamVisible = tTeamPhase > \.02 && sourceTeam\.ready/, "team portrait becomes visible only after its source geometry is ready");
+assert.match(sourceTeam, /get count\(\) \{ return 0; \}/, "point-roster count is retired; face scan is owned by standalone HTML");
+assert.match(aboutView, /teamReady: sourceTeam\.ready/, "About reports team terrain readiness from the live source-team lease");
 assert.match(aboutView, /teamOverlayRef\.current\.dataset\.teamActive = tTeamPhase > \.985 \? "true" : "false"/, "team auto-advance is enabled only after the team chapter fully settles");
