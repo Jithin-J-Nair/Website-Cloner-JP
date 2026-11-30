@@ -136,6 +136,16 @@ const XRAY_EXCELL_CATEGORIES = ["Product", "Design", "Engineering", "Audit", "Au
 
 const SILENT_FLEET_CATEGORIES_TEXT = "NASA HACKATON 2026";
 const SILENT_FLEET_CATEGORIES = ["NASA HACKATON 2026"];
+const SILENT_FLEET_ASSET_BUST = "silent-fleet-1";
+const SILENT_FLEET_REPO = "https://github.com/Jithin-J-Nair/Silent-Fleet-";
+
+function bustDevinAssetUrl(src: string): string {
+  if (!src.includes("/projects/devin_ai/")) return src;
+  const [path, query = ""] = src.split("?");
+  const params = new URLSearchParams(query);
+  params.set("v", SILENT_FLEET_ASSET_BUST);
+  return `${path}?${params.toString()}`;
+}
 
 function bustAtlasAssetUrl(src: string): string {
   if (!src.includes("/projects/atlas_motion/")) return src;
@@ -255,25 +265,88 @@ function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDe
   } as LusionProjectDetail;
 }
 
-/** Case-study title + subtitle + hero plate for Silent Fleet. */
+/** Case-study media + README copy for Silent Fleet (replaces Devin AI). */
 function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
   if (project.id !== "devin_ai") return project;
+  const media = project.media.map((item) => {
+    const next = { ...item } as Record<string, unknown>;
+    if (typeof next.desktopSrc === "string") next.desktopSrc = bustDevinAssetUrl(next.desktopSrc);
+    if (typeof next.mobileSrc === "string") next.mobileSrc = bustDevinAssetUrl(next.mobileSrc);
+    if ("declaredWidth" in next) {
+      next.declaredWidth = 1440;
+      next.declaredHeight = 900;
+      next.actualWidth = 1440;
+      next.actualHeight = 900;
+    }
+    if (next.type === "video") {
+      next.durationSec = 4;
+      next.fps = 25;
+      next.fullscreen = false;
+    }
+    return next;
+  }) as LusionProjectDetail["media"];
+
+  const overview = `${SILENT_FLEET_REPO}#-overview`;
+  const features = `${SILENT_FLEET_REPO}#-features`;
+  const architecture = `${SILENT_FLEET_REPO}#-architecture`;
+
   return {
     ...project,
     title: "Silent Fleet",
     categoriesText: SILENT_FLEET_CATEGORIES_TEXT,
     categories: SILENT_FLEET_CATEGORIES,
-    thumbnail: "/sites/jithin/silent-fleet-featured.webp?v=2",
+    thumbnail: bustDevinAssetUrl("/assets/projects/devin_ai/home.webp"),
     thumbnailWidth: 1440,
     thumbnailHeight: 900,
-    depthMap: "/sites/jithin/silent-fleet-depth.png?v=2",
+    depthMap: bustDevinAssetUrl("/assets/projects/devin_ai/home_depth.webp"),
+    media,
     meta: {
       ...project.meta,
       title: "Jithin - Silent Fleet",
-      description: "NASA Space Apps 2026 · Discarded equipment storytelling. Abandoned but not forgotten.",
+      description: "Abandoned but not Forgotten — NASA Space Apps 2026 discarded-equipment storytelling.",
       ogTitle: "Jithin - Silent Fleet",
       ogDescription: "They were built to listen, dig, and wander — then left behind. Hear them speak.",
-      ogImage: "/sites/jithin/silent-fleet-featured.webp?v=2",
+      ogImage: bustDevinAssetUrl("/assets/projects/devin_ai/home.webp"),
+    },
+    paragraphs: [
+      {
+        text: "Abandoned but not Forgotten. Silent Fleet turns abandoned spacecraft into a scroll-driven story about the science they made possible—an interactive 3D continuum from the Moon to Mars and deep space for NASA Space Apps Challenge 2026.",
+        html: "Abandoned but not Forgotten. Silent Fleet turns abandoned spacecraft into a scroll-driven story about the science they made possible—an interactive 3D continuum from the Moon to Mars and deep space for <a href=\"https://www.spaceappschallenge.org/2026/challenges/nasas-discarded-equipment-storytelling/?tab=details\">NASA Space Apps Challenge 2026</a>.",
+        links: [
+          {
+            label: "NASA Space Apps Challenge 2026",
+            href: "https://www.spaceappschallenge.org/2026/challenges/nasas-discarded-equipment-storytelling/?tab=details",
+          },
+        ],
+      },
+      {
+        text: "Explore where selected hardware remains, open mission dossiers with sourced context and clearly labeled creative monologues, and browse a hardware shelf across Moon, Mars, and deep-space filters—built with React, Three.js, GSAP ScrollTrigger, and Lenis.",
+        html: "Explore where selected hardware remains, open mission dossiers with sourced context and clearly labeled creative monologues, and browse a hardware shelf across Moon, Mars, and deep-space filters—built with React, Three.js, GSAP ScrollTrigger, and Lenis. See <a href=\"https://github.com/Jithin-J-Nair/Silent-Fleet-#-features\">Features</a> and <a href=\"https://github.com/Jithin-J-Nair/Silent-Fleet-#-architecture\">Architecture</a>.",
+        links: [
+          { label: "Features", href: features },
+          { label: "Architecture", href: architecture },
+        ],
+      },
+    ],
+    services: [
+      "React",
+      "Vite",
+      "Three.js",
+      "GSAP",
+      "Lenis",
+      "WebGL",
+    ],
+    links: [
+      { label: "GitHub", href: SILENT_FLEET_REPO },
+      { label: "Overview", href: overview },
+      { label: "Features", href: features },
+      { label: "Architecture", href: architecture },
+    ],
+    launchCta: {
+      label: "Launch Project",
+      href: SILENT_FLEET_REPO,
+      isVimeoOverlay: false,
+      vimeoId: null,
     },
   } as LusionProjectDetail;
 }

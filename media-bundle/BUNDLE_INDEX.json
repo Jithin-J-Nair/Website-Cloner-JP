@@ -789,62 +789,86 @@
     {
       "rel": "projects/devin_ai/home.webp",
       "sz": 82324,
-      "sha": "c0ebf28c41af8fe3"
+      "sha": "c0ebf28c41af8fe3",
+      "md5": "1f390e1150a795e8197df196b5500916",
+      "bytes": 121094
     },
     {
       "rel": "projects/devin_ai/home_depth.webp",
       "sz": 4104,
-      "sha": "4188d438172957cb"
+      "sha": "4188d438172957cb",
+      "md5": "52e86d573a675061fb2a940838479250",
+      "bytes": 9162
     },
     {
       "rel": "projects/devin_ai/image1.webp",
       "sz": 20180,
-      "sha": "3632554dad35a139"
+      "sha": "3632554dad35a139",
+      "md5": "dc62ebfa8d1b9f9db21decb7436a557a",
+      "bytes": 117864
     },
     {
       "rel": "projects/devin_ai/image4.webp",
       "sz": 47522,
-      "sha": "5dc2180cf3b97a8c"
+      "sha": "5dc2180cf3b97a8c",
+      "md5": "153f8828ea23f7c1e1cea9a69fe03630",
+      "bytes": 128650
     },
     {
       "rel": "projects/devin_ai/mobile_image1.webp",
       "sz": 8822,
-      "sha": "25f2058b04a990fd"
+      "sha": "25f2058b04a990fd",
+      "md5": "8f2eb031091983c94c4d92d39128c82d",
+      "bytes": 20884
     },
     {
       "rel": "projects/devin_ai/mobile_image4.webp",
       "sz": 13694,
-      "sha": "1245d784869cb32f"
+      "sha": "1245d784869cb32f",
+      "md5": "5dc9f5acfda77e33f156affeb563c771",
+      "bytes": 26388
     },
     {
       "rel": "projects/devin_ai/mobile_video0.mp4",
       "sz": 70315,
-      "sha": "9c7f3aa01cdf532d"
+      "sha": "9c7f3aa01cdf532d",
+      "md5": "847c6df060d84086433d4729291a2f6d",
+      "bytes": 64988
     },
     {
       "rel": "projects/devin_ai/mobile_video2.mp4",
       "sz": 339719,
-      "sha": "2b991d237e720c91"
+      "sha": "2b991d237e720c91",
+      "md5": "cbd5225e6e2ef0c6b348e6a59a28a5e9",
+      "bytes": 70222
     },
     {
       "rel": "projects/devin_ai/mobile_video3.mp4",
       "sz": 22347,
-      "sha": "6451b96de0ca66e5"
+      "sha": "6451b96de0ca66e5",
+      "md5": "21a2761d007ed013230455eed0be3813",
+      "bytes": 69418
     },
     {
       "rel": "projects/devin_ai/video0.mp4",
       "sz": 106015,
-      "sha": "8f40eec1cff83310"
+      "sha": "8f40eec1cff83310",
+      "md5": "11d8d6f566cbb474694e859c6338c659",
+      "bytes": 331544
     },
     {
       "rel": "projects/devin_ai/video2.mp4",
       "sz": 341895,
-      "sha": "c1dbad832b2939b1"
+      "sha": "c1dbad832b2939b1",
+      "md5": "49264b7a2f270a8e39bb63cd102ce99d",
+      "bytes": 318340
     },
     {
       "rel": "projects/devin_ai/video3.mp4",
       "sz": 32249,
-      "sha": "ea0b24fe027df9e6"
+      "sha": "ea0b24fe027df9e6",
+      "md5": "4b854d05934e3740400dc29dac5a97c0",
+      "bytes": 300418
     },
     {
       "rel": "projects/everswap/1.webp",
