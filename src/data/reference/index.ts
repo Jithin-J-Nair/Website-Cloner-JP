@@ -139,8 +139,14 @@ const SILENT_FLEET_CATEGORIES = ["NASA HACKATON 2026"];
 const SILENT_FLEET_ASSET_BUST = "silent-fleet-1";
 const SILENT_FLEET_REPO = "https://github.com/Jithin-J-Nair/Silent-Fleet-";
 
-const LUNA_CATEGORIES_TEXT = "WATCH • OPERATE • SEND • REPLY";
-const LUNA_CATEGORIES = ["Watch", "Operate", "Send", "Reply"];
+const LUNA_CATEGORIES_TEXT = "AI AGENT • AI VOICE ASSISTANT • PERSONAL AI • DESKTOP ORACLE";
+const LUNA_CATEGORIES = [
+  "AI Agent",
+  "AI Voice Assistant",
+  "Personal AI",
+  "Desktop Oracle",
+];
+const LUNA_TITLE = "LUNA v5 AI";
 
 function bustDevinAssetUrl(src: string): string {
   if (!src.includes("/projects/devin_ai/")) return src;
@@ -197,7 +203,7 @@ function applyLunaCard<T extends LusionProjectCard>(project: T): T {
   if (project.id !== "of_the_oak") return project;
   return {
     ...project,
-    title: "Luna",
+    title: LUNA_TITLE,
     categoriesText: LUNA_CATEGORIES_TEXT,
     categories: LUNA_CATEGORIES,
     // Letterboxed to card pt-[65%] aspect so object-cover cannot clip LUNA.
@@ -377,7 +383,7 @@ function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
   if (project.id !== "of_the_oak") return project;
   return {
     ...project,
-    title: "Luna",
+    title: LUNA_TITLE,
     categoriesText: LUNA_CATEGORIES_TEXT,
     categories: LUNA_CATEGORIES,
     thumbnail: "/sites/jithin/luna-featured.webp?v=2",
@@ -386,9 +392,9 @@ function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
     depthMap: "/sites/jithin/luna-depth.png?v=2",
     meta: {
       ...project.meta,
-      title: "Jithin - Luna",
+      title: `Jithin - ${LUNA_TITLE}`,
       description: "A voice-driven desktop AI that sees your screen, runs your apps, and answers for you.",
-      ogTitle: "Jithin - Luna",
+      ogTitle: `Jithin - ${LUNA_TITLE}`,
       ogDescription: "Watch. Operate. Send. Reply. Beside you — or as you.",
       ogImage: "/sites/jithin/luna-featured.webp?v=2",
     },
@@ -461,7 +467,7 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
             : nextProject.id === "devin_ai"
               ? "Silent Fleet"
               : nextProject.id === "of_the_oak"
-                ? "Luna"
+                ? LUNA_TITLE
                 : nextProject.title,
       label: project.nextProject?.label ?? "NEXT PROJECT",
       colorBg: nextProject.theme.colorBg,

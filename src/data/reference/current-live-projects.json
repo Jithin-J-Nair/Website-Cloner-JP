@@ -517,12 +517,12 @@
       ]
     },
     "of_the_oak": {
-      "categoriesText": "WATCH • OPERATE • SEND • REPLY",
+      "categoriesText": "AI AGENT • AI VOICE ASSISTANT • PERSONAL AI • DESKTOP ORACLE",
       "categories": [
-        "Watch",
-        "Operate",
-        "Send",
-        "Reply"
+        "AI Agent",
+        "AI Voice Assistant",
+        "Personal AI",
+        "Desktop Oracle"
       ]
     },
     "everswap": {
