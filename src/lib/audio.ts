@@ -278,6 +278,8 @@ export class JourneySoundEngine {
       if (take("glassStress")) this.glassTension = take("glassStress");
       if (take("vortexBreakthrough")) this.vortexFlash = take("vortexBreakthrough");
       if (take("blueRush")) this.blueRush = take("blueRush");
+      if (take("uiHover")) this.uiHover = take("uiHover");
+      if (take("uiClick")) this.uiClick = take("uiClick");
       const about = take("aboutBed");
       const pour = take("pourGrain");
       if (about || pour) this.restartAmbientLoops(about, pour);
@@ -375,16 +377,23 @@ export class JourneySoundEngine {
     this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, onAbout ? 0 : Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
     const live = audible && !this.latest.paused && !this.overlayPaused;
     const forward = changed && STAGE_RANK[mix.stage] > STAGE_RANK[from];
+    // Entering the vortex shaft itself — deep whoosh so the tunnel is not silent.
+    if (forward && live && mix.stage === "tesseract" && this.vortexFlash) {
+      this.record("vortex-enter");
+      this.duckUntil = Math.max(this.duckUntil, now + 0.45);
+      this.ramp(this.music.gain, mix.level * 0.12, 0.03);
+      this.playTransient(this.vortexFlash, 0.72);
+    }
     if (forward && live && mix.stage === "white-transition" && this.vortexFlash) {
       this.record("vortex-flash");
       // Time-space breakthrough: layered boom + whoosh (louder than Lusion's flash).
-      this.duckUntil = Math.max(this.duckUntil, now + 0.55);
-      this.ramp(this.music.gain, mix.level * 0.08, 0.02);
+      this.duckUntil = Math.max(this.duckUntil, now + 0.7);
+      this.ramp(this.music.gain, mix.level * 0.06, 0.02);
       this.playTransient(this.vortexFlash, 1.0);
     }
     if (forward && live && mix.stage === "blue" && this.blueRush) {
       this.record("blue-rush");
-      this.playTransient(this.blueRush, 0.85);
+      this.playTransient(this.blueRush, 0.95);
     }
     // Forward entry into glass (after vortex/blue): rising stress before the shatter.
     if (
@@ -459,13 +468,13 @@ export class JourneySoundEngine {
     } catch (error) { this.fail(error, this.epoch); }
   }
   public playHover() {
-    if (this.uiHover) this.playTransient(this.uiHover, 0.4);
-    else this.tone(880, 0.045, 0.035);
+    if (this.uiHover) this.playTransient(this.uiHover, 0.28);
+    else this.tone(840, 0.04, 0.028);
   }
   public playHoverTick() { this.playHover(); }
   public playClick() {
-    if (this.uiClick) this.playTransient(this.uiClick, 0.55);
-    else this.tone(220, 0.085, 0.07);
+    if (this.uiClick) this.playTransient(this.uiClick, 0.4);
+    else this.tone(210, 0.07, 0.05);
   }
   public playChime(hz = 659.25, duration = 0.09) { this.tone(hz, duration, 0.05); }
   public playTransitionWhoosh() { this.tone(110, 0.32, 0.07); }

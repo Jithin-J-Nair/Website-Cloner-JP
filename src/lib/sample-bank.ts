@@ -1,13 +1,16 @@
 /** Royalty-free sample bank for journey + About (Mixkit License).
  * Loaded only after sound opt-in. Procedural buffers remain the sync fallback.
+ * Cache-bust query so browsers do not keep the old nature-bed / pebble assets.
  */
 export const SAMPLE_URLS = {
-  aboutBed: "/sites/jithin/audio/about-bed.ogg",
-  pourGrain: "/sites/jithin/audio/pour-grain.ogg",
-  glassShatter: "/sites/jithin/audio/glass-shatter-xl.ogg",
-  glassStress: "/sites/jithin/audio/glass-stress.ogg",
-  vortexBreakthrough: "/sites/jithin/audio/vortex-breakthrough.ogg",
-  blueRush: "/sites/jithin/audio/blue-rush.ogg",
+  aboutBed: "/sites/jithin/audio/about-bed.ogg?v=lunar2",
+  pourGrain: "/sites/jithin/audio/pour-grain.ogg?v=lunar2",
+  glassShatter: "/sites/jithin/audio/glass-shatter-xl.ogg?v=lunar2",
+  glassStress: "/sites/jithin/audio/glass-stress.ogg?v=lunar2",
+  vortexBreakthrough: "/sites/jithin/audio/vortex-breakthrough.ogg?v=lunar2",
+  blueRush: "/sites/jithin/audio/blue-rush.ogg?v=lunar2",
+  uiHover: "/sites/jithin/audio/ui-hover.ogg?v=lunar2",
+  uiClick: "/sites/jithin/audio/ui-click.ogg?v=lunar2",
 } as const;
 
 export type SampleId = keyof typeof SAMPLE_URLS;

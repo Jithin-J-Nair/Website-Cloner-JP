@@ -1,20 +1,17 @@
 # Audio attribution
 
-Royalty-free Mixkit Sound Effects (Mixkit License — free for commercial use, attribution appreciated but not required).
+Royalty-free Mixkit Sound Effects (Mixkit License — free for commercial / personal use; attribution appreciated but not required).
 
-| File | Source title | Mixkit asset |
+| File | Mixkit preview IDs used | Role |
 |---|---|---|
-| `about-bed.ogg` | Sci-fi / ambient drone (trimmed + loudnorm) | `assets.mixkit.co/.../2414-preview.mp3` |
-| `glass-impact.ogg` | Cinematic glass hit suspense | `.../677-preview.mp3` |
-| `glass-crack.ogg` | Glass break with hammer thud | `.../759-preview.mp3` |
-| `glass-debris.ogg` | Sweeping glass debris | `.../172-preview.mp3` |
-| `glass-shatter-xl.ogg` | Layered composite of impact + crack + debris | derived |
-| `glass-stress.ogg` | Glass plate slide | `.../1527-preview.mp3` |
-| `vortex-whoosh.ogg` | Sci-fi whoosh | `.../2019-preview.mp3` |
-| `flash-whoosh.ogg` | Deep whoosh | `.../2165-preview.mp3` |
-| `time-boom.ogg` | Cinematic boom | `.../1113-preview.mp3` |
-| `vortex-breakthrough.ogg` | Layered boom + whooshes (time-space exit) | derived |
-| `blue-rush.ogg` | Whoosh transition | `.../2578-preview.mp3` |
-| `pour-grain.ogg` | Sand pour | `.../2002-preview.mp3` |
+| `about-bed.ogg` | `2465` + `2488` (layered, truncated, loudnorm) | Lunar / void About ambient — **not** nature |
+| `vortex-breakthrough.ogg` | `1489` + `1714` + `787` | Vortex enter + time-space flash |
+| `blue-rush.ogg` | `1492` | Blue corridor entry |
+| `glass-stress.ogg` | `164` | Pre-shatter tension |
+| `glass-shatter-xl.ogg` | `677` + `759` + `172` (earlier composite) | Monitor glass break |
+| `pour-grain.ogg` | synthesized pink-noise dust | Contact pour (lunar dust, not sand beach) |
+| `ui-hover.ogg` / `ui-click.ogg` | synthesized soft sines | Professional UI ticks |
 
 Live `https://lusion.co/assets/audios/*` was inspected for structure only and is **not** bundled.
+
+**v=lunar2:** replaced a mistaken Mixkit ambient that decoded as insect/nature chirps.

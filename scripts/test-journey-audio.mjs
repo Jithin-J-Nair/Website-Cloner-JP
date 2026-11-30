@@ -86,8 +86,10 @@ try {
   engine.setHeld(true);await tick();assert.equal(ctx.filters[1].frequency.calls.at(-1)[1],650);assert.equal(engine.snapshot().cutoff,cutoff);
   for(const event of ['pointerup','pointercancel','lostpointercapture','blur']){engine.setHeld(true);await tick();window.dispatchEvent(new Event(event));await tick();assert.equal(engine.snapshot().held,false);assert.equal(ctx.filters[1].frequency.calls.at(-1)[1],11000);assert.equal(engine.snapshot().cutoff,cutoff);}
   console.log('PASS composable hold API and every interruption release; production pointer-down intentionally unbound');
-  // Forward vortex flash → blue rush → glass tension → shatter.
+  // Forward vortex enter → flash → blue rush → glass tension → shatter.
+  journey.update(input({emergence:true}));await tick();
   journey.update(input({tunnel:.4}));await tick();
+  assert.ok(engine.snapshot().events.some(e=>e.type==='vortex-enter'));
   journey.update(input({tunnel:.822}));await tick();
   assert.ok(engine.snapshot().events.some(e=>e.type==='vortex-flash'));
   journey.update(input({tunnel:.94}));await tick();

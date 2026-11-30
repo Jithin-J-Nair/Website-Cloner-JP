@@ -216,24 +216,22 @@ export function createBlueRush(ctx: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
-/** About-page atmospheric bed (12s loop). Dark studio pad → brighter toward contact. */
+/** About lunar void bed (12s loop). Deep pads only — no insect/nature shimmer. */
 export function createAboutBed(ctx: BaseAudioContext): AudioBuffer {
   const seconds = 12;
   const n = seconds * SCORE_SAMPLE_RATE;
   const buffer = ctx.createBuffer(2, n, SCORE_SAMPLE_RATE);
-  const tones = [73.42, 110, 146.83, 174.61, 220];
+  // Sub/low only: moon crater air, not a forest bed.
+  const tones = [55, 73.42, 96.15, 110, 146.83];
   for (let channel = 0; channel < 2; channel++) {
     const data = buffer.getChannelData(channel);
     for (let i = 0; i < n; i++) {
       const t = i / SCORE_SAMPLE_RATE;
       let value = 0;
       for (let k = 0; k < tones.length; k++) {
-        const hz = Math.round((tones[k] + channel * 0.15) * seconds) / seconds;
-        value += Math.sin(TAU * hz * t + k * 0.55) * (0.018 + 0.01 * Math.cos(TAU * t / seconds + k));
+        const hz = Math.round((tones[k] + channel * 0.12) * seconds) / seconds;
+        value += Math.sin(TAU * hz * t + k * 0.55) * (0.022 + 0.008 * Math.cos(TAU * t / seconds + k));
       }
-      // Soft high shimmer — expertise / contact cobalt air
-      const shimmerHz = Math.round((1480 + channel * 3) * seconds) / seconds;
-      value += Math.sin(TAU * shimmerHz * t) * 0.006 * (0.5 + 0.5 * Math.sin(TAU * t / 3));
       data[i] = value;
     }
   }
@@ -283,34 +281,30 @@ export function createPourGrain(ctx: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
-/** Tactile UI hover tick — short filtered noise pulse. */
+/** Professional UI hover — soft sine blip, no grit / pebble noise. */
 export function createUiHover(ctx: BaseAudioContext): AudioBuffer {
-  const n = Math.round(0.06 * SCORE_SAMPLE_RATE);
+  const n = Math.round(0.045 * SCORE_SAMPLE_RATE);
   const buffer = ctx.createBuffer(1, n, SCORE_SAMPLE_RATE);
   const data = buffer.getChannelData(0);
-  let seed = 2203;
   for (let i = 0; i < n; i++) {
     const t = i / SCORE_SAMPLE_RATE;
-    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-    const env = Math.min(1, t / 0.002) * Math.exp(-t * 55);
-    data[i] = (seed / 2147483648) * env * 0.45 + Math.sin(TAU * 1240 * t) * env * 0.12;
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 70);
+    data[i] = Math.sin(TAU * 840 * t) * env * 0.22;
   }
   return buffer;
 }
 
-/** Soft UI confirm click. */
+/** Professional UI click — muted low sine confirm. */
 export function createUiClick(ctx: BaseAudioContext): AudioBuffer {
-  const n = Math.round(0.09 * SCORE_SAMPLE_RATE);
+  const n = Math.round(0.07 * SCORE_SAMPLE_RATE);
   const buffer = ctx.createBuffer(1, n, SCORE_SAMPLE_RATE);
   const data = buffer.getChannelData(0);
-  let seed = 4517;
   for (let i = 0; i < n; i++) {
     const t = i / SCORE_SAMPLE_RATE;
-    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-    const env = Math.min(1, t / 0.002) * Math.exp(-t * 38);
+    const env = Math.min(1, t / 0.002) * Math.exp(-t * 48);
     data[i] =
-      Math.sin(TAU * (190 + 80 * Math.exp(-t * 40)) * t) * env * 0.55 +
-      (seed / 2147483648) * env * 0.12;
+      Math.sin(TAU * 210 * t) * env * 0.32 +
+      Math.sin(TAU * 420 * t) * env * 0.08;
   }
   return buffer;
 }
