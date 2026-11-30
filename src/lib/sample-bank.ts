@@ -1,15 +1,16 @@
 /** Royalty-free sample bank for journey + About (Mixkit License).
  * Loaded only after sound opt-in. Procedural buffers remain the sync fallback.
- * Cache-bust query so browsers do not keep the old nature-bed / pebble assets.
+ * Cache-bust query so browsers do not keep the leaky lunar2 breakthrough asset.
  */
 export const SAMPLE_URLS = {
-  aboutBed: "/sites/jithin/audio/about-bed.ogg?v=lunar2",
-  pourGrain: "/sites/jithin/audio/pour-grain.ogg?v=lunar2",
-  glassShatter: "/sites/jithin/audio/glass-shatter-xl.ogg?v=lunar2",
-  glassStress: "/sites/jithin/audio/glass-stress.ogg?v=lunar2",
-  vortexBreakthrough: "/sites/jithin/audio/vortex-breakthrough.ogg?v=lunar2",
-  blueRush: "/sites/jithin/audio/blue-rush.ogg?v=lunar2",
-  uiClick: "/sites/jithin/audio/ui-click.ogg?v=lunar2",
+  aboutBed: "/sites/jithin/audio/about-bed.ogg?v=restore3",
+  pourGrain: "/sites/jithin/audio/pour-grain.ogg?v=restore3",
+  glassShatter: "/sites/jithin/audio/glass-shatter-xl.ogg?v=restore3",
+  glassStress: "/sites/jithin/audio/glass-stress.ogg?v=restore3",
+  vortexWhoosh: "/sites/jithin/audio/vortex-whoosh.ogg?v=restore3",
+  vortexBreakthrough: "/sites/jithin/audio/vortex-breakthrough.ogg?v=restore3",
+  blueRush: "/sites/jithin/audio/blue-rush.ogg?v=restore3",
+  uiClick: "/sites/jithin/audio/ui-click.ogg?v=restore3",
 } as const;
 
 /** Default home/site bed — user-supplied lofi loop. */
