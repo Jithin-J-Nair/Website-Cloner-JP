@@ -68,7 +68,8 @@ function buildHeaders(mime: string, extra: Record<string, string> = {}): Record<
 function cacheControlForRelPath(relPath: string): string {
   if (
     relPath.startsWith("projects/oryzo_ai/") ||
-    relPath.startsWith("projects/atlas_motion/")
+    relPath.startsWith("projects/atlas_motion/") ||
+    relPath.startsWith("projects/devin_ai/")
   ) {
     return "public, max-age=0, must-revalidate";
   }
