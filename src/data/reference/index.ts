@@ -170,10 +170,10 @@ function applySilentFleetCard<T extends LusionProjectCard>(project: T): T {
     title: "Silent Fleet",
     categoriesText: SILENT_FLEET_CATEGORIES_TEXT,
     categories: SILENT_FLEET_CATEGORIES,
-    thumbnail: "/sites/jithin/silent-fleet-featured.webp",
+    thumbnail: "/sites/jithin/silent-fleet-featured.webp?v=2",
     thumbnailWidth: 1440,
     thumbnailHeight: 900,
-    depthMap: "/sites/jithin/silent-fleet-depth.png",
+    depthMap: "/sites/jithin/silent-fleet-depth.png?v=2",
     depthMapWidth: 1440,
     depthMapHeight: 900,
   };
@@ -263,17 +263,17 @@ function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectD
     title: "Silent Fleet",
     categoriesText: SILENT_FLEET_CATEGORIES_TEXT,
     categories: SILENT_FLEET_CATEGORIES,
-    thumbnail: "/sites/jithin/silent-fleet-featured.webp",
+    thumbnail: "/sites/jithin/silent-fleet-featured.webp?v=2",
     thumbnailWidth: 1440,
     thumbnailHeight: 900,
-    depthMap: "/sites/jithin/silent-fleet-depth.png",
+    depthMap: "/sites/jithin/silent-fleet-depth.png?v=2",
     meta: {
       ...project.meta,
       title: "Jithin - Silent Fleet",
       description: "NASA Space Apps 2026 · Discarded equipment storytelling. Abandoned but not forgotten.",
       ogTitle: "Jithin - Silent Fleet",
       ogDescription: "They were built to listen, dig, and wander — then left behind. Hear them speak.",
-      ogImage: "/sites/jithin/silent-fleet-featured.webp",
+      ogImage: "/sites/jithin/silent-fleet-featured.webp?v=2",
     },
   } as LusionProjectDetail;
 }
