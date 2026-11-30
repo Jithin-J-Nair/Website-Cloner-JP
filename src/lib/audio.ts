@@ -5,6 +5,7 @@ import {
   createAboutBed, createBlueRush, createFracture, createGlassTension, createPourGrain,
   createScore, createUiClick, createUiHover, createVortexFlash,
 } from "./journey-score";
+import { loadSampleBank, type SampleId } from "./sample-bank";
 
 type AudioStatus = "off" | "starting" | "on" | "suspended" | "unavailable";
 type Ramp = { from: number; to: number; start: number; end: number };
@@ -18,9 +19,9 @@ const defaultContext = (): AudioContext | null => {
   return Constructor ? new Constructor() : null;
 };
 
-/** One document-level audio owner. No fetches, proprietary samples or audio RAF.
- * Scene update() only hands off the latest coordinates; graph/automation runs in
- * a coalesced microtask outside the render call. All music AND UI/SFX use master.
+/** One document-level audio owner. After opt-in, loads royalty-free Mixkit samples
+ * (not Lusion proprietary assets). Procedural buffers stay as sync fallback.
+ * Scene update() only hands off coordinates; graph work coalesces off-render.
  */
 export class JourneySoundEngine {
   private ctx: AudioContext | null = null;
@@ -70,6 +71,8 @@ export class JourneySoundEngine {
   private cleanListeners: (() => void) | null = null;
   private contextCreations = 0;
   private fractureEvents = 0;
+  private samplesLoaded = false;
+  private sampleLoadEpoch = 0;
   private events: { at: number; type: string; stage: string }[] = [];
 
   constructor(private readonly makeContext: () => AudioContext | null = defaultContext) {}
@@ -86,7 +89,7 @@ export class JourneySoundEngine {
       paused: this.latest.paused || this.overlayPaused, contextState: this.ctx?.state ?? "not-created",
       contextCreations: this.contextCreations, loops: this.stems.length, voices: this.voices.size,
       fractureEvents: this.fractureEvents, aboutActive: this.aboutActive, aboutDepth: this.aboutDepth,
-      pouring: this.pouring, input: { ...this.latest }, events: [...this.events] };
+      pouring: this.pouring, samplesLoaded: this.samplesLoaded, input: { ...this.latest }, events: [...this.events] };
   }
   private notify() { for (const listener of this.listeners) listener(); }
   private record(type: string) {
@@ -239,6 +242,7 @@ export class JourneySoundEngine {
   private startSources() {
     if (!this.ctx || !this.stageFilter || !this.aboutGain || !this.pourGain || this.stems.length) return;
     this.score ??= createScore(this.ctx);
+    // Sync procedural fallbacks first so SFX work before sample fetch settles.
     this.fracture ??= createFracture(this.ctx);
     this.glassTension ??= createGlassTension(this.ctx);
     this.vortexFlash ??= createVortexFlash(this.ctx);
@@ -259,6 +263,50 @@ export class JourneySoundEngine {
     pourSource.buffer = this.pourGrain; pourSource.loop = true; pourSource.connect(this.pourGain); pourSource.start(at);
     this.aboutSource = aboutSource; this.pourSource = pourSource;
     this.record("sources-started");
+    void this.upgradeSamples(this.epoch);
+  }
+
+  /** Prefer Mixkit royalty-free buffers once fetched; restart About/pour loops if replaced. */
+  private async upgradeSamples(epoch: number) {
+    if (!this.ctx || this.samplesLoaded) return;
+    const loadEpoch = ++this.sampleLoadEpoch;
+    try {
+      const bank = await loadSampleBank(this.ctx);
+      if (epoch !== this.epoch || loadEpoch !== this.sampleLoadEpoch || !this.ctx) return;
+      const take = (id: SampleId) => bank[id] ?? null;
+      if (take("glassShatter")) this.fracture = take("glassShatter");
+      if (take("glassStress")) this.glassTension = take("glassStress");
+      if (take("vortexBreakthrough")) this.vortexFlash = take("vortexBreakthrough");
+      if (take("blueRush")) this.blueRush = take("blueRush");
+      const about = take("aboutBed");
+      const pour = take("pourGrain");
+      if (about || pour) this.restartAmbientLoops(about, pour);
+      this.samplesLoaded = Object.keys(bank).length > 0;
+      if (this.samplesLoaded) { this.record("samples-loaded"); this.notify(); }
+    } catch {
+      // Procedural fallbacks already running.
+    }
+  }
+
+  private restartAmbientLoops(about: AudioBuffer | null, pour: AudioBuffer | null) {
+    if (!this.ctx || !this.aboutGain || !this.pourGain) return;
+    const at = this.ctx.currentTime + 0.02;
+    if (about) {
+      try { this.aboutSource?.stop(); } catch { /* already stopped */ }
+      this.aboutSource?.disconnect();
+      this.aboutBed = about;
+      const source = this.ctx.createBufferSource();
+      source.buffer = about; source.loop = true; source.connect(this.aboutGain); source.start(at);
+      this.aboutSource = source;
+    }
+    if (pour) {
+      try { this.pourSource?.stop(); } catch { /* already stopped */ }
+      this.pourSource?.disconnect();
+      this.pourGrain = pour;
+      const source = this.ctx.createBufferSource();
+      source.buffer = pour; source.loop = true; source.connect(this.pourGain); source.start(at);
+      this.pourSource = source;
+    }
   }
   private resume(epoch: number) {
     if (!this.ctx || this.hidden) return;
@@ -329,11 +377,14 @@ export class JourneySoundEngine {
     const forward = changed && STAGE_RANK[mix.stage] > STAGE_RANK[from];
     if (forward && live && mix.stage === "white-transition" && this.vortexFlash) {
       this.record("vortex-flash");
-      this.playTransient(this.vortexFlash, 0.62);
+      // Time-space breakthrough: layered boom + whoosh (louder than Lusion's flash).
+      this.duckUntil = Math.max(this.duckUntil, now + 0.55);
+      this.ramp(this.music.gain, mix.level * 0.08, 0.02);
+      this.playTransient(this.vortexFlash, 1.0);
     }
     if (forward && live && mix.stage === "blue" && this.blueRush) {
       this.record("blue-rush");
-      this.playTransient(this.blueRush, 0.5);
+      this.playTransient(this.blueRush, 0.85);
     }
     // Forward entry into glass (after vortex/blue): rising stress before the shatter.
     if (
@@ -341,15 +392,14 @@ export class JourneySoundEngine {
       live && this.glassTension
     ) {
       this.record("glass-tension");
-      this.playTransient(this.glassTension, 0.48);
+      this.playTransient(this.glassTension, 0.7);
     }
     if (this.fracturePending && live && this.fracture) {
       this.fracturePending = false; this.fractureEvents++; this.record("fracture");
-      // Hard duck under the shatter so the pane body + shard cascade reads as the
-      // impact after vortex / blue / monitor reveal — then the score blooms back.
-      this.duckUntil = now + 0.38;
-      this.ramp(this.music.gain, mix.level * 0.06, 0.02);
-      this.playTransient(this.fracture, 0.92);
+      // Hard duck under the XL shatter (impact + crack + debris) after the blue corridor.
+      this.duckUntil = now + 1.15;
+      this.ramp(this.music.gain, mix.level * 0.04, 0.02);
+      this.playTransient(this.fracture, 1.0);
     }
   }
   /** Overlay/video ducking is independent of the current scene mix. */
@@ -430,6 +480,7 @@ export class JourneySoundEngine {
     this.aboutGain = this.pourGain = null;
     this.score = null; this.fracture = null; this.glassTension = null;
     this.vortexFlash = this.blueRush = this.aboutBed = this.pourGrain = this.uiHover = this.uiClick = null;
+    this.samplesLoaded = false; this.sampleLoadEpoch++;
     this.duckUntil = 0;
     this.status = "off"; this.ramps = new WeakMap(); this.notify();
   }

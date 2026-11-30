@@ -8,8 +8,11 @@ import ts from 'typescript';
 fs.mkdirSync('temp',{recursive:true});
 const dir=fs.mkdtempSync(path.resolve('temp/journey-audio-unit-'));
 try {
-  for(const name of ['audio','journey-audio-state','journey-score']){
-    let text=fs.readFileSync(`src/lib/${name}.ts`,'utf8').replaceAll('"./journey-audio-state"','"./journey-audio-state.mjs"').replaceAll('"./journey-score"','"./journey-score.mjs"');
+  for(const name of ['audio','journey-audio-state','journey-score','sample-bank']){
+    let text=fs.readFileSync(`src/lib/${name}.ts`,'utf8')
+      .replaceAll('"./journey-audio-state"','"./journey-audio-state.mjs"')
+      .replaceAll('"./journey-score"','"./journey-score.mjs"')
+      .replaceAll('"./sample-bank"','"./sample-bank.mjs"');
     fs.writeFileSync(`${dir}/${name}.mjs`,ts.transpileModule(text,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   }
   const {JourneySoundEngine}=await import(pathToFileURL(`${dir}/audio.mjs`));
@@ -58,9 +61,11 @@ try {
   console.log('PASS async enable cancellation, rapid toggling and shared coherent loop sources');
   ctx.currentTime=.045;journey.update(input({tunnel:.36}));await tick();
   // Stem gains start at index 5 after master/music/effects/about/pour.
-  const firstHeld=ctx.gains[8].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.70*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
+  // Blue prism target is .92; fractional FROM after 20ms of the 90ms ramp:
+  const firstHeld=ctx.gains[8].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.92*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
   ctx.currentTime=.060;journey.update(input({tunnel:.94}));await tick();
-  const secondHeld=ctx.gains[8].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.08-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
+  // Shaft prism is .22 while retargeting back toward blue .92
+  const secondHeld=ctx.gains[8].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.22-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
   const cases=[['home',{active:false}],['black-title',{title:true}],['solar',{emergence:true}],['tesseract',{tunnel:.4}],['white-transition',{tunnel:.822}],['blue',{tunnel:.94}],['glass',{tunnel:1,drop:.18}],['fracture',{tunnel:1,drop:.55,fractureVisible:true}],['contact',{tunnel:1,drop:1,wait:.2}]];
   for(const [name,values]of cases)assert.equal(journeyMix(input(values)).stage,name);
   for(const values of [{tunnel:.94},{tunnel:.822},{tunnel:.4},{emergence:true}]){journey.update(input(values));await tick();assert.equal(engine.snapshot().stage,journeyMix(input(values)).stage);}
