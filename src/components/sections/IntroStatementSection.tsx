@@ -32,12 +32,14 @@ export function IntroStatementSection() {
         {
           scale: 1,
           borderRadius: "24px",
+          force3D: true,
           ease: "none",
           scrollTrigger: {
             trigger: reelWrapRef.current,
             start: "top 88%",
             end: "top 24%",
-            scrub: 0.5,
+            // Same visual range; scrub:1 batches scroll updates for fewer paints on borderRadius.
+            scrub: 1,
           },
         }
       );

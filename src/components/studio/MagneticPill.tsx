@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
+import gsap from "gsap";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStudioStore } from "@/lib/store";
@@ -61,6 +62,11 @@ export function MagneticPill({
 }: MagneticPillProps) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLSpanElement>(null);
+  const outerX = useRef<ReturnType<typeof gsap.quickTo> | null>(null);
+  const outerY = useRef<ReturnType<typeof gsap.quickTo> | null>(null);
+  const innerX = useRef<ReturnType<typeof gsap.quickTo> | null>(null);
+  const innerY = useRef<ReturnType<typeof gsap.quickTo> | null>(null);
+  const center = useRef({ x: 0, y: 0 });
   const router = useRouter();
   const pathname = usePathname();
   const reducedMotion = useStudioStore((s) => s.reducedMotion);
@@ -68,16 +74,37 @@ export function MagneticPill({
   const resetCursor = useStudioStore((s) => s.resetCursor);
   const setMenuOpen = useStudioStore((s) => s.setMenuOpen);
 
+  // Reuse one tween per axis — avoids allocating transforms on every pointer move.
+  useEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner || reducedMotion) return;
+    outerX.current = gsap.quickTo(outer, "x", { duration: 0.32, ease: "power3" });
+    outerY.current = gsap.quickTo(outer, "y", { duration: 0.32, ease: "power3" });
+    innerX.current = gsap.quickTo(inner, "x", { duration: 0.42, ease: "power3" });
+    innerY.current = gsap.quickTo(inner, "y", { duration: 0.42, ease: "power3" });
+    return () => {
+      gsap.killTweensOf([outer, inner]);
+      outerX.current = outerY.current = innerX.current = innerY.current = null;
+    };
+  }, [reducedMotion]);
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (reducedMotion || disabled || !outerRef.current || !innerRef.current) return;
-    const rect = outerRef.current.getBoundingClientRect();
-    const relX = e.clientX - (rect.left + rect.width / 2);
-    const relY = e.clientY - (rect.top + rect.height / 2);
-    outerRef.current.style.transform = `translate3d(${relX * 0.24}px, ${relY * 0.28}px, 0)`;
-    innerRef.current.style.transform = `translate3d(${relX * 0.1}px, ${relY * 0.12}px, 0)`;
+    if (reducedMotion || disabled) return;
+    // Use enter-time center so transform updates do not re-layout / feedback.
+    const relX = e.clientX - center.current.x;
+    const relY = e.clientY - center.current.y;
+    outerX.current?.(relX * 0.24);
+    outerY.current?.(relY * 0.28);
+    innerX.current?.(relX * 0.1);
+    innerY.current?.(relY * 0.12);
   };
 
   const handleMouseEnter = () => {
+    if (outerRef.current) {
+      const rect = outerRef.current.getBoundingClientRect();
+      center.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
     // Pill chips use the high liquid plink.
     soundEngine.playHoverTick();
     if (cursorText) {
@@ -89,10 +116,10 @@ export function MagneticPill({
 
   const handleMouseLeave = () => {
     resetCursor();
-    if (outerRef.current && innerRef.current) {
-      outerRef.current.style.transform = "translate3d(0, 0, 0)";
-      innerRef.current.style.transform = "translate3d(0, 0, 0)";
-    }
+    outerX.current?.(0);
+    outerY.current?.(0);
+    innerX.current?.(0);
+    innerY.current?.(0);
   };
 
   const handleNavigate = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -114,7 +141,7 @@ export function MagneticPill({
   const innerContent = (
     <span
       ref={innerRef}
-      className="inline-flex items-center gap-3 font-mono font-medium uppercase transition-transform duration-200 ease-out"
+      className="inline-flex items-center gap-3 font-mono font-medium uppercase will-change-transform"
     >
       <span className="kn-pill-swap">
         <span>{children}</span>
@@ -145,7 +172,7 @@ export function MagneticPill({
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="inline-block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      className="inline-block will-change-transform"
     >
       {href ? (
         <Link href={href} onClick={handleNavigate} aria-label={ariaLabel} className={sharedClasses}>
