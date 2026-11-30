@@ -27,12 +27,14 @@ export function HeroSection() {
       gsap.to(contentRef.current, {
         yPercent: -14,
         opacity: 0.28,
+        force3D: true,
         ease: "none",
         scrollTrigger: {
           trigger: contentRef.current,
           start: "top top",
           end: "bottom top",
-          scrub: true,
+          // Soft scrub cuts scroll-linked work vs boolean scrub while keeping the same travel.
+          scrub: 1,
         },
       });
     }, contentRef);

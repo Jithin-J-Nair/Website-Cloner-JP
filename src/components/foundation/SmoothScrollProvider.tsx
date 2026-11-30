@@ -137,5 +137,22 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     return () => window.clearTimeout(timer);
   }, [pathname]);
 
+  // Refresh ScrollTrigger only after layout settles — not on every resize tick.
+  useEffect(() => {
+    let timer = 0;
+    const onResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        lenisRef.current?.resize();
+        ScrollTrigger.refresh();
+      }, 160);
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [reducedMotion]);
+
   return <>{children}</>;
 }

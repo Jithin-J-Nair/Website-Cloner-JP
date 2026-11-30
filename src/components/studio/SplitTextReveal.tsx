@@ -38,6 +38,10 @@ export function SplitTextReveal({
     const targets = containerRef.current.querySelectorAll<HTMLElement>("[data-reveal-line]");
     if (!targets.length) return;
 
+    const releaseLayers = () => {
+      // Drop compositor hints after the one-shot reveal finishes.
+      gsap.set(targets, { clearProps: "transform", willChange: "auto" });
+    };
     const ctx = gsap.context(() => {
       if (immediate) {
         gsap.fromTo(
@@ -50,7 +54,8 @@ export function SplitTextReveal({
             delay,
             stagger: 0.075,
             ease: "expo.out",
-            clearProps: "transform",
+            force3D: true,
+            onComplete: releaseLayers,
           }
         );
       } else {
@@ -64,7 +69,8 @@ export function SplitTextReveal({
             delay,
             stagger: 0.068,
             ease: "expo.out",
-            clearProps: "transform",
+            force3D: true,
+            onComplete: releaseLayers,
             scrollTrigger: {
               trigger: containerRef.current,
               start: "top 86%",
