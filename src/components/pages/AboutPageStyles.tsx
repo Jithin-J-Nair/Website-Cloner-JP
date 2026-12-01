@@ -74,6 +74,8 @@ export function AboutPageStyles() {
       #about .about-expertise-controls button { width: 2.9vw; height: 3.2vw; }
       #about .about-expertise-controls .about-card-glyph { width: 1vw; height: 1.2vw; }
     }
+    @font-face { font-family: "JithinTeamJapanese"; src: url("/assets/fonts/NotoSansJP-TeamCopy-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+    #about .about-team-japanese { font-family: "JithinTeamJapanese", sans-serif; font-weight: 400; }
     #about .about-who-team-overlay { padding-top: max(7rem, calc(var(--base-padding-y) + clamp(1rem,1vw,1.5rem) * 2.8 + 2rem)); }
     @media (min-width:820px) {
       #about .about-who-team-overlay { padding-top: max(10rem, calc(var(--base-padding-y) + clamp(1rem,1vw,1.5rem) * 2.8 + 2rem)); }
