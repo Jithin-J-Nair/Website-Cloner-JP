@@ -1313,15 +1313,23 @@ export function GoalTunnelSection() {
       //    as three disconnected labels. The source still has natural word groups.
       //    Late-stage motion amplitudes remain authored, not source measurements.
       // -----------------------------------------------------------------------
-      if (inEmergencePhase && kf.titleOpacity > 0.006) {
+      // Let the typography finish its exit over the first moments of the
+      // tunnel instead of slowing the astronaut and camera to create a hold.
+      const titleTail = !inEmergencePhase && tTunnel < 0.10;
+      const titlePose = titleTail ? evaluateEmergenceChoreography(0.91) : kf;
+      const titleAlpha = titleTail ? 1 - smoothstep(0.015, 0.10, tTunnel) :
+        (uEmergence > 0.91 ? 1 : kf.titleOpacity);
+      const titleVisualScale = titleTail ? titlePose.titleScale + tTunnel * 1.1 :
+        (uEmergence > 0.91 ? evaluateEmergenceChoreography(0.91).titleScale : kf.titleScale);
+      if ((inEmergencePhase || titleTail) && titleAlpha > 0.006) {
         titleWrapEl.style.display = "flex";
         titleWrapEl.style.zIndex = uEmergence > 0.84 ? "6" : "16";
-        titleWrapEl.style.opacity = String(kf.titleOpacity);
-        titleWrapEl.style.transform = `translate3d(-50%, -50%, 0) scale(${kf.titleScale.toFixed(4)})`;
+        titleWrapEl.style.opacity = String(titleAlpha);
+        titleWrapEl.style.transform = `translate3d(-50%, -50%, 0) scale(${titleVisualScale.toFixed(4)})`;
 
         // Target full-width justified span on each line (`91.2vw` divided by `titleScale` so visual outer margin stays ~4.4%!)
         const targetVisualWidth = W * (m.isMobile ? 0.92 : 0.912);
-        const targetUnscaledWidth = targetVisualWidth / Math.max(0.5, kf.titleScale);
+        const targetUnscaledWidth = targetVisualWidth / Math.max(0.5, titleVisualScale);
 
         for (let i = 0; i < m.lineWordCounts.length; i++) {
           const lineEl = titleLineRefs.current[i];
@@ -1330,9 +1338,9 @@ export function GoalTunnelSection() {
           const baseW = m.lineBaseWidths[i];
           const maxExtraPerGap =
             kWords > 1 ? Math.min(m.baseWordGapPx * 0.65, Math.max(0, (targetUnscaledWidth - baseW) / (kWords - 1))) : 0;
-          const gapPx = m.baseWordGapPx + kf.titleSpread * maxExtraPerGap;
+          const gapPx = m.baseWordGapPx + titlePose.titleSpread * maxExtraPerGap;
           lineEl.style.columnGap = `${gapPx.toFixed(2)}px`;
-          lineEl.style.letterSpacing = `${kf.titleLetterSpacingEm.toFixed(4)}em`;
+          lineEl.style.letterSpacing = `${titlePose.titleLetterSpacingEm.toFixed(4)}em`;
         }
       } else {
         titleWrapEl.style.display = "none";
@@ -1571,7 +1579,14 @@ export function GoalTunnelSection() {
 
         applySuitJointPose(mainAstro, jointPose);
         const motionTime = nativeRatios.black * 10 + nativeRatios.white * 3;
+        // The captured rig has model-space deformation bones rather than the
+        // legacy named joints: at zero influence it is a static bind pose.
+        // Sample the actual float cycle in the tablet and blend naturally into
+        // the downstream timeline, including under reduced motion (still frame).
+        const openingFrame = reducedMotion ? 0 : 44 * (1 - Math.cos(elapsedSec * 0.48));
+        const openingHandoff = smoothstep(.78, 1, uEmergence);
         const loopFrame = (motionTime * 30 * .75) % 89;
+        const poseFrame = inEmergencePhase ? lerp(openingFrame, loopFrame, openingHandoff) : loopFrame;
         const idleFrame = 140 + (tShatter < 1 ? Math.max(0, tShatter - .9) * 60 : 6 + idleSeconds * 60) % 147;
         const bakedFrame = tShatter < .5 ? loopFrame : idleFrame;
         const transitionFrame = lerp(90, 139, clamp01((tOutPull + tShatter - .9) / 1.1) ** 4);
@@ -1581,7 +1596,7 @@ export function GoalTunnelSection() {
         // return smoothly to the unmodified standing animation.
         const landingArmWeight = smoothstep(.55, .65, tShatter) * (1 - smoothstep(.99, 1, tShatter));
         const landingArmFrame = lerp(lerp(105, 115, smoothstep(.55, .88, tShatter)), 140, smoothstep(.88, .98, tShatter));
-        mainAstro.sampleBakedPose?.(bakedFrame, inEmergencePhase ? smoothstep(.78, 1, uEmergence) : 1, transitionFrame, transitionWeight, landingArmFrame, landingArmWeight);
+        mainAstro.sampleBakedPose?.(inEmergencePhase ? poseFrame : bakedFrame, 1, transitionFrame, transitionWeight, landingArmFrame, landingArmWeight);
         if (window.__goalAstronautTelemetry) {
           window.__goalAstronautTelemetry.sceneState.bakedFrame = bakedFrame;
         }

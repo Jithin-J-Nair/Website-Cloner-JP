@@ -33,12 +33,12 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const blend = (a: readonly number[], b: readonly number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
-const ORBIT = [0.62, 0, 0.10, 0.06, 0];
-/** Keep the low atmosphere and impact cues; omit the repeating melodic
- * pulse/prism arpeggios throughout the vortex and glass sequence. */
-const SHAFT = [0.28, 0, 0.70, 0, 0];
-const BLUE = [0.16, 0, 0.74, 0, 0];
-const GLASS = [0.36, 0, 0.22, 0, 0.18];
+const ORBIT = [0.62, 0, 0.10, 0, 0];
+/** Keep the quiet sustained atmosphere, but no arpeggio or rhythmic bass
+ * in the shaft/corridor: the bass stem is also a pitched repeating melody. */
+const SHAFT = [0.28, 0, 0, 0, 0];
+const BLUE = [0.16, 0, 0, 0, 0];
+const GLASS = [0.36, 0, 0, 0, 0.18];
 const RESOLVE = [0.28, 0, 0.08, 0.08, 0.68];
 export function journeyMix(input: JourneyAudioInput): JourneyMix {
   if (!input.active) return { stage: "home", gains: [0.20, 0, 0, 0, 0.10], cutoff: 2300, level: 0.45 };

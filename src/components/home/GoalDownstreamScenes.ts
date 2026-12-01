@@ -296,9 +296,16 @@ export function createGoalPlaybackPath(m: {
 }): (progress: number) => number {
   const drop = m.imgOutTop - m.viewportH * 0.55;
   const span = m.endTop - drop;
-  const times = [0, 0.16, 0.23, 0.47, 0.61, 0.78, 0.83, 0.866, 0.91, 0.95, 1];
+  // Keep the astronaut moving through the open-space beat rather than
+  // stretching the entire entrance solely to hold the headline.
+  const times = [0, 0.065, 0.12, 0.195, 0.235, 6/23, 7.4/23, 12.2/23, 15/23, 18.4/23, 19.4/23, 20.12/23, 21/23, 21.8/23, 1];
   const positions = [
-    m.emergenceStart + m.emergenceSpan * 0.308, m.tunnelStart,
+    m.emergenceStart + m.emergenceSpan * 0.308,
+    m.emergenceStart + m.emergenceSpan * 0.53,
+    m.emergenceStart + m.emergenceSpan * 0.70,
+    m.emergenceStart + m.emergenceSpan * 0.86,
+    m.emergenceStart + m.emergenceSpan * 0.94,
+    m.tunnelStart,
     m.tunnelStart + m.tunnelSpan * 0.135, m.tunnelStart + m.tunnelSpan * 0.66,
     m.tunnelStart + m.tunnelSpan * 0.85, drop,
     drop + span * 0.30, drop + span * 0.72, drop + span * 0.94,

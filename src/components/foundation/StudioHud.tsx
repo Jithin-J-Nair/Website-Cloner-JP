@@ -89,7 +89,7 @@ export function StudioHud() {
     const sync = () => {
       setAudioStatus(soundEngine.getStatus());
       setAudioStage(soundEngine.snapshot().stage);
-      setAudioEnabled(soundEngine.isEnabled());
+      setAudioEnabled(soundEngine.isAudible());
     };
     const unsubscribe = soundEngine.subscribe(sync);
     const syncChrome = () => {
@@ -120,6 +120,7 @@ export function StudioHud() {
   const [lucyEyeOffset, setLucyEyeOffset] = useState({ x: 0, y: 0 });
 
   const waveCanvasRef = useRef<HTMLCanvasElement>(null);
+  const soundPointerIntent = useRef<boolean | null>(null);
   const scrollBarRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
@@ -338,9 +339,10 @@ export function StudioHud() {
   }, [pathname]);
 
   const toggleSound = () => {
-    const next = audioStatus === "suspended" || audioStatus === "unavailable" ? true : !soundEngine.isEnabled();
-    const ok = soundEngine.setEnabled(next);
-    setAudioEnabled(ok);
+    const next = soundPointerIntent.current ?? (soundEngine.getStatus() !== "on" || !soundEngine.isEnabled());
+    soundPointerIntent.current = null;
+    soundEngine.setEnabled(next);
+    setAudioEnabled(soundEngine.isAudible());
   };
 
   const scrollToContactSection = useCallback(() => {
@@ -510,12 +512,14 @@ export function StudioHud() {
             <button
               id="header-right-sound-btn"
               type="button"
+              onPointerDown={() => { soundPointerIntent.current = soundEngine.getStatus() !== "on" || !soundEngine.isEnabled(); }}
+              onPointerCancel={() => { soundPointerIntent.current = null; }}
               onClick={toggleSound}
               data-audio-status={audioStatus}
               data-audio-stage={audioStage}
               aria-describedby="studio-audio-status"
               aria-pressed={audioEnabled}
-              aria-label={audioStatus === "suspended" ? "Resume studio sound" : audioEnabled ? "Mute studio sound" : "Enable studio sound"}
+              aria-label={audioStatus === "suspended" || audioStatus === "starting" ? "Resume studio sound" : audioEnabled ? "Mute studio sound" : "Enable studio sound"}
               title={audioStatus === "suspended" ? "Resume sound" : audioEnabled ? "Mute sound" : "Enable sound"}
               className={`relative flex h-[3.2em] w-[3.2em] cursor-pointer items-center justify-center overflow-hidden rounded-full text-[0.875em] transition-colors duration-300 ${
                 navMenuOpen || audioEnabled || isDarkSurface

@@ -41,6 +41,7 @@ export function createNativeHeroScene(canvas: HTMLCanvasElement, mobile: boolean
   geometry.setAttribute("SN", geometry.getAttribute("normal").clone());
   geometry.setAttribute("daoN", new THREE.BufferAttribute(new Float32Array(count * 3).fill(.333333), 3));
   geometry.setAttribute("daoP", new THREE.BufferAttribute(new Float32Array(count * 3).fill(.333333), 3));
+  const accent = rawColor("#061dfb"), accentTarget = accent.clone(), glassAccent = accent.clone();
   const materials: THREE.ShaderMaterial[] = [], meshes: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [], backs: (THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null)[] = [];
   const glassCount = mobile ? 0 : 2;
   const blit = (texture: THREE.Texture, destination: THREE.WebGLRenderTarget | null) => { quad.material = copyMaterial; copyMaterial.uniforms.uTexture.value = texture; renderer.setRenderTarget(destination); renderer.render(copyScene, copyCamera); };
@@ -95,6 +96,10 @@ export function createNativeHeroScene(canvas: HTMLCanvasElement, mobile: boolean
   return {
     renderer, software, physics,
     impulse() { physics.impulse(); },
+    setAccent(hex: string, immediate = false) {
+      accentTarget.setStyle(hex, THREE.LinearSRGBColorSpace);
+      if (immediate) accent.copy(accentTarget);
+    },
     resize(w: number, h: number, vh: number, reduced: boolean) {
       width = w; height = h; viewportHeight = vh;
       const native = homeRenderDpr(w, h, devicePixelRatio || 1), dpr = software && !reduced ? Math.min(native, Math.sqrt(320000 / (w * h))) : native;
@@ -113,6 +118,15 @@ export function createNativeHeroScene(canvas: HTMLCanvasElement, mobile: boolean
       pointer.set(x, y); raycaster.setFromCamera(pointer, camera);
       const stats = physics.step(firstFrame ? 0 : elapsed, active && !reduced ? raycaster.ray : null, reduced); firstFrame = false;
       noiseOffset.value.set(reduced ? 0 : (visibleTime * .618033989) % 1, reduced ? 0 : (visibleTime * .414213562) % 1);
+      // Update every accent first so neighbour shading sees a coherent palette.
+      // The scene's existing visible-time loop owns the transition.
+      accent.lerp(accentTarget, reduced ? 1 : 1 - Math.exp(-5 * Math.max(0, elapsed)));
+      glassAccent.copy(accent).offsetHSL(0, 0, .3);
+      for (let i = 0; i < meshes.length; i++) {
+        if (HOME_NATIVE_MATERIALS[i].startsWith("blue")) {
+          (meshes[i].material.uniforms.u_color.value as THREE.Color).copy(HOME_NATIVE_MATERIALS[i] === "blue-glass" ? glassAccent : accent);
+        }
+      }
       for (let i = 0; i < meshes.length; i++) {
         const body = physics.bodies[i], mesh = meshes[i], u = mesh.material.uniforms;
         mesh.position.copy(body.position); mesh.quaternion.copy(body.quaternion); if (backs[i]) { backs[i]!.position.copy(body.position); backs[i]!.quaternion.copy(body.quaternion); }

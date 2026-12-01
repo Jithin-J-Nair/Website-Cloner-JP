@@ -20,7 +20,7 @@ try {
   const file = path.join(dir,'motion.mjs');
   fs.writeFileSync(file,output);
   const {advanceCinematicProgress,acceleratedFall,stepMotionSpring,homeRenderDpr,cinematicRenderDpr,blueFlightDistance,UHD_PIXEL_BUDGET,GOAL_CINEMATIC_SECONDS,motionEase} = await import(pathToFileURL(file));
-  assert.equal(GOAL_CINEMATIC_SECONDS,20,'the guided journey spans exactly two complete score loops');
+  assert.equal(GOAL_CINEMATIC_SECONDS,23,'the guided journey reserves time for the opening title');
   for (const dt of [1/120,1/60,1/30,.25,.5,1,2]) {
     let progress=0,elapsed=0;
     while(elapsed<GOAL_CINEMATIC_SECONDS-1e-9) {
@@ -187,7 +187,7 @@ try {
     priorY=y;
   }
   const drop = 8000 - 550, span = 10000 - drop;
-  assert.ok(Math.abs((playback(.866)-playback(.83))/span-.42)<1e-6,'glass separation must occupy the compact one-beat segment');
+  assert.ok(Math.abs((playback(20.12/23)-playback(19.4/23))/span-.42)<1e-6,'glass separation must occupy the compact one-beat segment');
   let previous=-1;
   for(let i=0;i<=200;i++) {
     const phase=i/100;

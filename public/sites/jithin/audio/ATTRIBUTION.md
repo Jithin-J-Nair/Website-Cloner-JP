@@ -5,8 +5,8 @@ Royalty-free Mixkit Sound Effects (Mixkit License — free for commercial / pers
 | File | Mixkit preview IDs used | Role |
 |---|---|---|
 | `about-bed.ogg` | `2465` + `2488` (layered, truncated, loudnorm) | Lunar / void About ambient — **not** nature |
-| `vortex-whoosh.ogg` | Mixkit whoosh bank | Astronaut / shaft **entry** whoosh |
-| `vortex-breakthrough.ogg` | `1489` + `1714` + `787` (pre-lunar2 composite) | White-flash time-space breakthrough |
+| `vortex-whoosh.ogg` | Mixkit whoosh bank | Archived; not used for shaft entry |
+| `vortex-breakthrough.ogg` | `1489` + `1714` + `787` (pre-lunar2 composite) | Archived; not used for breakthrough |
 | `blue-rush.ogg` | `1492` | Blue corridor entry |
 | `glass-stress.ogg` | `164` (pre-lunar2) | Pre-shatter tension |
 | `glass-shatter-xl.ogg` | `677` + `759` + `172` (earlier composite) | Monitor glass break |
@@ -23,3 +23,4 @@ Live `https://lusion.co/assets/audios/*` was inspected for structure only and is
 | File | Source | Role |
 |---|---|---|
 | `lofi-bgm.m4a` (primary) / `lofi-bgm.ogg` (fallback) | User-supplied `lofi-bgm.m4a` | Default home/site loop; autoplays on load; gain-ducks through vortex→glass, then fades back without restart |
+The shaft-entry and breakthrough cues now use generated filtered noise rather than these archived composites.

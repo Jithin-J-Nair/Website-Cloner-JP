@@ -17,7 +17,7 @@ try {
   }
   const {JourneySoundEngine}=await import(pathToFileURL(`${dir}/audio.mjs`));
   const {journeyMix,IDLE_JOURNEY,crossesFracture}=await import(pathToFileURL(`${dir}/journey-audio-state.mjs`));
-  const {createScore,createFracture,createGlassTension,createVortexFlash,createBlueRush,createAboutBed,createPourGrain,createLiquidTick,createLiquidBubble,createLiquidDrop}=await import(pathToFileURL(`${dir}/journey-score.mjs`));
+  const {createScore,createFracture,createGlassTension,createVortexFlash,createVortexAir,createBlueRush,createAboutBed,createPourGrain,createLiquidTick,createLiquidBubble,createLiquidDrop}=await import(pathToFileURL(`${dir}/journey-score.mjs`));
   const input=(values={})=>({...IDLE_JOURNEY,active:true,...values});
   const tick=async()=>{await Promise.resolve();await Promise.resolve();};
   class Param {
@@ -54,6 +54,8 @@ try {
   console.log('PASS silence before explicit enable; state handoff does not create context/nodes');
   engine.setEnabled(true);engine.setEnabled(false);engine.setEnabled(true);engine.setEnabled(true);await tick();
   assert.equal(creations,1);assert.equal(engine.snapshot().loops,5);
+  assert.equal(engine.vortexEnter.duration,1.5,'entry uses synthesized air');
+  assert.equal(engine.vortexFlash.duration,.72,'transition uses synthesized air');
   // Five journey stems + About bed + pour grain share one start clock.
   assert.equal(ctx.sources.filter(n=>n.loop).length,7);assert.equal(new Set(ctx.sources.map(n=>n.startAt)).size,1);
   assert.ok(ctx.gains.slice(6,11).every(g=>g.gain.calls.some(c=>c[0]==='set'&&c[1]===0&&c[2]===.025)),'stem gains hold zero until scheduled common start, then fade');
@@ -63,14 +65,15 @@ try {
   console.log('PASS async enable cancellation, rapid toggling and shared coherent loop sources');
   ctx.currentTime=.045;journey.update(input({tunnel:.36}));await tick();
   // Stem gains start at index 6 after master/music/effects/about/pour/lofi.
-  // Blue bass target is .74; fractional FROM after 20ms of the 90ms ramp:
-  const firstHeld=ctx.gains[8].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.74*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
+  // Blue atmosphere target is .16; fractional FROM after 20ms of the 90ms ramp:
+  const firstHeld=ctx.gains[6].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.16*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
   ctx.currentTime=.060;journey.update(input({tunnel:.94}));await tick();
-  // Shaft bass is .70 while retargeting back toward blue .74.
-  const secondHeld=ctx.gains[8].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.70-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
+  // Shaft atmosphere is .28 while retargeting back toward blue .16.
+  const secondHeld=ctx.gains[6].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.28-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
   for(const point of [{tunnel:.1},{tunnel:.8},{tunnel:.94},{tunnel:1,drop:.18},{tunnel:1,drop:.55}]) {
-    const mix=journeyMix(input(point));assert.equal(mix.gains[1],0,'no melodic pulse');assert.equal(mix.gains[3],0,'no chiming prism');
+    const mix=journeyMix(input(point));assert.equal(mix.gains[1],0,'no melodic pulse');assert.equal(mix.gains[3],0,'no chiming prism');assert.equal(mix.gains[2],0,'no repeating pitched bass');
   }
+  assert.equal(journeyMix(input({emergence:true})).gains[3],0,'no prism leading into the vortex');
   assert.deepEqual(journeyMix(IDLE_JOURNEY).gains,[.20,0,0,0,.10],'home mix remains unchanged');
   const cases=[['home',{active:false}],['black-title',{title:true}],['solar',{emergence:true}],['tesseract',{tunnel:.4}],['white-transition',{tunnel:.822}],['blue',{tunnel:.94}],['glass',{tunnel:1,drop:.18}],['fracture',{tunnel:1,drop:.55,fractureVisible:true}],['contact',{tunnel:1,drop:1,wait:.2}]];
   for(const [name,values]of cases)assert.equal(journeyMix(input(values)).stage,name);
@@ -147,6 +150,13 @@ try {
   const tension=createGlassTension(c);
   assert.ok(Math.abs(tension.duration-.55)<1e-9,'glass tension is a short pre-shatter whoosh');
   assert.ok(tension.getChannelData(0).every(Number.isFinite));
+  for (const transition of [false,true]) {
+    const air=createVortexAir(c,transition), again=createVortexAir(c,transition);
+    assert.ok(air.getChannelData(0).every(Number.isFinite));
+    assert.deepEqual(air.getChannelData(0),again.getChannelData(0),'noise cue is deterministic');
+    assert.equal(air.getChannelData(0)[0],0);
+    assert.ok(Math.abs(air.getChannelData(0).at(-1))<0.001,'smooth noise release');
+  }
   assert.ok(Math.abs(createVortexFlash(c).duration-.42)<1e-9);
   assert.ok(Math.abs(createBlueRush(c).duration-.62)<1e-9);
   const aboutBed=createAboutBed(c);assert.equal(aboutBed.duration,12);assert.ok(Math.abs(aboutBed.getChannelData(0)[0]-aboutBed.getChannelData(0).at(-1))<.02);

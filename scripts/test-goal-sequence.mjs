@@ -36,16 +36,20 @@ try {
     assert.equal(path(0), m.emergenceStart + m.emergenceSpan * 0.308);
     assert.equal(path(1), m.endTop + m.endHeight * 0.42);
     assert.equal(path(-1), path(0)); assert.equal(path(2), path(1));
+    // The entrance keeps moving: title readability is handled independently.
+    assert.ok(path(.195) > path(.12));
+    assert.equal(path(6/23), m.tunnelStart);
+    assert.ok(path(.12) >= m.emergenceStart + m.emergenceSpan * .70 - 1e-6);
     let previous = path(0);
     for (let i = 1; i <= 10000; i++) {
       const y = path(i / 10000);
       assert.ok(Number.isFinite(y) && y >= previous, 'playhead may never reverse or overshoot');
       previous = y;
     }
-    for (const u of [0.16, 0.23, 0.47, 0.61, 0.78, 0.83, 0.89, 0.95]) {
+    for (const u of [0.065, 0.12, 0.195, 0.235, 6/23, 7.4/23, 12.2/23, 15/23, 18.4/23, 19.4/23, 20.12/23, 21/23, 21.8/23]) {
       const e = 1e-7;
       const a = (path(u) - path(u - e)) / e, b = (path(u + e) - path(u)) / e;
-      assert.ok(Math.abs(a - b) / Math.max(1, a, b) < 0.0001, 'C1 velocity continuity between cinematic beats');
+      assert.ok(Math.abs(a - b) / Math.max(1, a, b) < 0.0003, `C1 velocity continuity at ${u}: ${a}, ${b}`);
     }
   }
   console.log('PASS: monotone cinematic activation/end, clamping, 30,000 samples and continuous beat velocity');

@@ -3,7 +3,7 @@
 import { crossesFracture, IDLE_JOURNEY, journeyMix, LOFI_QUIET_STAGES, STEM_NAMES, type JourneyAudioInput, type JourneyMix, type JourneyStage } from "./journey-audio-state";
 import {
   createAboutBed, createBlueRush, createFracture, createGlassTension, createLiquidBubble,
-  createLiquidDrop, createLiquidTick, createPourGrain, createScore, createUiClick, createVortexFlash,
+  createLiquidDrop, createLiquidTick, createPourGrain, createScore, createUiClick, createVortexAir,
 } from "./journey-score";
 import { LOFI_BGM_FALLBACK_URL, LOFI_BGM_URL, loadSampleBank, type SampleId } from "./sample-bank";
 
@@ -53,6 +53,8 @@ export class JourneySoundEngine {
   private lofiSource: AudioBufferSourceNode | null = null;
   private lofiBuffer: AudioBuffer | null = null;
   private lofiLoadEpoch: number | null = null;
+  private lofiFailed = false;
+  private inlineReelAudible = false;
   private unlockListeners: (() => void) | null = null;
   private ramps = new WeakMap<AudioParam, Ramp>();
   private requested = false;
@@ -89,15 +91,29 @@ export class JourneySoundEngine {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
   };
-  public getStatus = (): AudioStatus => this.status;
+  public getStatus = (): AudioStatus => {
+    if (this.status === "on" && !this.aboutActive && (this.mix.stage === "home" || this.mix.stage === "black-title") && !this.lofiSource) {
+      return this.lofiFailed ? "unavailable" : "starting";
+    }
+    return this.status;
+  };
   public isEnabled(): boolean { return this.requested; }
+  /** The header should not animate as playing while autoplay or loading is pending. */
+  public isAudible(): boolean {
+    return this.requested && this.getStatus() === "on" && !this.hidden && !this.overlayPaused && !this.latest.paused;
+  }
+  public setInlineReelAudible(audible: boolean) {
+    if (this.inlineReelAudible === audible) return;
+    this.inlineReelAudible = audible;
+    this.schedule(); this.notify();
+  }
   public snapshot() {
     return { status: this.status, enabled: this.requested, error: this.error, stage: this.mix.stage,
       gains: [...this.mix.gains], cutoff: this.mix.cutoff, held: this.held, hidden: this.hidden,
       paused: this.latest.paused || this.overlayPaused, contextState: this.ctx?.state ?? "not-created",
       contextCreations: this.contextCreations, loops: this.stems.length, voices: this.voices.size,
       fractureEvents: this.fractureEvents, aboutActive: this.aboutActive, aboutDepth: this.aboutDepth,
-      pouring: this.pouring, samplesLoaded: this.samplesLoaded, lofi: Boolean(this.lofiSource),
+      pouring: this.pouring, samplesLoaded: this.samplesLoaded, lofi: Boolean(this.lofiSource), inlineReelAudible: this.inlineReelAudible,
       input: { ...this.latest }, events: [...this.events] };
   }
   private notify() { for (const listener of this.listeners) listener(); }
@@ -257,8 +273,8 @@ export class JourneySoundEngine {
     // Sync procedural fallbacks first so SFX work before sample fetch settles.
     this.fracture ??= createFracture(this.ctx);
     this.glassTension ??= createGlassTension(this.ctx);
-    this.vortexEnter ??= createVortexFlash(this.ctx);
-    this.vortexFlash ??= createVortexFlash(this.ctx);
+    this.vortexEnter ??= createVortexAir(this.ctx);
+    this.vortexFlash ??= createVortexAir(this.ctx, true);
     this.blueRush ??= createBlueRush(this.ctx);
     this.aboutBed ??= createAboutBed(this.ctx);
     this.pourGrain ??= createPourGrain(this.ctx);
@@ -286,6 +302,7 @@ export class JourneySoundEngine {
   private async ensureLofi(epoch: number) {
     if (!this.ctx || !this.lofiGain || this.lofiSource || this.lofiLoadEpoch === epoch) return;
     this.lofiLoadEpoch = epoch;
+    this.lofiFailed = false;
     try {
       let buffer: AudioBuffer | null = null;
       for (const url of [LOFI_BGM_URL, LOFI_BGM_FALLBACK_URL]) {
@@ -300,7 +317,11 @@ export class JourneySoundEngine {
           // Try next candidate (m4a → ogg).
         }
       }
-      if (!buffer || epoch !== this.epoch || !this.ctx || !this.lofiGain || this.lofiSource) return;
+      if (!buffer) {
+        if (epoch === this.epoch) { this.lofiFailed = true; this.notify(); }
+        return;
+      }
+      if (epoch !== this.epoch || !this.ctx || !this.lofiGain || this.lofiSource) return;
       this.lofiBuffer = buffer;
       const source = this.ctx.createBufferSource();
       source.buffer = buffer; source.loop = true;
@@ -311,7 +332,8 @@ export class JourneySoundEngine {
       this.schedule();
       this.notify();
     } catch {
-      // Optional bed — journey/About still work without it.
+      // Journey/About still work without the optional bed; expose retry state.
+      if (epoch === this.epoch) { this.lofiFailed = true; this.notify(); }
     } finally {
       if (this.lofiLoadEpoch === epoch) this.lofiLoadEpoch = null;
     }
@@ -327,14 +349,18 @@ export class JourneySoundEngine {
     start();
     if (this.ctx?.state === "running" && this.requested) return;
     if (this.unlockListeners) return;
-    const unlock = () => {
+    const unlock = (event: Event) => {
+      // Let the sound button own its gesture. Otherwise pointerdown enables
+      // audio just before the button's click handler immediately mutes it.
+      if ((event.target as Element | null)?.closest?.("#header-right-sound-btn")) return;
+      if (!this.requested) { this.unlockListeners?.(); this.unlockListeners = null; return; }
       start();
       this.unlockListeners?.();
       this.unlockListeners = null;
     };
-    window.addEventListener("pointerdown", unlock, { once: true, capture: true });
-    window.addEventListener("keydown", unlock, { once: true, capture: true });
-    window.addEventListener("touchstart", unlock, { once: true, capture: true });
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    window.addEventListener("touchstart", unlock, true);
     this.unlockListeners = () => {
       window.removeEventListener("pointerdown", unlock, true);
       window.removeEventListener("keydown", unlock, true);
@@ -352,9 +378,8 @@ export class JourneySoundEngine {
       const take = (id: SampleId) => bank[id] ?? null;
       if (take("glassShatter")) this.fracture = take("glassShatter");
       if (take("glassStress")) this.glassTension = take("glassStress");
-      // Shaft entry uses the dedicated whoosh; flash uses the breakthrough hit.
-      if (take("vortexWhoosh")) this.vortexEnter = take("vortexWhoosh");
-      if (take("vortexBreakthrough")) this.vortexFlash = take("vortexBreakthrough");
+      // Keep the non-tonal shaft cues even when sampled effects load: the
+      // bundled composites can contain pitched/chiming components.
       if (take("blueRush")) this.blueRush = take("blueRush");
       if (take("uiClick")) this.uiClick = take("uiClick");
       const about = take("aboutBed");
@@ -411,6 +436,7 @@ export class JourneySoundEngine {
   }
   public setEnabled(next: boolean): boolean {
     const epoch = ++this.epoch;
+    this.unlockListeners?.(); this.unlockListeners = null;
     this.fracturePending = false;
     this.requested = next;
     if (!next) {
@@ -428,7 +454,7 @@ export class JourneySoundEngine {
           this.safeApply(); this.notify();
         };
       }
-      this.error = null; this.status = "starting"; this.graph();
+      this.error = null; this.lofiFailed = false; this.status = "starting"; this.graph();
       this.resume(epoch); this.notify();
       return true;
     } catch (error) { this.fail(error, epoch); return false; }
@@ -448,10 +474,10 @@ export class JourneySoundEngine {
     const onAbout = this.aboutActive;
     const lofiQuiet = LOFI_QUIET_STAGES.has(mix.stage);
     // Lofi keeps looping; gain only. Fully mute under About and vortex→glass.
-    const lofiTarget = !audible || this.latest.paused || this.overlayPaused || onAbout || lofiQuiet
+    const lofiTarget = !audible || this.latest.paused || this.overlayPaused || this.inlineReelAudible || onAbout || lofiQuiet
       ? 0
       : 0.34;
-    const musicTarget = this.latest.paused || this.overlayPaused || onAbout ? 0 : (ducked ? mix.level * 0.06 : mix.level);
+    const musicTarget = this.latest.paused || this.overlayPaused || this.inlineReelAudible || onAbout ? 0 : (ducked ? mix.level * 0.06 : mix.level);
     const aboutLevel = audible && onAbout && !this.overlayPaused ? 0.38 + this.aboutDepth * 0.24 : 0;
     const pourLevel = audible && onAbout && this.pouring && !this.overlayPaused ? 0.2 : 0;
     this.ramp(this.master.gain, audible ? 0.65 : 0, 0.035);
@@ -468,7 +494,7 @@ export class JourneySoundEngine {
     this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, onAbout || preferLofiHome ? 0 : Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
     const live = audible && !this.latest.paused && !this.overlayPaused && !onAbout;
     const forward = changed && STAGE_RANK[mix.stage] > STAGE_RANK[from];
-    // Shaft entry — dedicated whoosh (not the leaky breakthrough composite).
+    // Shaft entry: noise-only air, without the pitched sampled composite.
     if (forward && live && mix.stage === "tesseract" && this.vortexEnter) {
       this.record("vortex-enter");
       this.duckUntil = Math.max(this.duckUntil, now + 0.45);
@@ -477,7 +503,7 @@ export class JourneySoundEngine {
     }
     if (forward && live && mix.stage === "white-transition" && this.vortexFlash) {
       this.record("vortex-flash");
-      // Time-space breakthrough: layered boom + whoosh (louder than Lusion's flash).
+      // Noise-only breakthrough, without the previous tonal composite.
       this.duckUntil = Math.max(this.duckUntil, now + 0.7);
       this.ramp(this.music.gain, mix.level * 0.06, 0.02);
       this.playTransient(this.vortexFlash, 1.0, true);
