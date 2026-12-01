@@ -108,7 +108,8 @@ export function createAboutReferenceWorld(renderer: THREE.WebGLRenderer, low: bo
     for (let i = 0; i < 32; i++) {
       ids[i] = i;
       positions.set([12 * Math.sin(i * 7.133), -.25 + .5 * ((i * 17 % 31) / 31), 12 * (1 - i / 31 * 2)], i * 3);
-      seeds.set([Math.sin(i * 13.37), Math.sin(i * 3.71), Math.cos(i * 5.71)], i * 3);
+      // The archived vertex uses these as mix/cycle inputs in the unit interval.
+      seeds.set([.5 + .5 * Math.sin(i * 13.37), .5 + .5 * Math.sin(i * 3.71), .5 + .5 * Math.cos(i * 5.71)], i * 3);
     }
     geo.setAttribute("a_instanceId", new THREE.InstancedBufferAttribute(ids, 1));
     geo.setAttribute("a_instancePos", new THREE.InstancedBufferAttribute(positions, 3));
@@ -116,8 +117,10 @@ export function createAboutReferenceWorld(renderer: THREE.WebGLRenderer, low: bo
     const material = keep(new THREE.ShaderMaterial({ uniforms: fogUniforms, vertexShader: expand(aboutFogVertex),
       fragmentShader: `uniform sampler2D u_fogTexture;varying vec2 v_uv;varying vec3 v_worldPosition;varying float v_opacity;
         void main(){vec2 map=texture2D(u_fogTexture,v_uv).rg;float density=max(0.,map.x*1.35-map.y*.15);
-          float falloff=exp(-length(v_worldPosition+vec3(0.,0.,5.))*(.22-map.x*.2));
-          gl_FragColor=vec4(vec3(density)*vec3(.55,.59,.61),falloff*map.y*v_opacity*.32);}`,
+          float falloff=exp(-length(v_worldPosition+vec3(0.,0.,5.))*(.12-map.x*.08));
+          float edge=smoothstep(0.,.14,v_uv.x)*smoothstep(0.,.14,1.-v_uv.x)*smoothstep(0.,.14,v_uv.y)*smoothstep(0.,.14,1.-v_uv.y);
+          float groundFade=smoothstep(0.,1.5,v_worldPosition.y);
+          gl_FragColor=vec4(vec3(.55,.59,.61),falloff*density*map.y*v_opacity*edge*groundFade*.8);}`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     }));
     const mesh = new THREE.Mesh(geo, material); mesh.renderOrder = 20; mesh.frustumCulled = false; landscape.add(mesh); invalidate();
