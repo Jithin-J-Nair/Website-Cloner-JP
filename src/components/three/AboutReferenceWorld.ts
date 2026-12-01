@@ -114,6 +114,8 @@ export function createAboutReferenceWorld(renderer: THREE.WebGLRenderer, low: bo
     geo.setAttribute("a_instanceId", new THREE.InstancedBufferAttribute(ids, 1));
     geo.setAttribute("a_instancePos", new THREE.InstancedBufferAttribute(positions, 3));
     geo.setAttribute("a_instanceRands", new THREE.InstancedBufferAttribute(seeds, 3)); geo.instanceCount = 32;
+    // Keep every fog vertex in the same clip space: per-vertex opacity culling
+    // can tear triangles as drifting instances fade in or out. Alpha handles the fade.
     const material = keep(new THREE.ShaderMaterial({ uniforms: fogUniforms, vertexShader: expand(aboutFogVertex),
       fragmentShader: `uniform sampler2D u_fogTexture;varying vec2 v_uv;varying vec3 v_worldPosition;varying float v_opacity;
         void main(){vec2 map=texture2D(u_fogTexture,v_uv).rg;float density=max(0.,map.x*1.35-map.y*.15);
@@ -152,7 +154,9 @@ export function createAboutReferenceWorld(renderer: THREE.WebGLRenderer, low: bo
     if (!disposed) invalidate();
   }
   void Promise.all([model("terrain"), model("camera_spline"), model("person"), model("person_idle"),
-    texture("terrain_shadow_light_height.webp"), texture("person.webp", false), texture("person_light.webp", false),
+    // Both suit maps share the rig UV orientation; unlike the fog/shadow maps
+    // they need ImageBitmap Y-flipping to align the helmet and chest details.
+    texture("terrain_shadow_light_height.webp"), texture("person.webp"), texture("person_light.webp"),
   ]).then(([ground, spline, human, idle, groundMap, albedo, lights]) => {
     if (disposed) return;
     if (!spline.attributes.orient || idle.count !== 54 * 85 || !human.attributes.boneIndices || human.attributes.boneIndices.some(i => i > 53 || i < 0 || !Number.isInteger(i))) throw new Error("Invalid About rig");
