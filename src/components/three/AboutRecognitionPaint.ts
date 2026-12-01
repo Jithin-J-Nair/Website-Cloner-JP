@@ -37,7 +37,11 @@ const titleVertex = `
     #else
       vec2 source=position.xy;
     #endif
-    vec2 p=source/vec2(1440.,1250.);
+    // The four authored lines occupy separate 312.5-unit bands. Use one
+    // offset per entire line so curves and edge capsules cannot shear apart.
+    float row=floor(source.y/312.5)/4.;
+    vec2 p=source/vec2(1440.,1250.)*1.5;
+    p.x-=clamp((uScrollRatio-row*.4)/.56,0.,1.)*.5;
     vec2 pixel=p*vec2(uViewport.x,uViewport.x*1250./1440.);pixel.y+=uTop;
     #ifdef IS_EDGE
       vec2 ab=(aStart-aEnd)*vec2(1.,1250./1440.*1438./1252.);float angle=atan(ab.y,ab.x)+1.5707963;
