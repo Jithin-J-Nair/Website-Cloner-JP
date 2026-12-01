@@ -6,7 +6,9 @@ import { soundEngine } from "@/lib/audio";
 import { useStudioStore } from "@/lib/store";
 import { heroTiltFromOrientation, smoothHeroTilt } from "@/lib/home-hero-tilt";
 
-export const HERO_ACCENT_PALETTE = ["#061dfb"] as const;
+// Click cycle recorded in the earlier Home validation notes; initial blue
+// remains the palette visible in the currently bundled Home recording.
+export const HERO_ACCENT_PALETTE = ["#061dfb", "#adff00", "#f6000e", "#7e09f5", "#ffc000"] as const;
 
 class StageErrorBoundary extends Component<
   { fallback: React.ReactNode; children: React.ReactNode },
@@ -80,6 +82,8 @@ export function HeroCrossesStage() {
   const wakeRef = useRef<() => void>(() => {}), resizeRef = useRef<() => void>(() => {});
   const pointer = useRef({ x: 0, y: 0, active: false });
   const reported = useRef(false);
+  const colorIndex = useRef(0);
+  const [colorIdx, setColorIdx] = useState(0);
   const tilt = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 });
   const [motionState, setMotionState] = useState<"off" | "requesting" | "on" | "denied" | "unavailable">("off");
   const [motionSupported, setMotionSupported] = useState(false);
@@ -144,6 +148,7 @@ export function HeroCrossesStage() {
     queueMicrotask(() => { if (!disposed) setStatus("booting"); });
     try { api = createNativeHeroScene(canvas, mobile, wake); }
     catch { canvas.remove(); queueMicrotask(() => setStatus("fallback")); return; }
+    api.setAccent(HERO_ACCENT_PALETTE[colorIndex.current], true);
     apiRef.current = api; wakeRef.current = wake; resizeRef.current = resize;
     function frame(now: number) {
       let responding = false;
@@ -205,7 +210,14 @@ export function HeroCrossesStage() {
     pointer.current.x = (e.clientX - r.left) / r.width * 2 - 1; pointer.current.y = 1 - (e.clientY - r.top) / r.height * 2;
     pointer.current.active = true; wakeRef.current();
   }, []);
-  const activate = useCallback(() => { soundEngine.playClick(); if (!reducedRef.current) { apiRef.current?.impulse(); wakeRef.current(); } }, []);
+  const activate = useCallback(() => {
+    soundEngine.playClick();
+    const next = (colorIndex.current + 1) % HERO_ACCENT_PALETTE.length;
+    colorIndex.current = next; setColorIdx(next);
+    apiRef.current?.setAccent(HERO_ACCENT_PALETTE[next], reducedRef.current);
+    if (!reducedRef.current) apiRef.current?.impulse();
+    wakeRef.current();
+  }, []);
   const key = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); } }, [activate]);
   const toggleMotion = useCallback(async () => {
     if (motionState === "on") { setMotionState("off"); return; }
@@ -217,12 +229,12 @@ export function HeroCrossesStage() {
       setMotionState(permission === "granted" ? "on" : "denied");
     } catch { setMotionState("denied"); }
   }, [motionState]);
-  const fallback = <StaticSculpturalFallback accentHex={HERO_ACCENT_PALETTE[0]} />;
+  const fallback = <StaticSculpturalFallback accentHex={HERO_ACCENT_PALETTE[colorIdx]} />;
   return <div className="relative h-full w-full">
   <div id="home-hero-visual-container" ref={containerRef} role="button" tabIndex={0}
-    aria-label="Interactive 3D Jithin connector stage — move pointer to sculpt or activate to pulse the sculpture"
-    data-color-index="0" data-cluster-mode="source-balloon-cloud" data-cluster-envelope="native-gravity-contact-drag"
-    data-accent-color={HERO_ACCENT_PALETTE[0]} data-webgl-status={status} data-pointer-interactions={hits}
+    aria-label="Interactive 3D Jithin connector stage — move pointer to sculpt, activate to change color and pulse"
+    data-color-index={colorIdx} data-cluster-mode="source-balloon-cloud" data-cluster-envelope="native-gravity-contact-drag"
+    data-accent-color={HERO_ACCENT_PALETTE[colorIdx]} data-webgl-status={status} data-pointer-interactions={hits}
     onClick={activate} onKeyDown={key} onPointerMove={move} onPointerLeave={leave} onMouseLeave={leave} onPointerCancel={leave}
     className="relative h-full w-full cursor-pointer overflow-hidden rounded-[var(--global-border-radius)] bg-[#141515] select-none focus-visible:outline-2 focus-visible:outline-[#1a2ffb]">
     {status !== "ready" && <div className="absolute inset-0">{fallback}</div>}

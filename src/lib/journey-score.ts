@@ -165,6 +165,32 @@ export function createFracture(ctx: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
+/** Non-tonal air for the shaft entry and transition.  The prior sampled
+ * composites and fallback sine sweep could introduce bell-like pitches.
+ * This bounded, deterministic filtered-noise envelope has no oscillator. */
+export function createVortexAir(ctx: BaseAudioContext, transition = false): AudioBuffer {
+  const duration = transition ? 0.72 : 1.5;
+  const rate = SCORE_SAMPLE_RATE;
+  const count = Math.round(duration * rate);
+  const buffer = ctx.createBuffer(2, count, rate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    let seed = 5701 + channel * 3191, low = 0, body = 0;
+    for (let i = 0; i < count; i++) {
+      const t = i / rate, progress = t / duration;
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+      const noise = seed / 2147483648;
+      const openness = transition ? 0.12 * (1 - progress) + 0.02 : 0.025 + 0.10 * Math.sin(Math.PI * progress);
+      low += openness * (noise - low);
+      body += 0.008 * (low - body);
+      const attack = Math.min(1, t / (transition ? 0.018 : 0.22));
+      const release = Math.min(1, (duration - t) / (transition ? 0.48 : 0.55));
+      data[i] = (low * 0.32 + body * 0.45) * attack * release;
+    }
+  }
+  return buffer;
+}
+
 /** White-flash bang at the vortex → corridor hinge (tunnel ≈ .785). */
 export function createVortexFlash(ctx: BaseAudioContext): AudioBuffer {
   const duration = 0.42;

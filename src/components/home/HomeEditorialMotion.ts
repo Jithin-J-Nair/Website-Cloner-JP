@@ -1,4 +1,5 @@
 import { createHomeReelPlayback } from "./HomeReelPlayback";
+import { soundEngine } from "@/lib/audio";
 import { useStudioStore } from "@/lib/store";
 import { registerProjectListSource } from "@/lib/project-transition";
 import * as THREE from "three";
@@ -16,7 +17,7 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
   const thumb = query("#home-reel-thumb")!, outer = query("#home-reel-container")!, stage = query("#home-reel-video-container")!, placeholder = query("#home-reel-video-placeholder")!, button = query<HTMLButtonElement>("#home-reel-video-watch-btn")!;
   const video = query<HTMLVideoElement>("#home-reel-video");
   const soundButton = query<HTMLButtonElement>("#home-reel-sound-btn")!;
-  const playback = video ? createHomeReelPlayback(video, soundButton) : null;
+  const playback = video ? createHomeReelPlayback(video, soundButton, (audible) => soundEngine.setInlineReelAudible(audible)) : null;
   const featured = query("#home-featured")!, featuredTitle = query("#home-featured-title")!, disclaimer = query("#home-featured-disclaimer")!, archiveCta = query("#home-featured-cta")!;
   const titleWords = [...title.querySelectorAll<HTMLElement>("[data-reel-word]")], descWords = [...desc.querySelectorAll<HTMLElement>("[data-reel-desc-word]")], featuredChars = [...featuredTitle.querySelectorAll<HTMLElement>("[data-featured-char]")];
   const disclaimerWords=[...disclaimer.querySelectorAll<HTMLElement>("[data-featured-disclaimer-word]")];

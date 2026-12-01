@@ -7,8 +7,6 @@ export const SAMPLE_URLS = {
   pourGrain: "/sites/jithin/audio/pour-grain.ogg?v=restore3",
   glassShatter: "/sites/jithin/audio/glass-shatter-xl.ogg?v=restore3",
   glassStress: "/sites/jithin/audio/glass-stress.ogg?v=restore3",
-  vortexWhoosh: "/sites/jithin/audio/vortex-whoosh.ogg?v=restore3",
-  vortexBreakthrough: "/sites/jithin/audio/vortex-breakthrough.ogg?v=restore3",
   blueRush: "/sites/jithin/audio/blue-rush.ogg?v=restore3",
   uiClick: "/sites/jithin/audio/ui-click.ogg?v=restore3",
 } as const;
