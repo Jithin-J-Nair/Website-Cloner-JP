@@ -59,8 +59,8 @@ function DeferredBelowFold() {
     const node = sentinelRef.current;
     if (!node) return;
     if (typeof IntersectionObserver === "undefined") {
-      setReady(true);
-      return;
+      const id = window.requestAnimationFrame(() => setReady(true));
+      return () => window.cancelAnimationFrame(id);
     }
     const io = new IntersectionObserver(
       (entries) => {
