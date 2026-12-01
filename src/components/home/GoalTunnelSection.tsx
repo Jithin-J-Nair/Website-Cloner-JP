@@ -218,6 +218,9 @@ export function GoalTunnelSection() {
     const titleHeadingEl = titleHeadingRef.current;
     const copyColEl = copyColRef.current;
     const ribbonSvgEl = ribbonSvgRef.current;
+    const ribbonPaths = ribbonSvgEl ? [...ribbonSvgEl.querySelectorAll<SVGPathElement>("[data-goal-ribbon-path]")] : [];
+    const introParagraphs = copyColEl ? [...copyColEl.querySelectorAll<HTMLElement>(".home-goal-texts-paragraph")] : [];
+    let titleTop = 0, paragraphTops: number[] = [];
     const imgInEl = imgInRef.current;
     const tunnelEl = tunnelRef.current;
     const imgOutEl = imgOutRef.current;
@@ -252,9 +255,10 @@ export function GoalTunnelSection() {
       // Never leave a 35-screen empty cinematic when rendering is unavailable.
       tunnelEl.style.display = "none";
       overlayEl.style.display = "none";
-      for (const el of [titleHeadingEl, copyColEl, ribbonSvgEl]) {
+      for (const el of [titleHeadingEl, copyColEl, ribbonSvgEl, ...introParagraphs]) {
         if (el) { el.style.opacity = ""; el.style.transform = ""; }
       }
+      for (const path of ribbonPaths) path.style.strokeDashoffset = "0";
     };
 
     let reducedMotion =
@@ -853,6 +857,8 @@ export function GoalTunnelSection() {
       // Scroll-invariant layout geometry via DOM offsetParent chain + offsetWidth/offsetHeight!
       const goalTop = docOffsetTop(goalEl);
       const goalHeight = goalEl.offsetHeight;
+      titleTop = titleHeadingEl ? docOffsetTop(titleHeadingEl) : goalTop;
+      paragraphTops = introParagraphs.map(docOffsetTop);
       const imgInLeft = imgInEl.getBoundingClientRect().left;
       const imgInTop = docOffsetTop(imgInEl);
       const imgInWidth = Math.max(1, imgInEl.offsetWidth);
@@ -1045,7 +1051,7 @@ export function GoalTunnelSection() {
       const W = m.viewportW;
       const H = m.viewportH;
 
-      const activeStart = Math.max(0, m.goalTop - H * 0.95);
+      const activeStart = Math.max(0, m.goalTop - H * 1.55);
       // Stay active cleanly until `#footer-section` (`z-[32]`) completely covers the viewport!
       const activeEnd = m.endTop + m.endHeight + H * 1.05;
 
@@ -1066,6 +1072,7 @@ export function GoalTunnelSection() {
           ribbonSvgEl.style.transform = "";
           ribbonSvgEl.style.opacity = "1";
         }
+        for (const path of ribbonPaths) path.style.strokeDashoffset = sy < activeStart && !reducedMotion ? "1" : "0";
         if (lastSurfaceDarkRef.current) {
           lastSurfaceDarkRef.current = false;
           setActiveSurface("ice");
@@ -1074,6 +1081,19 @@ export function GoalTunnelSection() {
       }
       overlayEl.style.visibility = "visible";
 
+      // The captured goal spline is drawn by scroll, before the tablet film.
+      // All editorial poses use this existing scene clock, with a fully visible
+      // static reading state for reduced motion and WebGL failure.
+      const ribbonEnd = Math.max(m.goalTop - H * 0.15, m.emergenceStart - H * 0.22);
+      const ribbonProgress = reducedMotion ? 1 : smoothstep(m.goalTop - H * 1.35, ribbonEnd, sy);
+      for (const path of ribbonPaths) path.style.strokeDashoffset = String(1 - ribbonProgress);
+      goalEl.dataset.ribbonProgress = ribbonProgress.toFixed(4);
+      const titleReveal = reducedMotion ? 1 : smoothstep(titleTop - H * 0.98, titleTop - H * 0.62, sy);
+      introParagraphs.forEach((paragraph, i) => {
+        const p = reducedMotion ? 1 : smoothstep((paragraphTops[i] ?? m.imgInTop) - H * 0.98, (paragraphTops[i] ?? m.imgInTop) - H * 0.72, sy);
+        paragraph.style.opacity = String(p);
+        paragraph.style.transform = `translate3d(0, ${(1-p)*16}px, 0)`;
+      });
       const uEmergence = clamp01((sy - m.emergenceStart) / m.emergenceSpan);
       const tTunnel = clamp01((sy - m.tunnelStart) / m.tunnelSpan);
       const outPullStart = m.imgOutTop - H * (W < 1200 ? 2.55 : 1.42);
@@ -1218,11 +1238,11 @@ export function GoalTunnelSection() {
         const cssTiltRad = -kf.tabletRot[2];
 
         if (titleHeadingEl) {
-          const ty = pinY - pushSlide * H * 0.24;
+          const ty = pinY - pushSlide * H * 0.24 + (1 - titleReveal) * 24;
           titleHeadingEl.style.transform = `translate3d(0px, ${ty.toFixed(1)}px, 0)`;
           titleHeadingEl.style.opacity = m.isMobile
             ? String(1 - smoothstep(-90, -10, sy - m.emergenceStart))
-            : String(1 - smoothstep(0.06, 0.16, uEmergence));
+            : String(titleReveal * (1 - smoothstep(0.06, 0.16, uEmergence)));
         }
         if (copyColEl) {
           const cxShift = pushSlide * W * (m.isMobile ? 0.14 : 0.145);
@@ -1242,8 +1262,8 @@ export function GoalTunnelSection() {
       } else {
         tablet3D.group.visible = false;
         if (titleHeadingEl) {
-          titleHeadingEl.style.transform = "";
-          titleHeadingEl.style.opacity = sy < m.emergenceStart ? "1" : "0";
+          titleHeadingEl.style.transform = `translate3d(0, ${(1-titleReveal)*24}px, 0)`;
+          titleHeadingEl.style.opacity = sy < m.emergenceStart ? String(titleReveal) : "0";
         }
         if (copyColEl) {
           copyColEl.style.transform = "";
@@ -2084,6 +2104,20 @@ export function GoalTunnelSection() {
       measure();
     });
 
+    // Convert the captured centerline to an SVG path: no extra WebGL context
+    // or animation loop, and the authored SVG remains a failure fallback.
+    void import("@/lib/lusion-buf-loader").then(({loadLusionBuf}) => loadLusionBuf(LUSION_HOME.goal.connectorSpline)).then(data => {
+      if (unmounted || !ribbonPaths.length) return;
+      const cp = data.geometry.getAttribute("CP");
+      if (!cp || cp.count < 2) throw new Error("Goal ribbon has no centerline");
+      const points: string[] = [];
+      for (let i = 0; i < cp.count; i += 2) {
+        points.push(`${points.length ? "L" : "M"} ${(cp.getX(i)*1440).toFixed(2)} ${((0.85-cp.getY(i))*1200).toFixed(2)}`);
+      }
+      for (const path of ribbonPaths) path.setAttribute("d", points.join(" "));
+      goalEl.dataset.ribbonSource = "captured";
+      ensureLoop();
+    }).catch(() => { if (!unmounted) goalEl.dataset.ribbonSource = "fallback"; });
     measure();
     ro.observe(goalEl);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -2113,6 +2147,8 @@ export function GoalTunnelSection() {
       window.removeEventListener("popstate", onHistoryNavigate);
       window.removeEventListener("hashchange", onHistoryNavigate);
       if (rafId) window.cancelAnimationFrame(rafId);
+      for (const el of introParagraphs) { el.style.opacity = ""; el.style.transform = ""; }
+      delete goalEl.dataset.ribbonProgress; delete goalEl.dataset.ribbonSource;
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       tiltButton?.removeEventListener("click", onTiltToggle);
@@ -2174,9 +2210,9 @@ export function GoalTunnelSection() {
         <svg
           ref={ribbonSvgRef}
           aria-hidden="true"
-          viewBox="0 0 1440 1120"
+          viewBox="0 0 1440 1100"
           fill="none"
-          className="pointer-events-none absolute inset-x-0 top-0 h-full w-full select-none will-change-transform"
+          className="pointer-events-none absolute inset-x-0 -top-[30vh] h-[calc(100%+30vh)] w-full select-none will-change-transform"
           preserveAspectRatio="none"
         >
           <defs>
@@ -2188,15 +2224,21 @@ export function GoalTunnelSection() {
           </defs>
           {/* Upper ribbon loop grazing above "Experiences" + sweeping U-curve behind right body copy */}
           <path
-            d="M 410 -40 C 480 390, 790 420, 885 260 C 995 75, 1085 110, 995 430 C 925 680, 965 825, 1145 815 C 1265 808, 1365 772, 1465 742"
+            data-goal-ribbon-path
+            pathLength="1"
+            strokeDasharray="1 1"
+            d="M 1440 0 C 1100 220, 300 90, 100 270 C -40 410, 110 650, 370 590 C 500 550, 370 320, 550 400 C 760 500, 500 760, 820 890 C 1020 950, 1250 920, 1440 860"
             stroke="url(#goalRibbonTube)"
             strokeWidth="26"
             strokeLinecap="round"
           />
           <path
-            d="M 410 -40 C 480 390, 790 420, 885 260 C 995 75, 1085 110, 995 430 C 925 680, 965 825, 1145 815 C 1265 808, 1365 772, 1465 742"
+            data-goal-ribbon-path
+            pathLength="1"
+            strokeDasharray="1 1"
+            d="M 1440 0 C 1100 220, 300 90, 100 270 C -40 410, 110 650, 370 590 C 500 550, 370 320, 550 400 C 760 500, 500 760, 820 890 C 1020 950, 1250 920, 1440 860"
             stroke="#e2ffff"
-            strokeOpacity="0.45"
+            strokeOpacity="0.17"
             strokeWidth="7"
             strokeLinecap="round"
           />

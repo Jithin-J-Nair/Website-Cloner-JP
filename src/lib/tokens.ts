@@ -4,6 +4,8 @@
  * and calibrated licensed typography (Font Option 2: OFL Instrument Sans + IBM Plex Mono).
  */
 
+import { CONTACT_EMAIL } from "@/lib/contact-email";
+
 export type SurfaceTheme = "ice" | "void" | "cobalt";
 
 export const DESIGN_TOKENS = {
@@ -12,9 +14,9 @@ export const DESIGN_TOKENS = {
     mark: "JITHIN",
     domain: "lusion.co",
     labsDomain: "labs.lusion.co",
-    emailGeneral: "hello@lusion.co",
-    emailBusiness: "business@lusion.co",
-    emailCareers: "hello@lusion.co",
+    emailGeneral: CONTACT_EMAIL,
+    emailBusiness: CONTACT_EMAIL,
+    emailCareers: CONTACT_EMAIL,
   },
   colors: {
     void: "#000000",
@@ -91,7 +93,7 @@ export const DESIGN_TOKENS = {
         lineHeight: "1.6",
         tracking: "-0.005em",
         sample:
-          "Suite 2, 9 Marsh Street, Bristol, BS1 4AA, United Kingdom — hello@lusion.co",
+          "Miyazaki city, Miyazaki, Japan — jithinnairjp@gmail.com",
       },
       {
         name: "UI Pill & Telemetry",
@@ -147,7 +149,7 @@ export const DESIGN_TOKENS = {
       css: "cubic-bezier(0.35, 0, 0, 1)",
       gsap: "power3.out",
       bezier: [0.35, 0, 0, 1] as const,
-      usage: "Footer email underlines (`hello@lusion.co`, `business@lusion.co`, `labs.lusion.co`) & `↑` button",
+      usage: "Footer email underlines and `↑` button",
     },
     {
       name: "Curtain Wipe",

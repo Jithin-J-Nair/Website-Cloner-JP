@@ -49,7 +49,7 @@ export function NotFoundView() {
         </div>
       </div>
 
-      <p className="font-mono text-xs text-black/50">&copy;2026 JITHIN Creative Studio</p>
+      <p className="font-mono text-xs text-black/50">&copy;2026 Jithin, All rights reserved.</p>
     </main>
   );
 }

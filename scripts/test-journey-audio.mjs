@@ -63,11 +63,15 @@ try {
   console.log('PASS async enable cancellation, rapid toggling and shared coherent loop sources');
   ctx.currentTime=.045;journey.update(input({tunnel:.36}));await tick();
   // Stem gains start at index 6 after master/music/effects/about/pour/lofi.
-  // Blue prism target is .92; fractional FROM after 20ms of the 90ms ramp:
-  const firstHeld=ctx.gains[9].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.92*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
+  // Blue bass target is .74; fractional FROM after 20ms of the 90ms ramp:
+  const firstHeld=ctx.gains[8].gain.calls.at(-2);assert.equal(firstHeld[0],'set');assert.ok(Math.abs(firstHeld[1]-(.74*.020/.09))<1e-9,'replace from actual fractional ramp, not stale AudioParam target');
   ctx.currentTime=.060;journey.update(input({tunnel:.94}));await tick();
-  // Shaft prism is .22 while retargeting back toward blue .92
-  const secondHeld=ctx.gains[9].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.22-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
+  // Shaft bass is .70 while retargeting back toward blue .74.
+  const secondHeld=ctx.gains[8].gain.calls.at(-2);assert.ok(Math.abs(secondHeld[1]-(firstHeld[1]+(.70-firstHeld[1])*.015/.09))<1e-9);ctx.currentTime=.2;
+  for(const point of [{tunnel:.1},{tunnel:.8},{tunnel:.94},{tunnel:1,drop:.18},{tunnel:1,drop:.55}]) {
+    const mix=journeyMix(input(point));assert.equal(mix.gains[1],0,'no melodic pulse');assert.equal(mix.gains[3],0,'no chiming prism');
+  }
+  assert.deepEqual(journeyMix(IDLE_JOURNEY).gains,[.20,0,0,0,.10],'home mix remains unchanged');
   const cases=[['home',{active:false}],['black-title',{title:true}],['solar',{emergence:true}],['tesseract',{tunnel:.4}],['white-transition',{tunnel:.822}],['blue',{tunnel:.94}],['glass',{tunnel:1,drop:.18}],['fracture',{tunnel:1,drop:.55,fractureVisible:true}],['contact',{tunnel:1,drop:1,wait:.2}]];
   for(const [name,values]of cases)assert.equal(journeyMix(input(values)).stage,name);
   for(const values of [{tunnel:.94},{tunnel:.822},{tunnel:.4},{emergence:true}]){journey.update(input(values));await tick();assert.equal(engine.snapshot().stage,journeyMix(input(values)).stage);}
@@ -157,6 +161,25 @@ try {
   assert.equal(liquidEngine.snapshot().loops,before);liquidEngine.dispose();
   for(const buffer of score.values()){const l=buffer.getChannelData(0);assert.ok(l.every(Number.isFinite));assert.ok(Math.max(...l.subarray(0,1000))<.7);assert.ok(Math.abs(l[0]-l.at(-1))<.02,'continuous loop seam');}
   const rms=b=>{let s=0;for(const v of b.getChannelData(0))s+=v*v;return Math.sqrt(s/b.length);};assert.ok(new Set([...score.values()].map(b=>rms(b).toFixed(4))).size>=3);
+  // Mute/unmute while the default track is still fetching: the older epoch
+  // must not win, and a fresh request must start even if stems already exist.
+  const originalFetch=globalThis.fetch, pendingLofi=[];
+  globalThis.fetch=(url)=>String(url).includes('lofi-bgm')
+    ? new Promise(resolve=>pendingLofi.push(resolve))
+    : Promise.reject(new Error('Optional test sample unavailable'));
+  const raceContext=new Context();raceContext.decodeAudioData=async()=>raceContext.createBuffer(2,480,48000);
+  const race=new JourneySoundEngine(()=>raceContext);
+  race.setEnabled(true);await tick();assert.equal(pendingLofi.length,1);
+  // Suppress the placeholder hum while the requested music is pending.
+  assert.equal(raceContext.gains[6].gain.calls.at(-1)[1],0);
+  race.setEnabled(false);race.setEnabled(true);await tick();assert.equal(pendingLofi.length,2);
+  pendingLofi[0]({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)});await tick();await tick();
+  assert.equal(race.snapshot().lofi,false,'stale load must not start a source');
+  pendingLofi[1]({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)});await tick();await tick();await tick();
+  assert.equal(race.snapshot().lofi,true,'current load starts after rapid toggle');
+  assert.equal(raceContext.sources.filter(source=>source.loop).length,8);
+  race.dispose();globalThis.fetch=originalFetch;
+  console.log('PASS default music load retries after mute/unlock and does not expose a synthesized home hum');
   globalThis.window=oldWindow;globalThis.document=oldDocument;
   console.log('PASS unsupported/rejected context fallback; liquid hover voices; original finite, bounded, distinct looping stems; no audio URL/decode dependency');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}

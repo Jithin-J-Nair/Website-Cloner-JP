@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Check, Copy, Globe } from "lucide-react";
 import { DESIGN_TOKENS } from "@/lib/tokens";
 import { soundEngine } from "@/lib/audio";
+import { contactMailto } from "@/lib/contact-email";
 import { SurfaceSection } from "@/components/studio/SurfaceSection";
 import { CrosshairRow } from "@/components/studio/CrosshairGrid";
 import { SplitTextReveal } from "@/components/studio/SplitTextReveal";
@@ -89,6 +90,7 @@ export function ContactPageView() {
     e.preventDefault();
     if (!name.trim() || !email.includes("@") || !brief.trim()) return;
     soundEngine.playChime(880, 0.11);
+    window.location.href = contactMailto("Project brief", `Name: ${name.trim()}\nEmail: ${email.trim()}\nCompany: ${company.trim()}\nScopes: ${selectedScopes.join(", ") || "Custom"}\nBudget: ${budget}\n\nBrief:\n${brief.trim()}`);
     setSubmitted(true);
   };
 
@@ -150,10 +152,10 @@ export function ContactPageView() {
                   className="space-y-6 py-8"
                 >
                   <span className="inline-flex items-center gap-2 rounded-full bg-[#10d98c]/15 px-4 py-1.5 font-mono text-xs font-semibold uppercase text-[#0a7a4f]">
-                    <Check className="h-4 w-4" /> Brief Logged — Dispatch #KN-2026
+                    <Check className="h-4 w-4" /> Email draft prepared
                   </span>
                   <h2 className="font-display text-3xl font-medium text-[#0a0c12] md:text-4xl">
-                    Thank you, {name}. Our executive producers will respond within one business day.
+                    Your email app should open with your brief. Please send the message to complete your enquiry.
                   </h2>
                   <div className="rounded-2xl border border-black/10 bg-[#eef0f6] p-6 font-mono text-xs space-y-2 text-[#0a0c12]">
                     <p>

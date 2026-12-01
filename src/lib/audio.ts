@@ -52,6 +52,7 @@ export class JourneySoundEngine {
   private pourSource: AudioBufferSourceNode | null = null;
   private lofiSource: AudioBufferSourceNode | null = null;
   private lofiBuffer: AudioBuffer | null = null;
+  private lofiLoadEpoch: number | null = null;
   private unlockListeners: (() => void) | null = null;
   private ramps = new WeakMap<AudioParam, Ramp>();
   private requested = false;
@@ -283,7 +284,8 @@ export class JourneySoundEngine {
 
   /** Home/site lofi loop — starts once and keeps running; ducking only changes gain. */
   private async ensureLofi(epoch: number) {
-    if (!this.ctx || !this.lofiGain || this.lofiSource) return;
+    if (!this.ctx || !this.lofiGain || this.lofiSource || this.lofiLoadEpoch === epoch) return;
+    this.lofiLoadEpoch = epoch;
     try {
       let buffer: AudioBuffer | null = null;
       for (const url of [LOFI_BGM_URL, LOFI_BGM_FALLBACK_URL]) {
@@ -310,6 +312,8 @@ export class JourneySoundEngine {
       this.notify();
     } catch {
       // Optional bed — journey/About still work without it.
+    } finally {
+      if (this.lofiLoadEpoch === epoch) this.lofiLoadEpoch = null;
     }
   }
 
@@ -389,7 +393,11 @@ export class JourneySoundEngine {
     try {
       void this.ctx.resume().then(() => {
         if (epoch !== this.epoch || !this.requested || this.hidden) return;
-        this.graph(); this.startSources(); this.status = this.ctx?.state === "running" ? "on" : "suspended";
+        this.graph(); this.startSources();
+        // A mute/unlock can invalidate an in-flight fetch after stems have
+        // started. Retry the default track even when those stems already exist.
+        void this.ensureLofi(epoch);
+        this.status = this.ctx?.state === "running" ? "on" : "suspended";
         this.safeApply(); this.notify();
       }).catch((error: unknown) => this.fail(error, epoch));
     } catch (error) { this.fail(error, epoch); }
@@ -454,8 +462,9 @@ export class JourneySoundEngine {
     this.ramp(this.lofiGain.gain, lofiTarget, lofiQuiet || onAbout ? 0.35 : 1.25);
     this.ramp(this.stageFilter.frequency, Math.round(mix.cutoff));
     this.ramp(this.holdFilter.frequency, this.held ? 650 : 11000, 0.12);
-    // Prefer lofi on idle home; keep journey stems for solar/vortex/contact drama.
-    const preferLofiHome = Boolean(this.lofiSource) && !onAbout && (mix.stage === "home" || mix.stage === "black-title");
+    // Do not play the synthesized journey bed over (or while loading) the
+    // Home track: it sounds like an unintended hum when the file is delayed.
+    const preferLofiHome = !onAbout && (mix.stage === "home" || mix.stage === "black-title");
     this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, onAbout || preferLofiHome ? 0 : Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
     const live = audible && !this.latest.paused && !this.overlayPaused && !onAbout;
     const forward = changed && STAGE_RANK[mix.stage] > STAGE_RANK[from];
