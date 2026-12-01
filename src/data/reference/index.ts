@@ -49,9 +49,30 @@ const detailEntries: Array<[string, LusionProjectDetail]> = [
 // live CSS token. Keep the captures intact; apply one coherent runtime theme to
 // the card fog, case/chrome, and previous project's incoming preview.
 const atlasFilmTheme = { colorBg: "#181818", colorText: "#ffffff", colorHighlight: "#ffffff" };
-const cardsById = new Map<string, LusionProjectCard>(cardEntries.map(([id, card]) => [id, id === "atlas_motion" ? { ...card, colorBg: atlasFilmTheme.colorBg, colorText: atlasFilmTheme.colorText } : card]));
+/** Public URL slugs for in-place replacements — keep asset/folder ids, match display titles. */
+export const PROJECT_PUBLIC_SLUG_BY_ID: Record<string, string> = {
+  oryzo_ai: "prompt_forge",
+  atlas_motion: "xray_excell",
+  devin_ai: "silent_fleet",
+  of_the_oak: "luna_v5_ai",
+};
+export function getProjectPublicSlug(id: string): string {
+  return PROJECT_PUBLIC_SLUG_BY_ID[id] ?? id;
+}
+export function getProjectPublicPath(id: string): string {
+  return `/projects/${getProjectPublicSlug(id)}`;
+}
+function withPublicProjectPath<T extends { id: string; href?: string; route?: string }>(project: T): T {
+  const path = getProjectPublicPath(project.id);
+  return {
+    ...project,
+    ...(typeof project.href === "string" ? { href: path } : {}),
+    ...(typeof project.route === "string" ? { route: path } : {}),
+  };
+}
+const cardsById = new Map<string, LusionProjectCard>(cardEntries.map(([id, card]) => [id, withPublicProjectPath(id === "atlas_motion" ? { ...card, colorBg: atlasFilmTheme.colorBg, colorText: atlasFilmTheme.colorText } : card)]));
 const applyAtlasFilmTheme = <T extends { id: string; theme: { colorBg: string; colorText: string; colorHighlight: string } }>(project: T): T => project.id === "atlas_motion" ? { ...project, theme: { ...project.theme, ...atlasFilmTheme } } : project;
-const detailsById = new Map<string, LusionProjectDetail>(detailEntries.map(([id, detail]) => [id, applyAtlasFilmTheme(detail)]));
+const detailsById = new Map<string, LusionProjectDetail>(detailEntries.map(([id, detail]) => [id, withPublicProjectPath(applyAtlasFilmTheme(detail))]));
 const featuredIndexById = new Map<string, number>(
   currentLiveProjects.featuredOrder.map((id, index): [string, number] => [id, index + 1])
 );
@@ -539,7 +560,7 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
     featuredIndex: featuredIndexById.get(id) ?? null,
     nextProject: {
       id: nextProject.id,
-      href: nextProject.route,
+      href: getProjectPublicPath(nextProject.id),
       title:
         nextProject.id === "oryzo_ai"
           ? "Prompt Forge"
@@ -570,8 +591,8 @@ const routes = [
   ...projectRoutes
 ];
 
-// Rebrand only presentation copy. Keep route IDs, URLs, captured asset paths,
-// email addresses and the immutable reference files intact.
+// Rebrand presentation copy. Asset folder ids stay stable; public routes for
+// in-place replacements use title-matched slugs via PROJECT_PUBLIC_SLUG_BY_ID.
 const brandedFields = new Set(["title", "ogTitle", "description", "ogDescription", "text", "html", "brandName", "copyright", "tagline", "mainReelTitle"]);
 function rebrandCopy<T>(value: T, key = ""): T {
   if (typeof value === "string") {
@@ -613,5 +634,7 @@ export const LUSION_PROJECTS_ARCHIVE = LUSION_GROUND_TRUTH.projectsArchive;
 export const LUSION_PROJECT_DETAILS = LUSION_GROUND_TRUTH.projectDetails;
 
 export function getLusionProjectBySlug(slug: string): LusionProjectDetail | undefined {
-  return LUSION_PROJECT_DETAILS.find((project) => project.id === slug);
+  return LUSION_PROJECT_DETAILS.find(
+    (project) => project.id === slug || getProjectPublicSlug(project.id) === slug || project.route === `/projects/${slug}`,
+  );
 }

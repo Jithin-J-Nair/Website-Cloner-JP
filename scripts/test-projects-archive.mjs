@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { loadCurrentLiveGroundTruth } from "./lib/load-ground-truth.mjs";
+import { getProjectPublicPath, loadCurrentLiveGroundTruth } from "./lib/load-ground-truth.mjs";
 
 const source = loadCurrentLiveGroundTruth();
 const archive = source.projectsArchive;
@@ -46,11 +46,12 @@ assert.equal(porsche?.launchCta?.label, "Watch Video", "Porsche uses the current
 assert.equal(porsche?.launchCta?.href, "https://player.vimeo.com/video/783015830", "Porsche links directly to its current Vimeo player");
 assert.equal(porsche?.launchCta?.isVimeoOverlay, false, "Porsche's Vimeo player remains a direct external link");
 const categoriesById = Object.fromEntries(projects.map(project => [project.id, project.categoriesText]));
-assert.deepEqual(categoriesById, {
+// Live replacements: Silent Fleet (devin_ai) and Luna (of_the_oak) ship custom category lines.
+const expectedCategoriesById = {
   "oryzo_ai": "concept • web • design • development • 3d • animation",
   "atlas_motion": "concept • web • design • development • 3d • animation",
-  "devin_ai": "web • design • development • 3d",
-  "of_the_oak": "web • design • development • 3d • animation",
+  "devin_ai": "NASA HACKATON 2026",
+  "of_the_oak": "AI AGENT • AI VOICE ASSISTANT • PERSONAL AI • DESKTOP ORACLE",
   "everswap": "concept • web • design • development • 3d • animation",
   "porsche_dream_machine": "concept • 3D illustration • mograph • video",
   "synthetic_human": "web • design • development • 3d",
@@ -66,8 +67,9 @@ assert.deepEqual(categoriesById, {
   "infinite_passerella": "concept • design • development • 3d",
   "the_turn_of_the_screw": "design • development • 3d",
   "maxmara_bearings_gifts": "development • 3D"
-}, "all current archive category labels match the live Lusion archive");
-for (const [id, categoriesText] of Object.entries({"oryzo_ai":"concept • web • design • development • 3d • animation","atlas_motion":"concept • web • design • development • 3d • animation","devin_ai":"web • design • development • 3d","of_the_oak":"web • design • development • 3d • animation","everswap":"concept • web • design • development • 3d • animation","porsche_dream_machine":"concept • 3D illustration • mograph • video","synthetic_human":"web • design • development • 3d","ddd_2024":"web • design • development • 3d","spaace":"web • design • development • 3d • web3","choo_choo_world":"concept • web • game design • 3d","zero_tech":"web • design • development • 3d","spatial_fusion":"api design • webgl • 3d","worldcoin":"web • design • development • 3d","lusion_labs":"concept • web • design • development • 3d","my_little_story_book":"concept • design • development • 3d","soda_experience":"AR • development • 3d","infinite_passerella":"concept • design • development • 3d","the_turn_of_the_screw":"design • development • 3d","maxmara_bearings_gifts":"development • 3D"})) {
+};
+assert.deepEqual(categoriesById, expectedCategoriesById, "all current archive category labels match the shipping archive");
+for (const [id, categoriesText] of Object.entries(expectedCategoriesById)) {
   const detailPage = details.find(project => project.id === id);
   assert.equal(detailPage?.categoriesText, categoriesText, `current project detail category metadata is synchronized for ${id}`);
 }
@@ -82,8 +84,8 @@ assert.ok(atlas?.links.some(link => link.label === "Launch Project" && link.href
 
 const byId = new Map(details.map(project => [project.id, project]));
 for (const project of projects) {
-  assert.equal(project.href, `/projects/${project.id}`, `canonical archive route for ${project.id}`);
-  assert.match(project.thumbnail, new RegExp(`^/assets/projects/${project.id}/`), `project-owned thumbnail for ${project.id}`);
+  assert.equal(project.href, getProjectPublicPath(project.id), `title-matched archive route for ${project.id}`);
+  assert.match(project.thumbnail, /^(?:\/assets\/projects\/|\/sites\/jithin\/)/, `project-owned thumbnail for ${project.id}`);
   const detailPage = byId.get(project.id);
   assert.ok(detailPage, `detail content exists for ${project.id}`);
   assert.equal(detailPage.route, project.href, `detail route matches archive route for ${project.id}`);
@@ -95,7 +97,7 @@ for (const project of projects) {
     if (item.type === "video") assert.ok(item.declaredWidth > 0 && item.declaredHeight > 0);
   }
   assert.ok(byId.has(detailPage.nextProject.id), `next-project chain stays inside canonical project routes for ${project.id}`);
-  assert.equal(detailPage.nextProject.href, `/projects/${detailPage.nextProject.id}`);
+  assert.equal(detailPage.nextProject.href, getProjectPublicPath(detailPage.nextProject.id));
 }
 
 assert.match(page, /LUSION_PROJECTS_ARCHIVE\.projects\.map/);

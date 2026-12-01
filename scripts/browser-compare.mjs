@@ -81,7 +81,7 @@ const TARGET_SCENARIOS = [
   },
   {
     id: "project-oryzo-ai",
-    route: "/projects/oryzo_ai",
+    route: "/projects/prompt_forge",
     scrollSelector: null,
     keySelectors: ["#project-details", "#project-details-title", "#project-details-preview"],
   },

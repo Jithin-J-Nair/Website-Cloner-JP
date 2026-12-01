@@ -117,7 +117,7 @@ const AUDIT_STOPS = [
   { id: "09-home-footer-portal", route: "/", selector: "#footer-section", extraRatio: 0.08, headerOffset: 0, refKind: "phase-b-4", refBase: "04-footer-and-portal" },
   { id: "10-about-hero", route: "/about", selector: "#about-who", extraRatio: 0, headerOffset: 0, refKind: "phase-a-3", refBase: "about-hero" },
   { id: "11-projects-archive", route: "/projects", selector: "#projects", extraRatio: 0, headerOffset: 0, refKind: "phase-a-3", refBase: "projects-archive" },
-  { id: "12-project-oryzo-ai", route: "/projects/oryzo_ai", selector: "main", extraRatio: 0, headerOffset: 0, refKind: "phase-a-3", refBase: "project-oryzo-ai" },
+  { id: "12-project-oryzo-ai", route: "/projects/prompt_forge", selector: "main", extraRatio: 0, headerOffset: 0, refKind: "phase-a-3", refBase: "project-oryzo-ai" },
 ];
 
 async function snapPng(cdp, outPath) {

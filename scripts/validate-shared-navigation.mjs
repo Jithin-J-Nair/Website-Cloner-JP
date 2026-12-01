@@ -70,10 +70,10 @@ try{
  await fallback.c.close();contexts.splice(contexts.indexOf(fallback.c),1);
  // A genuinely hung RSC load releases input; later delivery cannot resurrect the aperture.
  const hung=await setup();let unblock;const blocked=new Promise(r=>unblock=r);
- await hung.c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.pathname==='/projects/oryzo_ai'&&u.searchParams.has('_rsc'))await blocked;await r.continue();});
- await hung.p.goto(base+'/projects');await hung.p.locator('a[href="/projects/oryzo_ai"]').first().click();await phase(hung.p,'waiting');
+ await hung.c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.pathname==='/projects/prompt_forge'&&u.searchParams.has('_rsc'))await blocked;await r.continue();});
+ await hung.p.goto(base+'/projects');await hung.p.locator('a[href="/projects/prompt_forge"]').first().click();await phase(hung.p,'waiting');
  await hung.p.waitForFunction(()=>document.querySelector('#route-transition')?.dataset.routeResult==='cancelled',null,{timeout:20000});await released(hung.p);assert.equal(new URL(hung.p.url()).pathname,'/projects');
- unblock();await hung.p.waitForURL('**/projects/oryzo_ai',{timeout:30000});await released(hung.p);
+ unblock();await hung.p.waitForURL('**/projects/prompt_forge',{timeout:30000});await released(hung.p);
  // Case-menu Contact is a Home/footer handoff, not an unexpected mail client.
  await hung.p.getByRole('button',{name:'Open navigation menu'}).click();await hung.p.locator('#header-menu').getByRole('button',{name:'Contact',exact:true}).click();await hung.p.waitForURL('**/#footer-section',{timeout:30000});await released(hung.p);
  const contact=await hung.p.locator('#footer-section').boundingBox();assert.ok(contact&&contact.y<764&&contact.y+contact.height>0,'case Contact preserves fragment scroll');
