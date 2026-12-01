@@ -38,6 +38,23 @@ export async function generateMetadata({ params }: ProjectDetailProps): Promise<
   };
 }
 
+function firstPaintMediaUrls(project: NonNullable<ReturnType<typeof getLusionProjectBySlug>>): string[] {
+  const urls: string[] = [];
+  if (project.thumbnail) urls.push(project.thumbnail);
+  for (const item of project.media) {
+    if (item.type === "image" && "desktopSrc" in item && typeof item.desktopSrc === "string") {
+      urls.push(item.desktopSrc);
+      break;
+    }
+    if (item.type === "video" && "desktopSrc" in item) {
+      // Poster path mirrors LusionProjectDetailView fallback for replaced case studies.
+      urls.push(project.thumbnail);
+      break;
+    }
+  }
+  return [...new Set(urls)].slice(0, 2);
+}
+
 export default async function ProjectDetailPage({ params }: ProjectDetailProps) {
   const { slug } = await params;
   const lusionProject = getLusionProjectBySlug(slug);
@@ -46,5 +63,14 @@ export default async function ProjectDetailPage({ params }: ProjectDetailProps) 
     notFound();
   }
 
-  return <LusionProjectDetailView project={lusionProject} />;
+  const preloadUrls = firstPaintMediaUrls(lusionProject);
+
+  return (
+    <>
+      {preloadUrls.map((href) => (
+        <link key={href} rel="preload" as="image" href={href} crossOrigin="anonymous" />
+      ))}
+      <LusionProjectDetailView project={lusionProject} />
+    </>
+  );
 }
