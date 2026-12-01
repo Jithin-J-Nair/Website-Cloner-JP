@@ -5,6 +5,7 @@
  * `current-live-projects.json` adds verified current archive content without
  * rewriting the historical capture, then assembles the active route/data lists.
  */
+import { CONTACT_EMAIL } from "@/lib/contact-email";
 import groundTruthJson from "./lusion-ground-truth.json";
 import currentLiveProjects from "./current-live-projects.json";
 
@@ -585,6 +586,20 @@ function rebrandCopy<T>(value: T, key = ""): T {
 
 export const LUSION_GROUND_TRUTH = rebrandCopy({
   ...groundTruthJson,
+  globalChrome: {
+    ...groundTruthJson.globalChrome,
+    footer: {
+      ...groundTruthJson.globalChrome.footer,
+      addressLines: ["Miyazaki city,", "Miyazaki, Japan"],
+      addressText: "Miyazaki city, Miyazaki, Japan",
+      addressHref: "https://www.google.com/maps/search/?api=1&query=Miyazaki%20city%2C%20Miyazaki%2C%20Japan",
+      enquiriesEmail: CONTACT_EMAIL,
+      enquiriesHref: `mailto:${CONTACT_EMAIL}`,
+      businessEmail: CONTACT_EMAIL,
+      businessHref: `mailto:${CONTACT_EMAIL}`,
+      copyright: "©2026 Jithin, All rights reserved."
+    }
+  },
   routeCount: routes.length,
   routes,
   home: {

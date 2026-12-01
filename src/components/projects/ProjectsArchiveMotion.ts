@@ -66,9 +66,14 @@ export function createProjectsArchiveMotion(root: HTMLElement, reduced: boolean)
   let borderRadius=15;
   const measure=()=>{
     const vw=innerWidth,vh=innerHeight;
-    borderRadius=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--global-border-radius"))||15;
+    // The shader mask must match the actual card, not the unrelated global
+    // radius token (which can differ across breakpoints).
+    borderRadius=parseFloat(getComputedStyle(cardStates[0].stage).borderTopLeftRadius)||0;
     for(const el of [section,...cardStates.flatMap(c=>[c.el,c.stage])]) {const r=el.getBoundingClientRect();boxes.set(el,{left:r.left,top:r.top+scrollY,width:r.width,height:r.height});}
-    if(renderer){renderer.setPixelRatio(homeRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,false);}
+    // Size the CSS surface and drawing buffer from the same viewport. A
+    // percentage-sized fixed canvas can otherwise shrink with a classic
+    // scrollbar while the camera still projects into innerWidth.
+    if(renderer){renderer.setPixelRatio(homeRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,true);}
     camera.right=vw;camera.bottom=-vh;camera.updateProjectionMatrix();dirty=false;
   };
   let lastY=scrollY,scrollStrength=0;

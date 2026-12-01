@@ -9,6 +9,7 @@ import { TransitionLink } from "@/components/studio/TransitionLink";
 import { useStudioStore, type ProjectThemeConfig } from "@/lib/store";
 import { navigateStudioRoute } from "@/lib/route-navigation";
 import { soundEngine } from "@/lib/audio";
+import { newsletterMailto } from "@/lib/contact-email";
 import { LUSION_GLOBAL_CHROME, LUSION_PROJECT_DETAILS } from "@/data/reference";
 
 declare global {
@@ -372,15 +373,16 @@ export function StudioHud() {
     navigateStudioRoute(target, router, "Projects", id ? { id, direction: "return" } : undefined);
   };
 
-  const handleMenuNewsletterSubmit = (e: React.FormEvent) => {
+  const handleMenuNewsletterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!menuEmail.trim() || !menuEmail.includes("@")) {
+    const input = e.currentTarget.elements.namedItem("EMAIL");
+    if (!(input instanceof HTMLInputElement) || !input.checkValidity()) {
       setMenuNewsletterStatus("error");
       return;
     }
     soundEngine.playClick();
+    window.location.href = newsletterMailto(menuEmail.trim());
     setMenuNewsletterStatus("saved");
-    setMenuEmail("");
   };
 
   const isDarkSurface =
@@ -735,6 +737,10 @@ export function StudioHud() {
                   id="header-menu-newsletter-input-field"
                   type="email"
                   name="EMAIL"
+                  required
+                  autoComplete="email"
+                  aria-invalid={menuNewsletterStatus === "error"}
+                  aria-describedby={menuNewsletterStatus !== "idle" ? "header-menu-newsletter-feedback-message" : undefined}
                   tabIndex={navMenuOpen ? 0 : -1}
                   value={menuEmail}
                   onChange={(e) => {
@@ -769,7 +775,7 @@ export function StudioHud() {
                   role="status"
                   className="mt-2 text-xs text-[#1a2ffb]"
                 >
-                  Recorded locally (static mode — write hello@lusion.co for studio updates).
+                  Your email app should open with a subscription request. Please send it to complete your request.
                 </p>
               )}
             </form>

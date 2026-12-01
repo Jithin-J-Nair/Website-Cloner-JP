@@ -6,6 +6,7 @@ import { useStudioStore } from "@/lib/store";
 import { navigateStudioRoute } from "@/lib/route-navigation";
 import { createScrollPortalMotion } from "@/components/foundation/ScrollPortalMotion";
 import { soundEngine } from "@/lib/audio";
+import { newsletterMailto } from "@/lib/contact-email";
 import {
   LUSION_ABOUT,
   LUSION_GLOBAL_CHROME,
@@ -59,11 +60,7 @@ export function StudioFooter({
   const router = useRouter();
   const setActiveSurface = useStudioStore((s) => s.setActiveSurface);
   const reducedMotion = useStudioStore((s) => s.reducedMotion);
-  const footerCopyright = pathname === "/"
-    ? "©2026 JITHIN"
-    : brandName === "JITHIN"
-    ? LUSION_GLOBAL_CHROME.footer.copyright
-    : `©2026 ${brandName} Creative Studio`;
+  const footerCopyright = LUSION_GLOBAL_CHROME.footer.copyright;
 
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "error" | "saved">("idle");
@@ -132,12 +129,9 @@ export function StudioFooter({
       }
       return;
     }
-    // The reference page's newsletter endpoint is not available in this clean-room
-    // reconstruction. Keep the local acknowledgement explicit; never imply a
-    // remote subscription was stored.
     soundEngine.playClick();
+    window.location.href = newsletterMailto(input.value.trim());
     setStatus("saved");
-    setEmail("");
   };
 
   const scrollToTop = () => {
@@ -323,7 +317,7 @@ export function StudioFooter({
                   role="status"
                   className="mt-2.5 text-sm text-[#1a2ffb]"
                 >
-                  Saved locally on this device.
+                  Your email app should open with a subscription request. Please send it to complete your request.
                 </p>
               )}
             </form>
@@ -341,20 +335,6 @@ export function StudioFooter({
           >
             {footerCopyright}
           </div>
-
-          <a
-            id="footer-bottom-labs"
-            href={LUSION_GLOBAL_CHROME.footer.labsHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative col-span-6 w-fit pb-0.5 text-[0.95em] max-[1000px]:order-1 min-[1001px]:col-span-3"
-          >
-            <span>R&amp;D: Labs</span>
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-black transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] group-hover:scale-x-100"
-            />
-          </a>
 
           <div
             id="footer-bottom-tagline"
