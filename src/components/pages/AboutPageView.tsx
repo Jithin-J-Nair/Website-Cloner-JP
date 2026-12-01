@@ -36,21 +36,25 @@ const smoothstep = (e0: number, e1: number, x: number) => {
  * camera/DOM choreography; original shader filament flow and sculptural studies.
  * Historical captures support the layout; current live fidelity is unverified.
  */
-/** Original 4×5 block-pixel initials for the seven-member studio roster. */
+const TEAM_LETTERS = "JITHIN";
+const TEAM_PORTRAITS = LUSION_ABOUT.who.team.slice(0, TEAM_LETTERS.length);
+const TEAM_DESCRIPTION = "I bring together multiple disciplines into a single creative process, transforming ideas into refined, impactful experiences. From concept to execution, I focus on clarity, craftsmanship, and thoughtful design, creating work that is visually distinctive, technically strong, and built to leave a lasting impression.";
+
+/** Block-pixel monograms, in JITHIN order. */
 const PIXEL_FONT: Record<string, string[]> = {
-  A: [".##.", "#..#", "####", "#..#", "#..#"],
-  E: ["####", "#...", "###.", "#...", "####"],
-  F: ["####", "#...", "###.", "#...", "#..."],
-  P: ["###.", "#..#", "###.", "#...", "#..."],
-  S: [".###", "#...", ".##.", "...#", "###."],
-  Y: ["#..#", "#..#", ".##.", ".##.", ".##."],
+  J: ["#####", "...#.", "...#.", "#..#.", ".##.."],
+  I: ["#####", "..#..", "..#..", "..#..", "#####"],
+  T: ["#####", "..#..", "..#..", "..#..", "..#.."],
+  H: ["#...#", "#...#", "#####", "#...#", "#...#"],
+  N: ["#...#", "##..#", "#.#.#", "#..##", "#...#"],
 };
 
 function PixelGlyph({ char, className }: { char: string; className?: string }) {
-  const rows = PIXEL_FONT[(char || "A").toUpperCase()] ?? PIXEL_FONT.A;
+  const rows = PIXEL_FONT[(char || "J").toUpperCase()] ?? PIXEL_FONT.J;
   return (
     <svg
-      viewBox="0 0 4 5"
+      viewBox="0 0 5 5"
+      data-team-letter={char}
       aria-hidden="true"
       shapeRendering="crispEdges"
       className={className}
@@ -100,7 +104,7 @@ function AboutWhoExperience({
   const [sceneGeneration, setSceneGeneration] = useState(0);
   const contextRecoveryRef = useRef<{ u: number; time: number } | null>(null);
   const memberRef = useRef(activeMemberIdx);
-  const team = LUSION_ABOUT.who.team;
+  const team = TEAM_PORTRAITS;
   const activeMember = team[activeMemberIdx] ?? team[0];
   const narrativeWords = (words: string[], offset: number, italicCount = 0, separated = true) =>
     words.map((word, index) => (
@@ -668,7 +672,8 @@ function AboutWhoExperience({
           <p className="max-w-xl text-xl">プロンプトエンジニアリング、AIエージェント向けスキルの設計・開発、業務自動化。 ひらめきで終わらせず、動くかたちに。試行錯誤を重ね、細部まで磨き上げ、実際に使えるプロダクトへと仕上げる。</p>
           <p>The interactive scene is unavailable. All studio information remains below; a restored graphics context will retry automatically.</p>
           <a className="underline" href="#about-clients">Continue to studio information</a>
-          <ul>{team.map(member => <li key={member.id}>{member.name} — {member.rolePlain}</li>)}</ul>
+          <p><span lang="ja" className="about-team-japanese">ジティン</span> — Creative Developer &amp; Head of Operation</p>
+          <p>{TEAM_DESCRIPTION}</p>
         </div>
 
         {/* Constant 5 Mid-Viewport Horizontal Registration Crosses (`+  +  +  +  +`) */}
@@ -828,14 +833,14 @@ function AboutWhoExperience({
                 |····|····|····|····|
               </span>
 
-              {/* Interactive `2x7` / Dot-Matrix Specialist Selector + Desktop `T E A M` Title */}
+              {/* Six portrait selectors + desktop `T E A M` title */}
               <div className="flex items-start gap-8">
-                <div className="about-team-selector grid grid-cols-7 gap-1.5 pt-1">
+                <div className="about-team-selector grid grid-cols-6 gap-1.5 pt-1">
                   {team.map((member, idx) => (
                     <button
                       key={member.id}
                       type="button"
-                      aria-label={`Select ${member.name}`}
+                      aria-label={`Select ${TEAM_LETTERS[idx]}, position ${idx + 1} of ${TEAM_LETTERS.length}`}
                       aria-pressed={idx === activeMemberIdx}
                       onClick={() => onSelectMember(idx)}
                       onKeyDown={event => {
@@ -889,15 +894,12 @@ function AboutWhoExperience({
                   ::
                 </span>
                 <h3 id="about-who-team-name" aria-live="polite" className="font-sans text-xl font-normal tracking-[-0.01em] text-white md:text-2xl">
-                  {activeMember.name}
+                  <span lang="ja" className="about-team-japanese">ジティン</span>
                 </h3>
               </div>
               <p className="mt-1.5 font-mono text-[10px] uppercase leading-relaxed tracking-[0.08em] text-white/65 md:text-[11px]">
-                {activeMember.roleLines.map((line, i) => (
-                  <span key={i} className="block">
-                    {line}
-                  </span>
-                ))}
+                <span className="block">Creative Developer &amp;</span>
+                <span className="block">Head of Operation</span>
               </p>
               <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-white/55 min-[820px]:hidden">
                 {LUSION_ABOUT.who.mobileSwipeHint}
@@ -908,17 +910,17 @@ function AboutWhoExperience({
               <p className="sr-only" aria-live="polite">{sourceTeamState === "ready" ? "Particle face scan." : sourceTeamState === "unavailable" ? "Team portrait unavailable." : "Loading team portrait."}</p>
             </div>
 
-            <div className="flex items-end gap-6">
+            <div className="flex w-full items-end gap-6 min-[820px]:w-auto">
               <PixelGlyph
-                char={activeMember.name[0]}
+                char={TEAM_LETTERS[activeMemberIdx] ?? TEAM_LETTERS[0]}
                 className="hidden h-[max(56px,5vw)] w-auto opacity-90 min-[820px]:block"
               />
 
               <p
-                id="about-who-team-desc-text"
-                className="hidden max-w-[38ch] font-sans text-xs leading-relaxed text-white/85 min-[820px]:block"
+                id="about-who-team-desc-text" lang="en"
+                className="max-w-[38ch] font-sans text-xs leading-relaxed text-white/85"
               >
-                {LUSION_ABOUT.who.teamDescription}
+                {TEAM_DESCRIPTION}
               </p>
             </div>
           </div>
@@ -1004,7 +1006,7 @@ export function AboutPageView() {
   const lastSurfaceRef = useRef<"ice" | "void" | "cobalt" | null>(null);
   const [activeMemberIdx, setActiveMemberIdx] = useState(0);
 
-  const team = LUSION_ABOUT.who.team;
+  const team = TEAM_PORTRAITS;
 
   // Measure only after reflow. Scroll frames compare cached document-space bounds,
   // so a fast wheel burst never forces three synchronous layouts per native event.
