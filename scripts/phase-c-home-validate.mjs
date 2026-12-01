@@ -10,7 +10,7 @@
  *   2. Automatically starts clean production standalone `.next/standalone/server.js` (with
  *      `LUSION_ALLOW_LOCAL_INSPECTION_ASSETS="0"`) if `RECON_URL` is not already listening.
  *   3. Captures real headless Chromium + WebGL screenshots at `1440x900` (desktop) and `390x844`
- *      (mobile) across `/`, `/about`, `/projects`, `/projects/oryzo_ai`, `/projects/porsche_dream_machine`,
+ *      (mobile) across `/`, `/about`, `/projects`, `/projects/prompt_forge`, `/projects/porsche_dream_machine`,
  *      and `/projects/spaace`, plus side-by-side comparison sheets against preserved Phase A captures.
  *   4. Enforces strict pass/fail gates:
  *        - 0 console errors
@@ -129,7 +129,7 @@ const HOME_STOPS = [
 const EXTRA_ROUTES = [
   { slug: "about-hero", path: "/about" },
   { slug: "projects-archive", path: "/projects" },
-  { slug: "project-oryzo-ai", path: "/projects/oryzo_ai" },
+  { slug: "project-oryzo-ai", path: "/projects/prompt_forge" },
   { slug: "project-porsche", path: "/projects/porsche_dream_machine" },
   { slug: "project-spaace", path: "/projects/spaace" },
 ];
@@ -288,7 +288,7 @@ try {
         console.log(`  Verified ShowreelModal Focus Trap:`, JSON.stringify(report.modalAccessibility));
       }
 
-      // 3. Audit `/about`, `/projects`, `/projects/oryzo_ai`, `/projects/porsche_dream_machine`, `/projects/spaace`
+      // 3. Audit `/about`, `/projects`, `/projects/prompt_forge`, `/projects/porsche_dream_machine`, `/projects/spaace`
       const routeTitles = {};
       for (const routeItem of EXTRA_ROUTES) {
         await page.goto(`${RECON_URL}${routeItem.path}`, { waitUntil: "networkidle", timeout: 45_000 });

@@ -1,6 +1,31 @@
 import fs from "node:fs";
 import path from "node:path";
 
+/** Keep in sync with PROJECT_PUBLIC_SLUG_BY_ID in src/data/reference/index.ts */
+const PROJECT_PUBLIC_SLUG_BY_ID = {
+  oryzo_ai: "prompt_forge",
+  atlas_motion: "xray_excell",
+  devin_ai: "silent_fleet",
+  of_the_oak: "luna_v5_ai",
+};
+
+export function getProjectPublicSlug(id) {
+  return PROJECT_PUBLIC_SLUG_BY_ID[id] ?? id;
+}
+
+export function getProjectPublicPath(id) {
+  return `/projects/${getProjectPublicSlug(id)}`;
+}
+
+function withPublicProjectPath(project) {
+  const path = getProjectPublicPath(project.id);
+  return {
+    ...project,
+    ...(typeof project.href === "string" ? { href: path } : {}),
+    ...(typeof project.route === "string" ? { route: path } : {}),
+  };
+}
+
 export function mergeCurrentLiveGroundTruth(base, extension) {
   const categoryOverrides = extension.categoryOverrides ?? {};
   const applyCurrentCategories = (project) => {
@@ -9,21 +34,21 @@ export function mergeCurrentLiveGroundTruth(base, extension) {
   };
   const cardsById = new Map([
     ...base.projectsArchive.projects.map((project) => {
-      const current = applyCurrentCategories(project);
+      const current = withPublicProjectPath(applyCurrentCategories(project));
       return [current.id, current];
     }),
     ...extension.projects.map(({ card }) => {
-      const current = applyCurrentCategories(card);
+      const current = withPublicProjectPath(applyCurrentCategories(card));
       return [current.id, current];
     })
   ]);
   const detailsById = new Map([
     ...base.projectDetails.map((project) => {
-      const current = applyCurrentCategories(project);
+      const current = withPublicProjectPath(applyCurrentCategories(project));
       return [current.id, current];
     }),
     ...extension.projects.map(({ detail }) => {
-      const current = applyCurrentCategories(detail);
+      const current = withPublicProjectPath(applyCurrentCategories(detail));
       return [current.id, current];
     })
   ]);
@@ -54,7 +79,7 @@ export function mergeCurrentLiveGroundTruth(base, extension) {
       featuredIndex: featuredIndexById.get(id) ?? null,
       nextProject: {
         id: nextProject.id,
-        href: nextProject.route,
+        href: getProjectPublicPath(nextProject.id),
         title: nextProject.title,
         label: project.nextProject?.label ?? "NEXT PROJECT",
         colorBg: nextProject.theme.colorBg,

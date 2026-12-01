@@ -9,7 +9,7 @@ import { TransitionLink } from "@/components/studio/TransitionLink";
 import { useStudioStore, type ProjectThemeConfig } from "@/lib/store";
 import { navigateStudioRoute } from "@/lib/route-navigation";
 import { soundEngine } from "@/lib/audio";
-import { LUSION_GLOBAL_CHROME, LUSION_PROJECT_DETAILS } from "@/data/reference";
+import { getProjectPublicSlug, LUSION_GLOBAL_CHROME, LUSION_PROJECT_DETAILS } from "@/data/reference";
 
 declare global {
   interface Window {
@@ -18,20 +18,20 @@ declare global {
   }
 }
 
-const PROJECT_THEME_MAP = new Map<string, ProjectThemeConfig>(
-  LUSION_PROJECT_DETAILS.map((p) => [
-    p.id,
-    {
-      slug: p.id,
-      bg: p.theme.colorBg || "#000000",
-      highlight: p.theme.colorHighlight || "#ffffff",
-      btnBg: p.theme.colorBtnBg || "#ffffff",
-      btnText: p.theme.colorBtnText || "#000000",
-      btnBgHover: p.theme.colorBtnBgHover || p.theme.colorHighlight || "#1a2ffb",
-      btnTextHover: p.theme.colorBtnTextHover || "#ffffff",
-    },
-  ])
-);
+const PROJECT_THEME_MAP = new Map<string, ProjectThemeConfig>();
+for (const p of LUSION_PROJECT_DETAILS) {
+  const theme: ProjectThemeConfig = {
+    slug: getProjectPublicSlug(p.id),
+    bg: p.theme.colorBg || "#000000",
+    highlight: p.theme.colorHighlight || "#ffffff",
+    btnBg: p.theme.colorBtnBg || "#ffffff",
+    btnText: p.theme.colorBtnText || "#000000",
+    btnBgHover: p.theme.colorBtnBgHover || p.theme.colorHighlight || "#1a2ffb",
+    btnTextHover: p.theme.colorBtnTextHover || "#ffffff",
+  };
+  PROJECT_THEME_MAP.set(p.id, theme);
+  PROJECT_THEME_MAP.set(getProjectPublicSlug(p.id), theme);
+}
 
 function MenuDiagonalArrow({ className = "" }: { className?: string }) {
   return (

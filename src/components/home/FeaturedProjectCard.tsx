@@ -4,7 +4,7 @@
 import React, { useState } from "react";
 import { TransitionLink } from "@/components/studio/TransitionLink";
 import { getCanonicalProjectTitle } from "@/lib/clean-media-synthesizer";
-import type { LusionProjectCard } from "@/data/reference";
+import { getProjectPublicSlug, type LusionProjectCard } from "@/data/reference";
 
 interface FeaturedProjectCardProps {
   project: LusionProjectCard;
@@ -22,7 +22,7 @@ export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps
       aria-label={displayTitle}
       transitionLabel={displayTitle}
       data-id={project.id}
-      data-project-slug={project.id}
+      data-project-slug={getProjectPublicSlug(project.id)}
       data-color-bg={project.colorBg}
       data-color-text={project.colorText}
       data-categories={project.categoriesText.toUpperCase()}

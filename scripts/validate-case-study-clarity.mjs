@@ -26,7 +26,7 @@ try{
   // Remove lighting from this calibration comparison only, isolating resampling.
   if(!realMedia)await context.route('**/assets/models/plant.buf',route=>route.fulfill({status:503,body:'Calibration: lighting isolated'}));
   const page=await context.newPage();page.setDefaultTimeout(120000);page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/THREE|GLSL|Shader Error/i.test(m.text()))report.errors.push(m.text());});
-  await page.goto(base+'/projects/atlas_motion',{waitUntil:'networkidle',timeout:120000});
+  await page.goto(base+'/projects/xray_excell',{waitUntil:'networkidle',timeout:120000});
   const panel=page.locator('.case-panel[data-panel-index="1"]');
   await panel.evaluate(el=>{const y=el.offsetLeft-innerWidth*.1;if(window.__lenis){window.__lenis.resize();window.__lenis.scrollTo(y,{immediate:true,force:true});}else scrollTo(0,y);});
   await page.waitForFunction(()=>document.querySelector('.case-panel[data-panel-index="1"]')?.dataset.casePixels==='ready');

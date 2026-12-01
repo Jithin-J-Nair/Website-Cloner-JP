@@ -16,7 +16,7 @@ const video=page.locator('main video').first();
 const state=async name=>report.states.push({name,...await video.evaluate(v=>({source:v.getAttribute('src'),selected:v.dataset.previewSource,paused:v.paused,readyState:v.readyState,muted:v.muted,preload:v.preload}))});
 const playing=async suffix=>page.waitForFunction(s=>{const v=document.querySelector('main video');return v?.currentSrc.endsWith(s)&&!v.paused&&v.readyState>=2},suffix,{timeout:30000});
 try{
- await page.goto(base+'/projects/of_the_oak',{waitUntil:'domcontentloaded'});
+ await page.goto(base+'/projects/luna_v5_ai',{waitUntil:'domcontentloaded'});
  await page.locator('#preloader').waitFor({state:'hidden'});
  await playing('/video0.mp4');await state('desktop-playing');
  await page.emulateMedia({reducedMotion:'reduce'});

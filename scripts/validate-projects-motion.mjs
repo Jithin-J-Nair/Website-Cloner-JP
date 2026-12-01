@@ -119,7 +119,7 @@ try {
  await seek(0);await page.waitForTimeout(400);const paused=(await probe()).frames;await page.waitForTimeout(500);assert.equal((await probe()).frames,paused,'CTA sleeps offscreen');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
  // Real route transition: owners, canvas and probe are removed.
- await page.locator('#projects-list .project-item').first().click();await page.waitForURL('**/projects/oryzo_ai',{timeout:60000});
+ await page.locator('#projects-list .project-item').first().click();await page.waitForURL('**/projects/prompt_forge',{timeout:60000});
  await page.waitForFunction(()=>!document.getElementById('projects-depth-canvas')&&!window.__projectsCtaProbe);
  assert.deepEqual(result.errors,[]);result.lifecycle=true;
  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(result,null,2));
