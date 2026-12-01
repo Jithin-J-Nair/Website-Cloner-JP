@@ -33,7 +33,13 @@ export default function HomePage() {
         crossOrigin="anonymous"
         media="(max-width: 812px)"
       />
-      <link rel="preload" href="/assets/textures/LDR_RGB1_0.png" as="image" type="image/png" />
+      <link
+        rel="preload"
+        href="/assets/textures/LDR_RGB1_0.png"
+        as="image"
+        type="image/png"
+        crossOrigin="anonymous"
+      />
       <HomePageView />
     </>
   );
