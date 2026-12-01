@@ -35,8 +35,26 @@ export function createCaseStudyMotion(root: HTMLElement, project: LusionProjectD
   const listen = (target: EventTarget, event: string, callback: EventListener, options?: AddEventListenerOptions) => { target.addEventListener(event, callback, options); listeners.push(() => target.removeEventListener(event, callback)); };
   const blocked = () => { const s = useStudioStore.getState(); return s.menuOpen || s.reelOpen || s.isTransitioning; };
   const schedule = () => { if (!disposed && !raf && !document.hidden && !blocked()) raf = requestAnimationFrame(frame); };
-  const pause = () => { if (raf) cancelAnimationFrame(raf); raf = 0; previous = 0; drag = null; lastWheel = -1000; };
   const fallback = () => { graphics?.clearFallback(); canvas.style.opacity = '0'; root.dataset.caseGraphics = 'fallback'; };
+  /** Paint one zero-velocity compositor frame so pause/overlay never freezes a smear. */
+  const paintSharp = () => {
+    if (!graphics || lost || disposed) return;
+    const scroll = vertical ? scrollY : Math.max(0, Math.min(maximum, scrollY - start));
+    if (!vertical) track.style.transform = `translate3d(${-scroll}px,0,0)`;
+    visiblePanels.length = 0;
+    for (const p of panels) {
+      const left = p.left - (vertical ? 0 : scroll), top = p.top - (vertical ? scrollY : 0);
+      const visible = left < width && left + p.width > 0 && top < height && top + p.height > 0;
+      if (!visible) continue;
+      p.frame.left = left; p.frame.top = top; p.frame.width = p.width; p.frame.height = p.height;
+      p.frame.reveal = reduced ? 1 : expoOut(clamp(p.time)); visiblePanels.push(p.frame);
+    }
+    try {
+      graphics.render(visiblePanels, time, 0, vertical, pointerX, pointerY, (project.theme.shadow ?? 1) + ((project.nextProject.shadow ?? 1) - (project.theme.shadow ?? 1)) * morph, 0, 0);
+      canvas.style.opacity = '1'; root.dataset.caseGraphics = 'ready'; root.dataset.caseScrollStrength = '0.000000';
+    } catch { lost = true; fallback(); }
+  };
+  const pause = () => { paintSharp(); if (raf) cancelAnimationFrame(raf); raf = 0; previous = 0; drag = null; lastWheel = -1000; };
   try { if (new URLSearchParams(location.search).get("forceWebglFallback") === "1") fallback(); else graphics = createCaseStudyGraphics(canvas, project.theme.shadow ?? 1, reduced, schedule); }
   catch { fallback(); }
   const measure = () => {
@@ -45,6 +63,7 @@ export function createCaseStudyMotion(root: HTMLElement, project: LusionProjectD
     const r = wrapper.getBoundingClientRect();
     root.style.setProperty('--case-stage-height', `${r.height}px`); root.style.setProperty('--case-stage-top', `${wrapper.offsetTop}px`);
     start = root.getBoundingClientRect().top + scrollY;
+    const previousMaximum = maximum;
     maximum = vertical ? 0 : Math.max(0, track.offsetWidth - width);
     root.style.height = vertical ? 'auto' : `${height + maximum}px`;
     for (const p of panels) {
@@ -60,9 +79,15 @@ export function createCaseStudyMotion(root: HTMLElement, project: LusionProjectD
     const titleBox = title.getBoundingClientRect(); titleCenterOffset = vertical ? 0 : height * .5 - titleBox.top - titleBox.height * .5;
     lastScroll = vertical ? scrollY : Math.max(0, Math.min(maximum, scrollY - start));
     graphics?.resize(width, height); dirty = false; root.dataset.caseReady = 'true';
+    // Document height owns the horizontal gallery range — keep Lenis limits in sync.
+    if (!vertical && Math.abs(previousMaximum - maximum) > 1) scrollWindow.__lenis?.resize();
   };
   function frame(now: number) {
-    raf = 0; if (disposed || document.hidden || blocked()) { previous = 0; return; }
+    raf = 0;
+    if (disposed || document.hidden || blocked()) {
+      // Overlay/focus loss used to freeze the last smeared frame while scroll felt stuck.
+      paintSharp(); previous = 0; return;
+    }
     if (dirty) measure();
     const dt = previous ? Math.min(.05, Math.max(0, (now - previous) / 1000)) : 1 / 60; previous = now;
     if (!reduced) time += dt;
@@ -96,6 +121,10 @@ export function createCaseStudyMotion(root: HTMLElement, project: LusionProjectD
     if (!reduced && !triggered) charge = clamp(charge + dt * (atEnd && now - lastWheel < 120 ? wheelDirection > 0 ? 3 : -5 : -.2));
     root.style.setProperty('--case-charge', String(charge));
     if (charge >= 1) triggered = true;
+    // Reverse out of the end zone cancels an in-flight next-project morph.
+    if (triggered && !atEnd && (wheelDirection < 0 || scroll < maximum - width * .05)) {
+      triggered = false; morph = 0; charge = 0;
+    }
     if (triggered) morph = clamp(morph + dt);
     const slide = morph < .5 ? 16 * morph ** 5 : 1 - (-2 * morph + 2) ** 5 / 2;
     next.style.transform = vertical ? `translateY(${-Math.max(0, nextTop - scrollY) * slide}px)` : `translateX(${-width * .75 * slide}px)`;
