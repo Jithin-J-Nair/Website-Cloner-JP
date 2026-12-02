@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import {launchMotionBrowser} from './lib/browser-runtime.mjs';
+const browser=await launchMotionBrowser();
+try {
+ for(const route of ['/projects','/']) {
+  const page=await browser.newPage({viewport:{width:1300,height:900}}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+route,{waitUntil:'networkidle',timeout:120000});
+  await page.locator('#preloader').waitFor({state:'detached',timeout:30000}).catch(()=>{});
+  const card=page.locator('[data-project-slug="porsche_dream_machine"]');await card.scrollIntoViewIfNeeded();
+  const stage=card.locator('.project-item-main');await page.waitForFunction(()=>document.querySelector('[data-project-slug="porsche_dream_machine"] .project-item-main')?.dataset.depthReady==='true',null,{timeout:60000});
+  const r=await stage.boundingBox();assert.ok(r);const canvas=page.locator('canvas[data-venom-effect]');assert.equal(await canvas.count(),1);
+  await page.mouse.move(r.x-80,r.y+r.height/2);await page.waitForFunction(()=>['seek','hold'].includes(document.querySelector('[data-venom-effect]')?.dataset.venomState),null,{timeout:15000});
+  await page.waitForTimeout(500);
+  const pixels=await canvas.evaluate(c=>{const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let count=0;for(let i=3;i<data.length;i+=4)if(data[i])count++;return count;});assert.ok(pixels>30,'tendrils paint visible pixels');
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.venomCursor),'true');
+  await page.mouse.move(r.x+r.width/2,r.y-120);
+  await page.waitForFunction(()=>document.querySelector('[data-venom-effect]')?.dataset.venomState==='hold',null,{timeout:15000});
+  await page.waitForTimeout(800);
+  const liquid=page.locator('canvas[data-venom-liquid]'); assert.equal(await liquid.count(),1, 'liquid shader initialized');
+  const rendered=await liquid.evaluate(c=>{const gl=c.getContext('webgl');const row=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,row);let count=0;for(let i=3;i<row.length;i+=4)if(row[i]>30)count++;return count;});
+  assert.ok(rendered>100, `liquid shader must render visible strands, got ${rendered} pixels`);
+  await page.screenshot({path:`temp/venom-effect-${route==='/'?'home':'projects'}.png`,timeout:120000});
+  // Exercise the rounded corner: the card and the strand field must meet there.
+  await page.mouse.move(r.x-75,r.y-75);
+  await page.waitForTimeout(700);
+  await page.screenshot({path:`temp/venom-corner-${route==='/'?'home':'projects'}.png`,timeout:120000});
+  await page.mouse.move(5,5);await page.waitForFunction(()=>document.querySelector('[data-venom-effect]')?.dataset.venomState==='snap',null,{timeout:5000});await page.waitForFunction(()=>document.querySelector('[data-venom-effect]')?.dataset.venomState==='idle',null,{timeout:15000});
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.venomCursor),undefined);
+  assert.equal(await card.getAttribute('href'),'/projects/porsche_dream_machine');
+  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>!document.querySelector('[data-venom-effect]'));
+  assert.deepEqual(errors,[]);await page.close();console.log(`PASS ${route}: proximity paints, release settles, reduced motion disables effect, link preserved`);
+ }
+ const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await mobile.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+'/projects',{waitUntil:'networkidle',timeout:120000});assert.equal(await mobile.locator('[data-venom-effect]').count(),0);await mobile.close();console.log('PASS touch: no hover effect');
+} finally {await browser.close();}

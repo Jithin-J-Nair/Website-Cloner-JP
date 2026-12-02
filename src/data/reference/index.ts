@@ -175,6 +175,21 @@ function bustAtlasAssetUrl(src: string): string {
   return `${path}?${params.toString()}`;
 }
 
+/** Supplied artwork is shared by the Porsche archive and featured cards only.
+ * A neutral depth map avoids applying the old artwork's geometry to this image. */
+function applyVenomArtwork<T extends LusionProjectCard>(project: T): T {
+  if (project.id !== "porsche_dream_machine") return project;
+  return {
+    ...project,
+    thumbnail: "/sites/jithin/venom-art.jpg",
+    thumbnailWidth: 3840,
+    thumbnailHeight: 2160,
+    depthMap: "/sites/jithin/venom-art-depth.png",
+    depthMapWidth: 2,
+    depthMapHeight: 2,
+  };
+}
+
 /** Featured/archive plate + subtitle for Xray:// Excell. */
 function applyXrayExcellCard<T extends LusionProjectCard>(project: T): T {
   if (project.id !== "atlas_motion") return project;
@@ -499,7 +514,7 @@ const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
-  return applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project)));
+  return applyVenomArtwork(applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project))));
 });
 const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
   const project = cardsById.get(id);
@@ -520,7 +535,7 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
-  return applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project)));
+  return applyVenomArtwork(applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project))));
 });
 
 const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {

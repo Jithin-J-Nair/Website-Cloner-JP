@@ -945,3 +945,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   #end-section .about-cta-arm { opacity: .18 !important; transform: none !important; will-change: auto; }
 }
+
+/* Only while Venom's nearby-pointer glove is active; the effect removes this on release. */
+html[data-venom-cursor="true"], html[data-venom-cursor="true"] * { cursor: none !important; }
+html[data-venom-cursor="true"] [data-studio-cursor] { visibility: hidden; }
