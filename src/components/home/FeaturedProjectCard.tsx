@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { TransitionLink } from "@/components/studio/TransitionLink";
 import { getCanonicalProjectTitle } from "@/lib/clean-media-synthesizer";
+import { VenomCardEffect } from "@/components/projects/VenomCardEffect";
 import type { LusionProjectCard } from "@/data/reference";
 
 interface FeaturedProjectCardProps {
@@ -30,6 +31,7 @@ export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps
         index >= 2 ? "min-[813px]:mt-[5em]" : ""
       } ${index >= 1 ? "max-[812px]:mt-[2em]" : ""}`}
     >
+      {project.id === "porsche_dream_machine" && <VenomCardEffect />}
       {/* Thumbnail Stage (`.project-item-main`, 65% aspect ratio, 15px border radius) */}
       <div
         style={{ backgroundColor: project.colorBg, transform: "none" }}
