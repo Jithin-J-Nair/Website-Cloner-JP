@@ -404,36 +404,48 @@ body {
   }
 }
 
-.spotlight-card {
-  --x: 50%;
-  --y: 50%;
+.glow-card {
+  --border: 3;
+  --size: 200;
+  --outer: 1;
+  --backdrop: hsl(0 0% 60% / 0.12);
+  --border-size: calc(var(--border, 2) * 1px);
+  --spotlight-size: calc(var(--size, 150) * 1px);
+  --hue: calc(var(--base) + (var(--xp, 0) * var(--spread, 0)));
+  border-radius: calc(var(--radius) * 1px);
+  border: var(--border-size) solid var(--backdrop);
+  background-color: var(--backdrop);
+  background-image: radial-gradient(
+    var(--spotlight-size) var(--spotlight-size) at calc(var(--x, -999) * 1px) calc(var(--y, -999) * 1px),
+    hsl(var(--hue, 210) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 70) * 1%) / var(--bg-spot-opacity, 0.1)), transparent);
+  background-attachment: scroll;
 }
-.spotlight-card:not(.is-reduced) .spotlight-glow {
-  top: var(--y);
-  left: var(--x);
-  width: calc(var(--spotlight-spread) * 2);
-  height: calc(var(--spotlight-spread) * 2);
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle at center, var(--spotlight-color), transparent 70%);
-  opacity: 0;
-  transition: opacity 0.3s;
-  mix-blend-mode: screen;
+.glow-card::before, .glow-card::after, .glow-card__halo::before, .glow-card__halo::after {
+  pointer-events: none; content: ""; position: absolute;
+  inset: calc(var(--border-size) * -1);
+  border: var(--border-size) solid transparent;
+  border-radius: calc(var(--radius) * 1px);
+  background-repeat: no-repeat; background-position: 0 0; background-attachment: scroll;
+  mask: linear-gradient(transparent, transparent), linear-gradient(white, white);
+  mask-clip: padding-box, border-box; mask-composite: intersect;
 }
-.spotlight-card:not(.is-reduced):hover .spotlight-glow {
-  opacity: 1;
+.glow-card::before, .glow-card__halo::before {
+  background-image: radial-gradient(calc(var(--spotlight-size) * 0.75) calc(var(--spotlight-size) * 0.75) at calc(var(--x, -999) * 1px) calc(var(--y, -999) * 1px),
+    hsl(var(--hue, 210) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 50) * 1%) / var(--border-spot-opacity, 1)), transparent 100%);
+  filter: brightness(2);
 }
-.spotlight-border {
-  border: 1px solid transparent;
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  opacity: 0;
-  transition: opacity 0.3s;
-  background-image: linear-gradient(#0e121c, #0e121c), radial-gradient(calc(var(--spotlight-spread) * 0.8) circle at var(--x) var(--y), rgba(255,255,255,0.8), transparent 100%);
+.glow-card::after, .glow-card__halo::after {
+  background-image: radial-gradient(calc(var(--spotlight-size) * 0.5) calc(var(--spotlight-size) * 0.5) at calc(var(--x, -999) * 1px) calc(var(--y, -999) * 1px),
+    hsl(0 100% 100% / var(--border-light-opacity, 1)), transparent 100%);
 }
-.spotlight-card:not(.is-reduced):hover .spotlight-border,
-.spotlight-card:focus-visible .spotlight-border {
-  opacity: 1;
+.glow-card__halo {
+  position: absolute; inset: 0; pointer-events: none; will-change: filter;
+  opacity: var(--outer, 1); border-radius: calc(var(--radius) * 1px);
+  border-width: calc(var(--border-size) * 20); filter: blur(calc(var(--border-size) * 10)); background: none; border: none;
 }
+.glow-card__halo::before { inset: -10px; border-width: 10px; }
+.glow-card:focus-visible, .glow-card:focus-within { --border-spot-opacity: 1; outline: 2px solid hsl(var(--hue, 241) 100% 70% / .8); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .glow-card { --spread: 0 !important; } }
 
 /* About recognition: pinned index, clipped ledger, outlined type and pointer glint. */
 .about-recognition-section {
