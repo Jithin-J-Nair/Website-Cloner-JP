@@ -28,20 +28,33 @@ export function createCaseStudyShadows(renderer: THREE.WebGLRenderer, wake: () =
   const plants: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   let disposed = false, geometry: THREE.BufferGeometry | null = null, angle = 0, angleEased = 0;
   const follow = new THREE.Vector3();
-  void loadLusionBuf("/assets/models/plant.buf").then(data => {
+  // Plant foliage is decorative — defer so first gallery frames win the network/GPU.
+  let cancelPlantLoad: (() => void) | undefined;
+  const loadPlant = () => {
+    cancelPlantLoad = undefined;
     if (disposed) return;
-    geometry = data.geometry.clone(); geometry.computeBoundingBox(); const box = geometry.boundingBox!;
-    const positions = [[-.55, -.8, -5], [-.75, -.8, 0], [-.45, -.8, 5]], rotations = [[0, -.2, -.2], [0, .2, -.5], [.3, .3, .1]];
-    for (let i = 0; i < 3; i++) {
-      const material = new THREE.ShaderMaterial({ vertexShader: casePlantVertex, fragmentShader: casePlantFragment, side: THREE.DoubleSide, toneMapped: false,
-        uniforms: { u_time: { value: 0 }, u_delay: { value: [0, .2, .5][i] }, u_bbMin: { value: box.min }, u_bbMax: { value: box.max }, u_angleForce: { value: 0 }, u_mask: { value: new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0) } },
-      });
-      const mesh = new THREE.Mesh(geometry, material); mesh.position.fromArray(positions[i]); mesh.rotation.set(...rotations[i] as [number, number, number]);
-      mesh.onBeforeRender = () => renderer.getContext().colorMask(i === 0, i === 1, i === 2, true);
-      plants.push(mesh); scene.add(mesh);
-    }
-    wake();
-  }).catch(() => { renderer.domElement.dataset.plant = "unavailable"; wake(); });
+    void loadLusionBuf("/assets/models/plant.buf").then(data => {
+      if (disposed) return;
+      geometry = data.geometry.clone(); geometry.computeBoundingBox(); const box = geometry.boundingBox!;
+      const positions = [[-.55, -.8, -5], [-.75, -.8, 0], [-.45, -.8, 5]], rotations = [[0, -.2, -.2], [0, .2, -.5], [.3, .3, .1]];
+      for (let i = 0; i < 3; i++) {
+        const material = new THREE.ShaderMaterial({ vertexShader: casePlantVertex, fragmentShader: casePlantFragment, side: THREE.DoubleSide, toneMapped: false,
+          uniforms: { u_time: { value: 0 }, u_delay: { value: [0, .2, .5][i] }, u_bbMin: { value: box.min }, u_bbMax: { value: box.max }, u_angleForce: { value: 0 }, u_mask: { value: new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0) } },
+        });
+        const mesh = new THREE.Mesh(geometry, material); mesh.position.fromArray(positions[i]); mesh.rotation.set(...rotations[i] as [number, number, number]);
+        mesh.onBeforeRender = () => renderer.getContext().colorMask(i === 0, i === 1, i === 2, true);
+        plants.push(mesh); scene.add(mesh);
+      }
+      wake();
+    }).catch(() => { renderer.domElement.dataset.plant = "unavailable"; wake(); });
+  };
+  if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+    const id = window.requestIdleCallback(loadPlant, { timeout: 1200 });
+    cancelPlantLoad = () => window.cancelIdleCallback(id);
+  } else {
+    const id = setTimeout(loadPlant, 0);
+    cancelPlantLoad = () => clearTimeout(id);
+  }
   return {
     texture: result.texture, view: camera.matrixWorldInverse,
     resize(width: number, height: number) {
@@ -81,7 +94,11 @@ export function createCaseStudyShadows(renderer: THREE.WebGLRenderer, wake: () =
       renderer.domElement.dataset.shadowPipeline = "native-rgb-projected";
     },
     dispose() {
-      if (disposed) return; disposed = true; plants.forEach(mesh => mesh.material.dispose()); geometry?.dispose(); raw.dispose(); result.dispose(); intermediates.forEach(rt => rt.dispose()); quadGeometry.dispose(); blurMaterial.dispose(); copyMaterial.dispose();
+      if (disposed) return;
+      disposed = true;
+      cancelPlantLoad?.();
+      cancelPlantLoad = undefined;
+      plants.forEach(mesh => mesh.material.dispose()); geometry?.dispose(); raw.dispose(); result.dispose(); intermediates.forEach(rt => rt.dispose()); quadGeometry.dispose(); blurMaterial.dispose(); copyMaterial.dispose();
     },
   };
 }

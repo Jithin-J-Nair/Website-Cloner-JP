@@ -24,17 +24,8 @@
 .case-study .case-panel { position:relative; flex:none; width:calc(100% - 2 * var(--base-padding-x)); margin:0 var(--base-padding-x); aspect-ratio:var(--case-aspect); overflow:hidden; }
 .case-study .case-panel[data-panel-type="text"] { aspect-ratio:auto; }
 .case-study .case-media { height:100%; border-radius:var(--global-border-radius,20px); aspect-ratio:auto!important; box-shadow:none; }
+/* Hide DOM media only after WebGL has sampled that panel — keeps first paint visible. */
 .case-study [data-case-pixels="ready"] .case-media img,.case-study [data-case-pixels="ready"] .case-media video { opacity:0; }
-/* Prompt Forge / Xray / Silent Fleet / Luna: never paint stale DOM posters
- * before WebGL samples the busted replacement sources. Blank until ready. */
-.case-study[data-case-study="oryzo_ai"] .case-media img,
-.case-study[data-case-study="oryzo_ai"] .case-media video,
-.case-study[data-case-study="atlas_motion"] .case-media img,
-.case-study[data-case-study="atlas_motion"] .case-media video,
-.case-study[data-case-study="devin_ai"] .case-media img,
-.case-study[data-case-study="devin_ai"] .case-media video,
-.case-study[data-case-study="of_the_oak"] .case-media img,
-.case-study[data-case-study="of_the_oak"] .case-media video { opacity:0; }
 .case-study #case-gallery-canvas { position:fixed; inset:0; width:100%; height:100vh; z-index:3; pointer-events:none; }
 .case-study .case-text { display:grid; align-items:center; padding:0 1.2em; margin:1em 0; white-space:normal; line-height:1.4; }
 .case-study .case-text p { margin:0; white-space:pre-line; }
