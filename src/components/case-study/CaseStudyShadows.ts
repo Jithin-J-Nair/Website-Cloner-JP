@@ -67,6 +67,7 @@ export function createCaseStudyShadows(renderer: THREE.WebGLRenderer, wake: () =
         // independent copies or one combined max-channel blur.
         for (let i = 0; i < 3; i++) {
           const intermediate = intermediates[i], radius = i === 0 ? 2 : 4;
+          if (intermediate.width < 1 || intermediate.height < 1 || raw.width < 1 || raw.height < 1) continue;
           quad.material = blurMaterial; blurMaterial.uniforms.uTexture.value = raw.texture;
           (blurMaterial.uniforms.uDelta.value as THREE.Vector2).set(radius / intermediate.width * .25, 0);
           renderer.setRenderTarget(intermediate); renderer.render(postScene, postCamera);
