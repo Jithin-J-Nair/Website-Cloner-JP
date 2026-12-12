@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useEffect, useRef, type ReactNode, type CSSProperties } from "react"
-import { useStudioStore } from "@/lib/store";
 
 type GlowColor = "blue" | "purple" | "green" | "red" | "orange" | "brand"
 interface GlowCardProps {
@@ -30,102 +29,71 @@ const sizeMap = { sm: "w-48 h-64", md: "w-64 h-80", lg: "w-80 h-96" }
 const registry = new Map<HTMLElement, boolean>() // element -> isVisible
 let px = -9999, py = -9999, rafId = 0, bound = false, io: IntersectionObserver | null = null
 
-const tick = () => {
+function flush() {
   rafId = 0
-  for (const [el, visible] of registry) {
-    if (!visible) continue
+  const vw = window.innerWidth || 1
+  registry.forEach((visible, el) => {
+    if (!visible) return
     const r = el.getBoundingClientRect()
-    el.style.setProperty("--x", `${px - r.left}px`)
-    el.style.setProperty("--y", `${py - r.top}px`)
-  }
+    el.style.setProperty("--x", (px - r.left).toFixed(1))
+    el.style.setProperty("--y", (py - r.top).toFixed(1))
+    el.style.setProperty("--xp", (px / vw).toFixed(3))
+  })
 }
-
-const onMove = (e: PointerEvent) => {
-  px = e.clientX
-  py = e.clientY
-  if (!rafId) rafId = requestAnimationFrame(tick)
+function onMove(e: PointerEvent) {
+  px = e.clientX; py = e.clientY
+  if (!rafId) rafId = requestAnimationFrame(flush)
 }
-
-const register = (el: HTMLElement) => {
-  if (!io) {
-    io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) {
-          registry.set(e.target as HTMLElement, true)
-        } else {
-          registry.set(e.target as HTMLElement, false)
-        }
-      }
-    }, { rootMargin: "20% 0px" })
-  }
-  if (registry.size === 0) {
+function register(el: HTMLElement) {
+  if (!bound) {
     window.addEventListener("pointermove", onMove, { passive: true })
+    io = new IntersectionObserver((entries) => entries.forEach((en) => registry.set(en.target as HTMLElement, en.isIntersecting)), { rootMargin: "200px" })
     bound = true
   }
   registry.set(el, false)
-  io.observe(el)
+  io!.observe(el)
 }
-
-const unregister = (el: HTMLElement) => {
+function unregister(el: HTMLElement) {
+  io?.unobserve(el)
   registry.delete(el)
-  if (io) io.unobserve(el)
   if (registry.size === 0 && bound) {
     window.removeEventListener("pointermove", onMove)
-    if (rafId) cancelAnimationFrame(rafId)
-    rafId = 0
-    bound = false
+    cancelAnimationFrame(rafId); rafId = 0
+    io?.disconnect(); io = null; bound = false
   }
 }
 
 export function GlowCard({
-  children,
-  className = "",
-  glowColor = "blue",
-  size = "md",
-  width,
-  height,
-  customSize = false,
-  variant = "card",
-  radius = 16,
+  children, className = "", glowColor = "brand", size = "md", width, height,
+  customSize = false, variant = "card", radius = 14,
 }: GlowCardProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const reducedMotion = useStudioStore((s) => s.reducedMotion);
-
   useEffect(() => {
     const el = ref.current
-    if (el) {
-      register(el)
-      return () => unregister(el)
-    }
+    if (!el) return
+    register(el)
+    return () => unregister(el)
   }, [])
 
-  const colorConfig = glowColorMap[glowColor]
-  const glowStr = `hsl(${colorConfig.base} 100% 50% / 0.5)`
+  const { base, spread } = glowColorMap[glowColor]
+  const style = {
+    "--base": base,
+    "--spread": spread,
+    "--radius": radius,
+    width: width !== undefined ? (typeof width === "number" ? `${width}px` : width) : undefined,
+    height: height !== undefined ? (typeof height === "number" ? `${height}px` : height) : undefined,
+  } as CSSProperties
 
-  const style: CSSProperties = {
-    "--radius": `${radius}px`,
-    "--spotlight-color": glowStr,
-    "--spotlight-spread": `${colorConfig.spread}px`,
-    width: customSize ? width : undefined,
-    height: customSize ? height : undefined,
-  } as CSSProperties & Record<string, string>
-
-  const isCard = variant === "card"
-  const classes = [
-    "spotlight-card group/spot relative overflow-hidden",
-    !customSize && sizeMap[size],
-    isCard ? "p-8 rounded-[var(--radius)] bg-white/5 backdrop-blur-md border border-white/10" : "rounded-[var(--radius)]",
-    reducedMotion ? "is-reduced" : "",
-    className
-  ].filter(Boolean).join(" ")
+  const layout =
+    variant === "card"
+      ? `${customSize ? "" : sizeMap[size]} ${customSize ? "" : "aspect-[3/4]"} grid grid-rows-[1fr_auto] gap-4 p-4 backdrop-blur-[5px] shadow-[0_1rem_2rem_-1rem_black]`
+      : ""
 
   return (
-    <div ref={ref} className={classes} style={style}>
-      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[var(--radius)]">
-        <div className="spotlight-border absolute inset-0 rounded-[var(--radius)]" />
-        <div className="spotlight-glow absolute" />
-      </div>
-      <div className="relative z-10 w-full h-full">{children}</div>
+    <div ref={ref} data-glow tabIndex={0} style={style} className={`glow-card relative rounded-2xl ${layout} ${className}`}>
+      <div data-glow className="glow-card__halo" aria-hidden="true" />
+      {children}
     </div>
   )
 }
+export default GlowCard
