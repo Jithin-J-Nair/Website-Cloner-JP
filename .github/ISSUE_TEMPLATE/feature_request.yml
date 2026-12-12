@@ -1,50 +1,50 @@
 name: Feature Request
-description: Suggest a new feature or improvement
+description: Suggest a change to the site, checks, skill, or docs
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for suggesting a feature! Please describe the problem and your proposed solution.
+        Describe the problem and the change you want. Non-trivial work should stay in this issue until a maintainer agrees on the approach. Do not include secrets or personal data.
 
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: What problem does this feature solve? What's missing or frustrating?
-      placeholder: "I'm always frustrated when..."
+      description: What is missing or hard to use?
     validations:
       required: true
 
   - type: textarea
     id: solution
     attributes:
-      label: Proposed Solution
-      description: How would you like this to work?
+      label: Proposed solution
+      description: What should change, and which files or routes does it touch?
     validations:
       required: true
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives Considered
-      description: Any other approaches you've thought about?
+      label: Alternatives considered
 
   - type: dropdown
     id: category
     attributes:
       label: Category
       options:
-        - Cloning pipeline
-        - Asset extraction
-        - Component generation
+        - Site UI or motion
+        - Projects or reference data
+        - Cloning workflow
         - Documentation
         - Developer experience
         - Other
+    validations:
+      required: true
 
   - type: textarea
     id: additional
     attributes:
-      label: Additional Context
-      description: Screenshots, mockups, links, or any other context.
+      label: Additional context
+      description: Links, constraints, or screenshots. Do not attach media you are not allowed to share.

@@ -2,51 +2,45 @@
 
 ## Supported versions
 
-This project is a template rather than a versioned library. Security fixes are
-applied to the latest version of the `master` branch.
-
-Projects created from this template do not receive fixes automatically. Their
-maintainers are responsible for reviewing relevant changes and updating their
-own copies.
+Security fixes land on the default branch, `master`. This repository is an
+application, not a versioned library. Older commits are not maintained as
+release lines.
 
 ## Reporting a vulnerability
 
-Please do not disclose vulnerability details in a public issue, pull request,
-discussion, or Discord message.
+Report privately through GitHub Security Advisories. On this repository, use
+**Report a vulnerability**:
 
-Use GitHub's private
-[Report a vulnerability](https://github.com/JCodesMore/ai-website-cloner-template/security/advisories/new)
-form instead. Include, when available:
+<https://github.com/Jithin-J-Nair/Website-Cloner-JP/security/advisories/new>
 
-- A clear description of the vulnerability and its potential impact
-- The affected files, dependencies, configuration, or commit
-- Steps to reproduce the issue or a minimal proof of concept
-- Any suggested mitigation or fix
+Do not report a vulnerability in a public issue, pull request, or discussion.
 
-We will acknowledge the report as soon as practical, investigate it, and
-coordinate with you before any public disclosure.
+Include, when you have them:
 
-If the private form is unavailable, you may use the
-[Discord community](https://discord.gg/hrTSX5yTpB) only to ask a maintainer for
-a private contact method. Do not post vulnerability details there.
+- A description of the issue and its impact
+- The affected files, dependency, configuration, or commit
+- Steps to reproduce, or a minimal proof of concept
+- A suggested fix, if you have one
+
+The maintainer will acknowledge the report, investigate it, and coordinate with
+you before any public disclosure.
 
 ## Scope
 
-Security reports may cover:
+Reports may cover:
 
-- Code and dependencies shipped on the `master` branch
-- Helper and synchronization scripts under `scripts/`
-- Repository configuration or defaults that could make generated projects
-  insecure
-- AI-agent instructions that introduce a concrete security vulnerability
+- Application code on `master`
+- Scripts under `scripts/`
+- Repository configuration that changes how this app is built or served
+- Agent instructions in this repository that introduce a concrete vulnerability
 
-Generated website code, third-party services, vulnerabilities in unrelated
-websites, and automated audit output without a demonstrated impact on this
-template are outside this project's security scope.
+Out of scope:
+
+- Vulnerabilities in unrelated websites
+- Content-removal requests that have no security impact. Use a public issue, and do not include sensitive details
+- Automated scan output with no demonstrated impact on this repository
 
 ## Responsible use
 
-This template is intended for authorized development, migration, recovery, and
-learning. See [Not Intended For](README.md#not-intended-for) for prohibited
-uses. Reports about abuse or copied content should not include sensitive
-security details in public channels.
+This project is for learning and for prototyping sites you own or have
+permission to copy. See [Responsible use](README.md#responsible-use).

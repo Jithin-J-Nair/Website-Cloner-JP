@@ -1,61 +1,76 @@
 name: Bug Report
-description: Report a bug or unexpected behavior
+description: Report a bug in the site, checks, or agent workflow
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug! Please fill out the form below so we can reproduce and fix it.
+        Thanks for reporting a bug. Include enough detail to reproduce it. Do not paste secrets, credentials, or personal data. Security issues belong in GitHub Security Advisories, not here.
 
   - type: textarea
     id: description
     attributes:
       label: Description
-      description: A clear description of what the bug is.
-      placeholder: What happened?
+      description: What went wrong?
+      placeholder: The about page title jumps on reverse scroll.
     validations:
       required: true
 
   - type: textarea
     id: reproduction
     attributes:
-      label: Steps to Reproduce
-      description: Step-by-step instructions to reproduce the behavior.
+      label: Steps to reproduce
+      description: Commands, route, viewport, and what you did.
       placeholder: |
-        1. Run `/clone-website https://example.com`
-        2. Wait for agents to finish
-        3. See error in terminal...
+        1. npm ci
+        2. npm run dev
+        3. Open http://localhost:3000/about at 1440px
+        4. Scroll down, then reverse
     validations:
       required: true
 
   - type: textarea
     id: expected
     attributes:
-      label: Expected Behavior
-      description: What did you expect to happen?
+      label: Expected behavior
     validations:
       required: true
 
   - type: textarea
     id: actual
     attributes:
-      label: Actual Behavior
-      description: What actually happened? Include error messages or screenshots if possible.
+      label: Actual behavior
+      description: What happened? Paste relevant errors. Do not paste secrets.
     validations:
       required: true
 
   - type: input
-    id: target-url
+    id: route
     attributes:
-      label: Target URL
-      description: The website URL you were trying to clone (if applicable).
-      placeholder: https://example.com
+      label: Route
+      description: Local route, if the bug is in the running site.
+      placeholder: /about
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Site UI or motion
+        - Projects or reference data
+        - Asset route
+        - Clone-website skill
+        - Checks or CI
+        - Documentation
+        - Other
+    validations:
+      required: true
 
   - type: dropdown
     id: os
     attributes:
-      label: Operating System
+      label: Operating system
       options:
         - macOS
         - Windows
@@ -66,21 +81,14 @@ body:
   - type: input
     id: node-version
     attributes:
-      label: Node.js Version
-      description: Run `node -v` to find this.
+      label: Node.js version
+      description: Output of `node -v`.
       placeholder: v24.x.x
     validations:
       required: true
 
-  - type: input
-    id: claude-code-version
-    attributes:
-      label: Claude Code Version
-      description: Run `claude --version` to find this.
-      placeholder: 1.x.x
-
   - type: textarea
     id: additional
     attributes:
-      label: Additional Context
-      description: Any other context, logs, or screenshots.
+      label: Additional context
+      description: Logs, screenshots, or the command you ran. Omit secrets and personal data.
