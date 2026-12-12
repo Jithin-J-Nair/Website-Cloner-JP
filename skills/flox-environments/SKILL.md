@@ -439,9 +439,9 @@ base.floxhub = "myorg/python-base"
 fastapi.pkg-path = "python311Packages.fastapi"
 ```
 
-## AI-Assisted and Vibe Coding
+## AI-assisted development
 
-Flox is ideal for AI-assisted development and vibe coding workflows. When an AI agent needs a tool that isn't available in the current environment — a compiler, a database, a linter, a CLI utility — it can add it to the project's Flox manifest without requiring sudo access, polluting system packages, or hitting sandbox restrictions.
+When an AI agent needs a tool that isn't available in the current environment — a compiler, a database, a linter, a CLI utility — it can add it to the project's Flox manifest without requiring sudo access, polluting system packages, or hitting sandbox restrictions.
 
 **Why this matters for agents:**
 - **No sudo required** — `flox install` works entirely in user space, so agents can add packages without elevated permissions
