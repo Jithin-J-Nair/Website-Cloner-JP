@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { HeroCrossesStage } from "@/components/home/HeroCrossesStage";
 import { FeaturedProjectCard } from "@/components/home/FeaturedProjectCard";
-import { GoalTunnelSection } from "@/components/home/GoalTunnelSection";
-import { ContactCtaSection } from "@/components/sections/ContactCtaSection";
 import { StudioFooter } from "@/components/sections/StudioFooter";
 import { TransitionLink } from "@/components/studio/TransitionLink";
 import { HomeReelSection } from "@/components/home/HomeReelSection";
@@ -13,6 +12,89 @@ import { createHomeEditorialMotion } from "@/components/home/HomeEditorialMotion
 import { LUSION_HOME } from "@/data/reference";
 import { soundEngine } from "@/lib/audio";
 import { useStudioStore } from "@/lib/store";
+
+/** Below-fold WebGL: keep out of the first home JS/network wave so the hero can settle. */
+const GoalTunnelSection = dynamic(
+  () =>
+    import("@/components/home/GoalTunnelSection").then((m) => ({
+      default: m.GoalTunnelSection,
+    })),
+  { ssr: false, loading: () => <GoalTunnelPlaceholder /> },
+);
+
+const ContactCtaSection = dynamic(
+  () =>
+    import("@/components/sections/ContactCtaSection").then((m) => ({
+      default: m.ContactCtaSection,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <section
+        id="end-section"
+        aria-label="Contact"
+        className="relative min-h-[100vh] w-full bg-[#000000]"
+      />
+    ),
+  },
+);
+
+function GoalTunnelPlaceholder() {
+  return (
+    <section
+      id="home-goal"
+      aria-label="Our Goal"
+      className="relative w-full bg-[#eff0f9] text-[#111319]"
+      style={{ minHeight: "3600vh" }}
+    />
+  );
+}
+
+/** Mount tunnel + end CTA only as featured approaches — keeps their JS/assets off the hero wave. */
+function DeferredBelowFold() {
+  const [ready, setReady] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const id = window.requestAnimationFrame(() => setReady(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setReady(true);
+        io.disconnect();
+      },
+      { rootMargin: "800px 0px" },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <>
+      <div ref={sentinelRef} aria-hidden="true" className="pointer-events-none h-px w-full" />
+      {ready ? (
+        <>
+          <GoalTunnelSection />
+          <ContactCtaSection theme="home-dark" />
+        </>
+      ) : (
+        <>
+          <GoalTunnelPlaceholder />
+          <section
+            id="end-section"
+            aria-label="Contact"
+            className="relative min-h-[100vh] w-full bg-[#000000]"
+          />
+        </>
+      )}
+    </>
+  );
+}
 
 function LusionExpandingCta({
   id,
@@ -278,14 +360,9 @@ export function HomePageView() {
       </section>
 
       {/* =====================================================================
-          4. TWO-STAGE IMAGE TUNNEL SECTION (`#home-goal`)
+          4–5. GOAL TUNNEL + END CTA — deferred until near viewport
          ===================================================================== */}
-      <GoalTunnelSection />
-
-      {/* =====================================================================
-          5. CLOSING END-SECTION CTA (`#end-section` — space backdrop + astronaut wait + CTA)
-          ===================================================================== */}
-      <ContactCtaSection theme="home-dark" />
+      <DeferredBelowFold />
 
       {/* =====================================================================
           6 & 7. STUDIO FOOTER (`#footer-section`) & PORTAL (`#scroll-nav-section`)

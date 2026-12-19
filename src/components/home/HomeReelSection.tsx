@@ -56,7 +56,7 @@ export function HomeReelSection({ videoSrc, videoFailed, onVideoError, onOpenRee
     <div id="home-reel-thumb-wrapper" aria-hidden="true"><div id="home-reel-thumb" /></div>
     <div id="home-reel-container"><div id="home-reel-container-inner"><div id="home-reel-video-container">
       <div id="home-reel-video-fallback" aria-hidden="true">
-        {!videoFailed ? <video id="home-reel-video" src={videoSrc} muted loop playsInline preload="auto" onError={onVideoError} /> : <ProceduralReelStream variant="thumb" />}
+        {!videoFailed ? <video id="home-reel-video" src={videoSrc} muted loop playsInline preload="none" onError={onVideoError} /> : <ProceduralReelStream variant="thumb" />}
       </div>
       <div id="home-reel-video-container-decoration" aria-hidden="true">
         {["top", "bottom"].map(side => <div key={side} id={`home-reel-video-container-${side}`} className="reel-decoration-rail">
