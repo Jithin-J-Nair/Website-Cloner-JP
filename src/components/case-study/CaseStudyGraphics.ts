@@ -76,6 +76,9 @@ export function createCaseStudyGraphics(canvas: HTMLCanvasElement, shadow: numbe
           });
           const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material); mesh.frustumCulled = false; scene.add(mesh);
           entry = { mesh, texture, source, media }; entries.set(element, entry);
+        } else if (!(media instanceof HTMLVideoElement) && element.dataset.casePixels !== "ready") {
+          // Still images can finish decoding after the first bind; refresh once.
+          entry.texture.needsUpdate = true;
         }
         entry.mesh.visible = true; const u = entry.mesh.material.uniforms;
         (u.uBox.value as THREE.Vector4).set(frame.left, frame.top, frame.width, frame.height); (u.uViewport.value as THREE.Vector2).set(width, height);

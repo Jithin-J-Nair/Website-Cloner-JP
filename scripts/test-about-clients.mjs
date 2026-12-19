@@ -2,28 +2,36 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const about = JSON.parse(fs.readFileSync("src/data/reference/lusion-ground-truth.json", "utf8")).about;
 const page = fs.readFileSync("src/components/pages/AboutPageView.tsx", "utf8");
 const css = fs.readFileSync("src/app/globals.css", "utf8");
 
-assert.equal(about.clients.carouselRows.length, 3, "About client wall keeps its three source rows");
-assert.equal(about.clients.uniqueLogoCount, 15, "About client wall keeps the 15-brand source set");
-const brands = about.clients.carouselRows.flat();
-assert.ok(brands.length >= about.clients.uniqueLogoCount, "all source row entries remain represented");
-assert.equal(new Set(brands.map(brand => brand.id)).size, about.clients.uniqueLogoCount, "all 15 brands are represented exactly once before marquee duplication");
-for (const brand of brands) {
-  const asset = path.join("media-bundle", brand.src.replace(/^\/assets\//, ""));
-  assert.ok(fs.existsSync(asset), `verified local brand SVG is staged: ${brand.id}`);
-}
-assert.match(page, /function ClientLogoTile\(\{ name, src, id \}: \{ name: string; src: string; id: string \}\)/, "tiles receive their source names and bundled SVG paths");
-assert.match(page, /const label = id === "cocacola" \? "Coca-Cola European Partners" : name/, "the label reflects the source brand identification");
-assert.match(page, /<img src=\{src\} alt=\{label\} width=\{240\} height=\{240\} loading="lazy" decoding="async" className="about-client-logo-art" \/>/, "brand artwork is lazily loaded with an explicit accessible label");
+// Live About clients band is a 3-row program-icon marquee (not the retired brand SVG carousel).
+assert.match(page, /const programIconRows = \[/);
+assert.equal(
+  [...page.matchAll(/\["[^"]+",\s*"[^"]+\.svg"\]/g)].length,
+  35,
+  "About program wall keeps the 35-icon source set across three rows",
+);
+assert.match(
+  page,
+  /function ClientLogoTile\(\{ name, file \}: \{ name: string; file: string \}\)/,
+  "tiles receive program names and bundled SVG filenames",
+);
+assert.match(
+  page,
+  /src=\{`\/assets\/Program%20icons\/\$\{file\}`\} alt=\{name\} width=\{128\} height=\{128\} loading="lazy" decoding="async"/,
+  "program artwork is lazily loaded with an explicit accessible label",
+);
 assert.doesNotMatch(page, /about-client-wordmark/, "the retired text-only fallback is not rendered");
-assert.match(page, /LUSION_ABOUT\.clients\.carouselRows\.map/);
+assert.match(page, /programIconRows\.map/);
 assert.match(page, /about-client-marquee-track/);
 assert.match(page, /new IntersectionObserver/, "marquee work is observed on entry and exit");
 assert.match(page, /classList\.toggle\("is-in-view", entry\.isIntersecting\)/, "visibility controls play state");
-assert.match(css, /\.about-client-logo-art\s*\{[\s\S]*?height:\s*calc\(100% - 1rem\)[\s\S]*?object-fit:\s*contain/, "source artwork scales inside the responsive logo tile");
+assert.match(
+  css,
+  /\.about-client-logo-art\s*\{[\s\S]*?height:\s*calc\(100% - 1rem\)[\s\S]*?object-fit:\s*contain/,
+  "source artwork scales inside the responsive logo tile",
+);
 assert.match(css, /\.about-client-marquee:hover \.about-client-logo-art/, "hover enhancement targets actual brand artwork");
 assert.match(css, /animation-play-state:\s*paused/);
 assert.match(css, /\.about-client-marquee\.is-in-view \.about-client-marquee-track\s*\{\s*animation-play-state:\s*running;/);
@@ -34,4 +42,14 @@ assert.match(css, /@keyframes about-client-marquee/);
 assert.match(css, /prefers-reduced-motion:\s*reduce/);
 assert.match(css, /about-client-marquee-set\[aria-hidden="true"\]\s*\{\s*display:\s*none;/);
 assert.doesNotMatch(css, /about-client-wordmark/, "obsolete text-only wordmark styling is removed");
-console.log("PASS About image-based client wall: 15 verified source SVGs across 3 rows; responsive sizing, semantic list, duplicate hiding, marquee lifecycle and reduced-motion behavior.");
+
+const files = [...page.matchAll(/\["[^"]+",\s*"([^"]+\.svg)"\]/g)].map((match) => match[1]);
+assert.equal(new Set(files).size, files.length, "each program icon file is used once in the authored rows");
+for (const file of files) {
+  const asset = path.join("public", "assets", "Program icons", file);
+  assert.ok(fs.existsSync(asset), `verified local program SVG is staged: ${file}`);
+}
+
+console.log(
+  "PASS About program-icon client wall: 35 verified SVGs across 3 rows; responsive sizing, semantic list, duplicate hiding, marquee lifecycle and reduced-motion behavior.",
+);
