@@ -23,6 +23,7 @@ const SAFE_MIME_BY_EXT: Readonly<Record<string, string>> = {
   ".webm": "video/webm",
   ".ogg": "audio/ogg",
   ".mp3": "audio/mpeg",
+  ".mpeg": "audio/mpeg",
   ".buf": "application/octet-stream",
   // HDR matcaps are binary render data, still restricted to the existing manifest.
   ".exr": "application/octet-stream",
