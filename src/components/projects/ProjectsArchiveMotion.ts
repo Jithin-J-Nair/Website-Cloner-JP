@@ -1,6 +1,6 @@
 import { registerProjectListSource } from "@/lib/project-transition";
 import * as THREE from "three";
-import { LUSION_PROJECTS_ARCHIVE } from "@/data/reference";
+import { LUSION_HOME } from "@/data/reference";
 import { homeRenderDpr } from "@/lib/home-motion";
 import { editorialClamp as clamp, editorialFit as fit, editorialEase as ease, editorialExpoInOut as expoInOut, createEditorialSpring, stepEditorialSpring } from "@/lib/home-editorial-motion";
 import { editorialProjectVertex, editorialProjectFragment } from "@/components/home/HomeEditorialShaders";
@@ -16,7 +16,7 @@ export function createProjectsArchiveMotion(root: HTMLElement, reduced: boolean)
   const blocked=()=>{const s=useStudioStore.getState();return s.menuOpen||s.reelOpen||s.isTransitioning;};
   type Box = { left: number; top: number; width: number; height: number };
   const boxes = new Map<HTMLElement,Box>();
-  const cardStates = [...root.querySelectorAll<HTMLAnchorElement>(".project-item")].map((el,index) => ({
+  const cardStates = [...root.querySelectorAll<HTMLElement>(".project-item")].map((el,index) => ({
     el,index, stage:el.querySelector<HTMLElement>(".project-item-main")!, category:el.querySelector<HTMLElement>(".project-item-line-1")!, strips:[...el.querySelectorAll<HTMLElement>(".project-title-strip")],
     title:el.querySelector<HTMLElement>(".project-item-line-2-inner")!, icon:el.querySelector<HTMLElement>(".project-item-line-2-icon")!, text:el.dataset.categories||"",
     time:0, hover:0, metaHover:0, focusX:createEditorialSpring(0), focusY:createEditorialSpring(0), focusZ:createEditorialSpring(-1), zoom:createEditorialSpring(1), dof:0,
@@ -55,7 +55,7 @@ export function createProjectsArchiveMotion(root: HTMLElement, reduced: boolean)
   const alignedProjectFragment = editorialProjectFragment.replace("getRoundedCornerMask(baseUv,", "getRoundedCornerMask(v_uv,");
   const loadCard = (c:typeof cardStates[number]) => {
     if(c.loading || c.failed || !renderer || failed)return;c.loading=true;
-    const project=LUSION_PROJECTS_ARCHIVE.projects[c.index];
+    const project=LUSION_HOME.featured.projects[c.index];
     void Promise.all([loadTexture(project.thumbnail),loadTexture(project.depthMap)]).then(([image,depth])=>{
       if(disposed)return;
       c.mesh=new THREE.Mesh(plane(),material(editorialProjectVertex,alignedProjectFragment,{
@@ -106,7 +106,7 @@ export function createProjectsArchiveMotion(root: HTMLElement, reduced: boolean)
       c.metaHover=reduced?0:clamp(c.metaHover+((c.el.matches(":hover,:focus-visible")&&!narrow)?1:-1)*dt*2.5);
       const locked=reduced?c.text.length:Math.max(0,Math.floor(40*c.time)-5),shown=reduced?c.text.length:Math.min(c.text.length,Math.floor(40*c.time));
       let label=c.text.slice(0,locked);for(let i=locked;i<shown;i++)label+=String.fromCharCode(33+((i*17+Math.floor(now/25))%93));if(c.category.textContent!==label)c.category.textContent=label;
-      c.strips.forEach((strip,i)=>{const phase=i/Math.max(1,c.strips.length-1)*Math.PI+Math.PI/2;const p=reduced||narrow?1:expoInOut(clamp(c.time*.8-Math.cos(phase)/20));const x=(narrow?1.5:1.5*ease(clamp(c.metaHover-Math.abs(i-c.strips.length-1)/100)));strip.style.transform=`translate3d(${x}em,${-500*(1-p)}%,0)`;});
+      c.strips.forEach((strip,i)=>{const phase=i/Math.max(1,c.strips.length-1)*Math.PI+Math.PI/2;const p=reduced||narrow?1:expoInOut(clamp(c.time*.8-Math.cos(phase)/20));const x=c.el.dataset.nonNavigable === "true" ? 0 : (narrow?1.5:1.5*ease(clamp(c.metaHover-Math.abs(i-c.strips.length-1)/100)));strip.style.transform=`translate3d(${x}em,${-500*(1-p)}%,0)`;});
       c.icon.style.transform=`translateX(${narrow?1:ease(fit(c.metaHover,.3,1))}em)`;
       if(!c.mesh)continue;
       c.mesh.visible=on&&!blocked()&&!failed;

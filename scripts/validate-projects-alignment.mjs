@@ -16,8 +16,8 @@ try {
     await page.addStyleTag({content:'#projects #projects-depth-canvas { width: calc(100% - 15px); } #projects .project-item-main { background: #ff00ff !important; }'});
     await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
     const cards=page.locator('#projects-list .project-item');
-    assert.equal(await cards.count(),19);
-    for(const index of [0,1,8,9,18]) {
+    assert.equal(await cards.count(),12);
+    for(const index of [0,1,8,9,11]) {
       const stage=cards.nth(index).locator('.project-item-main');
       await stage.scrollIntoViewIfNeeded();
       await stage.waitFor({state:'visible'});

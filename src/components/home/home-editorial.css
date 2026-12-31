@@ -53,6 +53,7 @@
 #home-featured-title-top,#home-featured-cta { z-index:2; }
 #home-featured [data-featured-char] { display:inline-block; transform-origin:0 100%; }
 #home-featured .project-item { position:relative; z-index:2; }
+#home-featured .project-item[data-non-navigable="true"] .project-item-line-2-icon { visibility:hidden; }
 #home-featured .project-item-main { background:transparent!important; box-shadow:none; }
 #home-featured .project-item-main[data-depth-ready="true"] .project-item-image { opacity:0; }
 #home-featured .project-item-image { transition:none; }

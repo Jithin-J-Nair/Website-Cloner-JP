@@ -25,7 +25,7 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
   const rails = [...root.querySelectorAll<HTMLElement>(".reel-decoration-rail")];
   type Box = { left: number; top: number; width: number; height: number };
   const boxes = new Map<HTMLElement,Box>();
-  const cardStates = [...featured.querySelectorAll<HTMLAnchorElement>(".project-item")].map((el,index) => ({
+  const cardStates = [...featured.querySelectorAll<HTMLElement>(".project-item")].map((el,index) => ({
     el,index, stage:el.querySelector<HTMLElement>(".project-item-main")!, category:el.querySelector<HTMLElement>(".project-item-line-1")!, strips:[...el.querySelectorAll<HTMLElement>(".project-title-strip")],
     title:el.querySelector<HTMLElement>(".project-item-line-2-inner")!, icon:el.querySelector<HTMLElement>(".project-item-line-2-icon")!, text:el.dataset.categories||"",
     time:0, hover:0, metaHover:0, focusX:createEditorialSpring(0), focusY:createEditorialSpring(0), focusZ:createEditorialSpring(-1), zoom:createEditorialSpring(1), dof:0,
@@ -194,7 +194,7 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
       c.metaHover=reduced?0:clamp(c.metaHover+((c.el.matches(":hover,:focus-visible")&&!narrow)?1:-1)*dt*2.5);
       const locked=reduced?c.text.length:Math.max(0,Math.floor(40*c.time)-5),shown=reduced?c.text.length:Math.min(c.text.length,Math.floor(40*c.time));
       let label=c.text.slice(0,locked);for(let i=locked;i<shown;i++)label+=String.fromCharCode(33+((i*17+Math.floor(now/25))%93));if(c.category.textContent!==label)c.category.textContent=label;
-      c.strips.forEach((strip,i)=>{const phase=i/Math.max(1,c.strips.length-1)*Math.PI+Math.PI/2;const p=reduced||narrow?1:expoInOut(clamp(c.time*.8-Math.cos(phase)/20));const x=(narrow?1.5:1.5*ease(clamp(c.metaHover-Math.abs(i-c.strips.length-1)/100)));strip.style.transform=`translate3d(${x}em,${-500*(1-p)}%,0)`;});
+      c.strips.forEach((strip,i)=>{const phase=i/Math.max(1,c.strips.length-1)*Math.PI+Math.PI/2;const p=reduced||narrow?1:expoInOut(clamp(c.time*.8-Math.cos(phase)/20));const x=c.el.dataset.nonNavigable === "true" ? 0 : (narrow?1.5:1.5*ease(clamp(c.metaHover-Math.abs(i-c.strips.length-1)/100)));strip.style.transform=`translate3d(${x}em,${-500*(1-p)}%,0)`;});
       c.icon.style.transform=`translateX(${narrow?1:ease(fit(c.metaHover,.3,1))}em)`;
       if(!c.mesh)continue;
       c.mesh.visible=on&&!reelOpen&&!failed;

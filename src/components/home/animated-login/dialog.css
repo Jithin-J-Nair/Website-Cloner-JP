@@ -1,0 +1,23 @@
+.animated-login-dialog {
+  inset:0;
+  margin:auto;
+  padding:0;
+  border:0;
+  width:min(94vw, 1080px, calc(90dvh * 1.40625));
+  height:auto;
+  max-width:none;
+  max-height:90dvh;
+  overflow:auto;
+  border-radius:20px;
+  background:#eaeaea;
+  color:#1c1d21;
+}
+.animated-login-dialog::backdrop { background:rgb(0 0 0 / .78); }
+.animated-login-close { position:absolute; display:grid; place-items:center; top:12px; right:12px; width:44px; height:44px; z-index:20; border:0; border-radius:50%; background:#fff; color:#111; font-size:28px; line-height:1; cursor:pointer; }
+.animated-login-close:focus-visible { outline:3px solid #8f6dff; outline-offset:3px; }
+.animated-login-dialog .animated-login-demo { min-height:0; background:#eaeaea; }
+.animated-login-dialog .animated-login-demo .studio { min-height:0; padding:0; }
+.animated-login-dialog .animated-login-demo .stage { width:100%; min-width:0; }
+@media(max-width:875px) {
+  .animated-login-dialog { width:min(96vw, 500px); max-height:94dvh; }
+}
