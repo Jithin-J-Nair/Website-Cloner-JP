@@ -6,6 +6,7 @@
  * rewriting the historical capture, then assembles the active route/data lists.
  */
 import { CONTACT_EMAIL } from "@/lib/contact-email";
+import { getHomeComingSoonTitle } from "@/lib/home-coming-soon";
 import groundTruthJson from "./lusion-ground-truth.json";
 import currentLiveProjects from "./current-live-projects.json";
 
@@ -533,6 +534,31 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
       depthMap: "/sites/jithin/promptforge-depth.png",
       depthMapWidth: 1280,
       depthMapHeight: 832,
+    };
+  }
+  // Keep the Venom identity specific to Home; the archive and detail are unchanged.
+  if (id === "porsche_dream_machine") {
+    return {
+      ...applyVenomArtwork(project),
+      title: "Venom",
+      categoriesText: "WEBGL · GLSL · VERLET PHYSICS · INTERACTIVE ANIMATION",
+      categories: ["WebGL", "GLSL", "Verlet Physics", "Interactive Animation"],
+    };
+  }
+  // Home-only placeholders open the shared animated-login preview.
+  const comingSoonTitle = getHomeComingSoonTitle(id);
+  if (comingSoonTitle) {
+    return {
+      ...project,
+      title: comingSoonTitle,
+      categoriesText: "Under construction",
+      categories: ["Under construction"],
+      thumbnail: "/sites/jithin/animated-login-coming-soon.png",
+      thumbnailWidth: 1536,
+      thumbnailHeight: 1024,
+      depthMap: "/sites/jithin/venom-art-depth.png",
+      depthMapWidth: 2,
+      depthMapHeight: 2,
     };
   }
   // Home dashboard card; the archive card remains unchanged.

@@ -4,7 +4,9 @@
 import React, { useState } from "react";
 import { TransitionLink } from "@/components/studio/TransitionLink";
 import { getCanonicalProjectTitle } from "@/lib/clean-media-synthesizer";
+import { isHomeComingSoon } from "@/lib/home-coming-soon";
 import { VenomCardEffect } from "@/components/projects/VenomCardEffect";
+import { AnimatedLoginDialog } from "./animated-login/AnimatedLoginDialog";
 import type { LusionProjectCard } from "@/data/reference";
 
 interface FeaturedProjectCardProps {
@@ -15,22 +17,21 @@ interface FeaturedProjectCardProps {
 /** Semantic card and failure surface. The shared Home owner animates native depth maps and type. */
 export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
-  const displayTitle = getCanonicalProjectTitle(project.id, project.title);
+  const [demoOpen, setDemoOpen] = useState(false);
+  const displayTitle = (project.id === "porsche_dream_machine" || isHomeComingSoon(project.id)) ? project.title : getCanonicalProjectTitle(project.id, project.title);
 
-  return (
-    <TransitionLink
-      href={project.href}
-      aria-label={displayTitle}
-      transitionLabel={displayTitle}
-      data-id={project.id}
-      data-project-slug={project.id}
-      data-color-bg={project.colorBg}
-      data-color-text={project.colorText}
-      data-categories={project.categoriesText.toUpperCase()}
-      className={`project-item ai-card project-type-website group relative col-span-6 block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-[#1a2ffb] ${
-        index >= 2 ? "min-[813px]:mt-[5em]" : ""
-      } ${index >= 1 ? "max-[812px]:mt-[2em]" : ""}`}
-    >
+  const isVenom = project.id === "porsche_dream_machine";
+  const isLoginDemo = isHomeComingSoon(project.id);
+  const cardProps = {
+    "data-id": project.id,
+    "data-project-slug": project.id,
+    "data-color-bg": project.colorBg,
+    "data-color-text": project.colorText,
+    "data-categories": project.categoriesText.toUpperCase(),
+    className: `project-item ai-card project-type-website group relative col-span-6 block ${isVenom ? "" : "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-[#1a2ffb]"} ${index >= 2 ? "min-[813px]:mt-[5em]" : ""} ${index >= 1 ? "max-[812px]:mt-[2em]" : ""}`,
+  };
+  const content = (
+    <>
       {project.id === "porsche_dream_machine" && <VenomCardEffect />}
       {/* Thumbnail Stage (`.project-item-main`, 65% aspect ratio, 15px border radius) */}
       <div
@@ -105,6 +106,16 @@ export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps
           </span>
         </div>
       </div>
-    </TransitionLink>
+    </>
+  );
+  return isVenom ? (
+    <article {...cardProps} data-non-navigable="true" aria-label={displayTitle}>{content}</article>
+  ) : isLoginDemo ? (
+    <>
+      <div {...cardProps} role="button" tabIndex={0} aria-label={`${displayTitle} — open animated login demo`} aria-haspopup="dialog" onClick={() => setDemoOpen(true)} onKeyDown={e => {if (e.key === "Enter" || e.key === " ") {e.preventDefault(); setDemoOpen(true);}}}>{content}</div>
+      {demoOpen && <AnimatedLoginDialog onClose={() => setDemoOpen(false)} />}
+    </>
+  ) : (
+    <TransitionLink {...cardProps} href={project.href} aria-label={displayTitle} transitionLabel={displayTitle}>{content}</TransitionLink>
   );
 }

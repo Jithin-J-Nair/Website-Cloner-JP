@@ -11,6 +11,13 @@ try {
   const card=page.locator('[data-project-slug="porsche_dream_machine"]');await card.scrollIntoViewIfNeeded();
   const stage=card.locator('.project-item-main');await page.waitForFunction(()=>document.querySelector('[data-project-slug="porsche_dream_machine"] .project-item-main')?.dataset.depthReady==='true',null,{timeout:60000});
   const r=await stage.boundingBox();assert.ok(r);const canvas=page.locator('canvas[data-venom-effect]');assert.equal(await canvas.count(),1);
+  // Model a scrollbar-narrowed percentage width; resize must restore viewport-sized surfaces.
+  await page.locator('canvas[data-venom-effect], canvas[data-venom-liquid]').evaluateAll(canvases => canvases.forEach(c => { c.style.width = 'calc(100% - 15px)'; }));
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  for (const effect of ['canvas[data-venom-effect]', 'canvas[data-venom-liquid]']) {
+    const size=await page.locator(effect).evaluate(c=>({width:c.getBoundingClientRect().width,height:c.getBoundingClientRect().height,viewportWidth:innerWidth,viewportHeight:innerHeight}));
+    assert.ok(Math.abs(size.width-size.viewportWidth)<.1 && Math.abs(size.height-size.viewportHeight)<.1, `Effect surface misaligned: ${JSON.stringify(size)}`);
+  }
   await page.mouse.move(r.x-80,r.y+r.height/2);await page.waitForFunction(()=>['seek','hold'].includes(document.querySelector('[data-venom-effect]')?.dataset.venomState),null,{timeout:15000});
   await page.waitForTimeout(500);
   const pixels=await canvas.evaluate(c=>{const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let count=0;for(let i=3;i<data.length;i+=4)if(data[i])count++;return count;});assert.ok(pixels>30,'tendrils paint visible pixels');
@@ -28,9 +35,10 @@ try {
   await page.screenshot({path:`temp/venom-corner-${route==='/'?'home':'projects'}.png`,timeout:120000});
   await page.mouse.move(5,5);await page.waitForFunction(()=>document.querySelector('[data-venom-effect]')?.dataset.venomState==='snap',null,{timeout:5000});await page.waitForFunction(()=>document.querySelector('[data-venom-effect]')?.dataset.venomState==='idle',null,{timeout:15000});
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.venomCursor),undefined);
-  assert.equal(await card.getAttribute('href'),'/projects/porsche_dream_machine');
+  assert.equal(await card.getAttribute('data-non-navigable'),'true');
+  assert.equal(await card.getAttribute('href'),null);
   await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>!document.querySelector('[data-venom-effect]'));
-  assert.deepEqual(errors,[]);await page.close();console.log(`PASS ${route}: proximity paints, release settles, reduced motion disables effect, link preserved`);
+  assert.deepEqual(errors,[]);await page.close();console.log(`PASS ${route}: proximity paints, release settles, reduced motion disables effect, card remains non-navigable`);
  }
  const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await mobile.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+'/projects',{waitUntil:'networkidle',timeout:120000});assert.equal(await mobile.locator('[data-venom-effect]').count(),0);await mobile.close();console.log('PASS touch: no hover effect');
 } finally {await browser.close();}

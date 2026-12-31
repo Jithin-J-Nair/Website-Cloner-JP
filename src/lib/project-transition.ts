@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 export interface ProjectSourceCard {
-  el: HTMLAnchorElement;
+  el: HTMLElement;
   stage: HTMLElement;
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null;
 }
