@@ -143,6 +143,7 @@ const APPROVED_SYNTHETIC_PATHS: Map<
 
 const BUNDLED_MANIFEST_PATHS: Set<string> = (() => {
   const set = new Set<string>([
+    "audios/WhatsApp Audio 2026-12-31 at 6.46.30 PM.mpeg",
     "textures/reel/desktop.mp4",
     "textures/reel/mobile.mp4",
     "textures/LDR_RGB1_0.png",
