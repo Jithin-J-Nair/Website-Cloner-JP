@@ -83,7 +83,7 @@ export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps
           {project.categoriesText}
         </div>
 
-        <div className="project-item-line-2 relative flex h-[1.15em] items-center overflow-hidden font-sans text-[6.5vw] leading-none font-normal tracking-[-0.02em] text-black min-[813px]:text-[3vw]">
+        <div className={`project-item-line-2 relative flex overflow-hidden font-sans text-[6.5vw] leading-none font-normal tracking-[-0.02em] text-black min-[813px]:text-[3vw] ${project.id === "everswap" ? "project-item-line-2-wrap items-start" : "h-[1.15em] items-center"}`}>
           <span
             aria-hidden="true"
             className="project-item-line-2-icon absolute -left-[1em] inline-flex h-[.72em] w-[.72em] items-center justify-center"
@@ -99,7 +99,9 @@ export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps
             </svg>
           </span>
           <span className="project-item-line-2-title project-item-line-2-inner" aria-label={displayTitle}>
-            {[...displayTitle].map((char, i) => <span key={i} className="project-title-slot" aria-hidden="true"><span className="project-title-strip">{Array.from({ length: 4 }, (_, j) => <span key={j}>{char === " " ? "\u00a0" : char}</span>)}</span></span>)}
+            {project.id === "everswap" ? displayTitle.split(" ").map((word, wordIndex) => (
+              <span className="project-title-word" key={wordIndex} aria-hidden="true">{[...word].map((char, i) => <span key={i} className="project-title-slot"><span className="project-title-strip">{Array.from({ length: 4 }, (_, j) => <span key={j}>{char}</span>)}</span></span>)}</span>
+            )) : [...displayTitle].map((char, i) => <span key={i} className="project-title-slot" aria-hidden="true"><span className="project-title-strip">{Array.from({ length: 4 }, (_, j) => <span key={j}>{char === " " ? "\u00a0" : char}</span>)}</span></span>)}
           </span>
         </div>
       </div>

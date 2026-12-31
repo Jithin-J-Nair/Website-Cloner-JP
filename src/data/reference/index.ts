@@ -535,8 +535,67 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
       depthMapHeight: 832,
     };
   }
+  // Home dashboard card; the archive card remains unchanged.
+  if (id === "everswap") {
+    return {
+      ...project,
+      title: "Japanese LLM Evaluation Dashboard",
+      categoriesText: "AI · BENCHMARKING · EVALUATION · ANALYTICS",
+      categories: ["AI", "Benchmarking", "Evaluation", "Analytics"],
+      thumbnail: "/sites/jithin/everswap-home-dashboard.png",
+      thumbnailWidth: 2889,
+      thumbnailHeight: 1878,
+      depthMap: "/sites/jithin/everswap-home-dashboard-depth.png",
+      depthMapWidth: 2889,
+      depthMapHeight: 1878,
+    };
+  }
   return applyVenomArtwork(applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project))));
 });
+
+/** The Japanese LLM screenshots replace only the Everswap detail gallery.
+ * Dimensions are the originals so each screenshot stays uncropped. */
+function applyJapaneseLlmGallery(project: LusionProjectDetail): LusionProjectDetail {
+  if (project.id !== "everswap") return project;
+  const dimensions = [
+    [2549, 1878], [2549, 1352], [2549, 1352], [2535, 1336],
+    [2549, 1352], [2549, 1352], [2549, 1352], [2549, 1352],
+    [1180, 1033], [1180, 1015],
+  ];
+  const media = dimensions.map(([width, height], index) => {
+    const src = `/sites/jithin/japanese-llm/${String(index + 1).padStart(2, "0")}.png`;
+    return {
+      index, type: "image" as const, basePath: src,
+      desktopSrc: src, mobileSrc: src, hasDedicatedMobileVariant: false,
+      declaredWidth: width, declaredHeight: height, actualWidth: width, actualHeight: height,
+      fullscreen: false,
+    };
+  });
+  const repository = "https://github.com/Jithin-J-Nair/Japanese-LLM-Benchmark-Suite";
+  const title = "Japanese LLM Evaluation Dashboard";
+  const description = "LLM-JP-Bench compares language models on five Japanese business tasks: keigo rewriting, email correction, summarization, translation, and OCR cleanup. Its reproducible sandbox uses seeded simulation and explainable, rule-based scoring; configured endpoints can also run real models. Results can be compared and exported for review.";
+  return {
+    ...project,
+    title,
+    categoriesText: "AI · BENCHMARKING · EVALUATION · ANALYTICS",
+    categories: ["AI", "Benchmarking", "Evaluation", "Analytics"],
+    thumbnail: "/sites/jithin/everswap-home-dashboard.png",
+    thumbnailWidth: 2889,
+    thumbnailHeight: 1878,
+    meta: { ...project.meta, title: `Jithin - ${title}`, ogTitle: `Jithin - ${title}`, description, ogDescription: description, ogImage: "/sites/jithin/everswap-home-dashboard.png" },
+    paragraphs: [{ text: description, html: description, links: [] }],
+    services: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Recharts", "PostgreSQL", "Drizzle ORM"],
+    links: [
+      { label: "GitHub", href: repository },
+      { label: "Architecture", href: `${repository}/blob/main/docs/architecture.md` },
+      { label: "Evaluation", href: `${repository}/blob/main/docs/evaluation.md` },
+      { label: "Models", href: `${repository}/blob/main/docs/models.md` },
+      { label: "Tasks", href: `${repository}/blob/main/docs/tasks.md` },
+    ],
+    launchCta: { label: "Launch Project", href: "https://llm-jp-bench.vercel.app", isVimeoOverlay: false, vimeoId: null },
+    media,
+  } as LusionProjectDetail;
+}
 
 const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   const project = detailsById.get(id);
@@ -545,9 +604,9 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   if (!project || !nextProject) {
     throw new Error(`Missing current Lusion project detail while assembling route: ${id}`);
   }
-  const resolved = applyLunaCaseStudy(
+  const resolved = applyJapaneseLlmGallery(applyLunaCaseStudy(
     applySilentFleetCaseStudy(applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project)))
-  );
+  ));
   return {
     ...resolved,
     archiveIndex: index + 1,
@@ -565,7 +624,9 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
               ? "Silent Fleet"
               : nextProject.id === "of_the_oak"
                 ? LUNA_TITLE
-                : nextProject.title,
+                : nextProject.id === "everswap"
+                  ? "Japanese LLM Evaluation Dashboard"
+                  : nextProject.title,
       label: project.nextProject?.label ?? "NEXT PROJECT",
       colorBg: nextProject.theme.colorBg,
       colorText: nextProject.theme.colorText,

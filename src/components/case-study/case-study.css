@@ -3,6 +3,7 @@
 .case-study .case-stage { position:relative; min-height:100svh; overflow:clip; isolation:isolate; }
 .case-study #project-details-meta { position:relative; z-index:5; width:auto; margin:0 var(--base-padding-x); padding-top:calc(10vh + var(--base-padding-y)); padding-bottom:50px; }
 .case-study #project-details-title { font-size:4.5em; line-height:.95; margin:0; font-weight:400; letter-spacing:-.025em; overflow-wrap:break-word; }
+.case-study[data-case-study="everswap"] #project-details-title { font-size:clamp(2.25em,5vw,3.4em); }
 .case-study #project-details-desc { margin:4em 0; font-size:clamp(16px,1.5vw,48px); line-height:1.5; max-width:30em; }
 .case-study #project-details-desc p { margin:0; }
 .case-study #project-details-desc p+p { margin-top:1em; }
