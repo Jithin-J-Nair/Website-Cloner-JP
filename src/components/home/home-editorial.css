@@ -58,6 +58,8 @@
 #home-featured .project-item-image { transition:none; }
 #home-featured .project-item-line-2-inner { display:flex; overflow:visible; height:1.15em; white-space:pre; }
 #home-featured .project-title-slot { display:inline-block; height:1.15em; }
+#home-featured .project-item-line-2-wrap .project-item-line-2-inner { flex-wrap:wrap; height:auto; padding-right:1.5em; column-gap:.25em; white-space:normal; }
+#home-featured .project-title-word { display:inline-flex; white-space:nowrap; clip-path:inset(0 -2em); }
 #home-featured .project-title-strip { display:flex; flex-direction:column; height:1.15em; }
 #home-featured .project-title-strip>span { height:1.15em; flex-shrink:0; }
 @media(min-aspect-ratio:21/9) { #home-reel-title { font-size:6.7vw; } #home-reel-content { grid-column:8 / 11; } }
