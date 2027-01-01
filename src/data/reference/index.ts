@@ -5,7 +5,7 @@
  * `current-live-projects.json` adds verified current archive content without
  * rewriting the historical capture, then assembles the active route/data lists.
  */
-import { CONTACT_EMAIL } from "@/lib/contact-email";
+import { FOOTER_CONTACT_EMAIL } from "@/lib/contact-email";
 import { getHomeComingSoonTitle } from "@/lib/home-coming-soon";
 import groundTruthJson from "./lusion-ground-truth.json";
 import currentLiveProjects from "./current-live-projects.json";
@@ -695,11 +695,16 @@ export const LUSION_GROUND_TRUTH = rebrandCopy({
       addressLines: ["Miyazaki city,", "Miyazaki, Japan"],
       addressText: "Miyazaki city, Miyazaki, Japan",
       addressHref: "https://www.google.com/maps/search/?api=1&query=Miyazaki%20city%2C%20Miyazaki%2C%20Japan",
-      enquiriesEmail: CONTACT_EMAIL,
-      enquiriesHref: `mailto:${CONTACT_EMAIL}`,
-      businessEmail: CONTACT_EMAIL,
-      businessHref: `mailto:${CONTACT_EMAIL}`,
-      copyright: "©2026 Jithin, All rights reserved."
+      socials: [
+        { label: "GitHub", href: "https://github.com/Jithin-J-Nair", target: "_blank" },
+        { label: "Instagram", href: "https://www.instagram.com/jithin.nair.jp/", target: "_blank" },
+        { label: "Linkedin", href: "https://www.linkedin.com/in/jithin-j-nair/", target: "_blank" },
+      ],
+      enquiriesEmail: FOOTER_CONTACT_EMAIL,
+      enquiriesHref: `mailto:${FOOTER_CONTACT_EMAIL}`,
+      businessEmail: FOOTER_CONTACT_EMAIL,
+      businessHref: `mailto:${FOOTER_CONTACT_EMAIL}`,
+      copyright: "©2027 Jithin, All rights reserved."
     }
   },
   routeCount: routes.length,

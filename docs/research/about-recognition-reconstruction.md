@@ -61,3 +61,39 @@ Captures are under `temp/awards-reconstruction/checked/` and the production capt
 ## Remaining fidelity limits
 
 The title artwork and source layout dimensions are available, but the editorial fonts remain the permitted substitutes. The local paint uses separable Gaussian feedback and hash dithering rather than the source's shared blur/bicubic/blue-noise infrastructure. Decay is time-adjusted to avoid refresh-rate dependence. Pointer histories, timestamps and random/dither phases are not synchronized with the recording. Consequently this substantially replaces the incorrect technique but does not establish exact frame-by-frame or stochastic parity.
+
+### Custom title alignment follow-up
+
+The current custom artwork says “MAKING COMPLEX THINGS WORK.” in four rows, unlike the archived six-row artwork. Samples from the supplied About recording at 23–29 seconds show oversized background rows moving across the document behind awards, articles and talks. The old 150%-width layout and half-viewport translation applied that six-row treatment to the custom four-row text, clipping entire words, and its fallback used a different horizontal origin. The title now fits each word within the viewport throughout a smaller, staggered horizontal movement; its four bands follow the actual recognition-section height, including tall/mobile layouts. The static fallback uses the same section bounds. This is an intentional readability adaptation of the reference motion, not a claim that the custom wording or exact geometry matches the recording.
+
+`test-about-recognition-browser.mjs` now derives its paint gesture from the actual custom SVG and checks every row's horizontal range. Browser checks passed at 1720×912, 1568×1230 and 390×844, including paint, reduced motion, keyboard links and context recovery; they do not establish physical-device GPU performance.
+
+### Proportions and scroll correction
+
+On further review, the previous fit-to-viewport treatment compressed the custom vector horizontally and moved the words too little compared with the 23–29 second reference sequence. Each row now uses one uniform scale for both axes, with a larger viewport-relative size and staggered right-to-left travel. As in the recording, parts of oversized words can extend beyond the viewport during travel; each row is centred at its own midpoint rather than sharing a left edge. The section-height bands cap the size on narrow or unusually short layouts without distorting glyphs. Reduced-motion/WebGL fallback uses four individually centred static SVG rows generated from the same existing outlines. Wording remains the user-selected “MAKING COMPLEX THINGS WORK.” rather than the source's six-row phrase.
+
+The GPU/paint, scrolling, reduced-motion, context-loss, link and overflow checks passed in Chromium/SwiftShader at 1720×912, 1568×1230 and 390×844. These are functional checks, not a frame-matched parity or real-device performance certification.
+
+### Complete-word visibility
+
+The oversized treatment could clip the first or last letter of the user-selected words. Each row now keeps its original glyph proportions, caps its scale using that word's actual outline width, and limits its right-to-left travel to the available horizontal margin. The static fallback uses the same centred outlines within the viewport. Thus the user-selected wording remains fully legible throughout its horizontal scroll motion, rather than reproducing the reference's intentional cropping. The browser regression checks the bounds at five points in each row's travel, alongside GPU paint, mobile and fallback behavior.
+
+### Larger lettering with visible leading letters
+
+Per the follow-up request, restored the prior larger, undistorted type scale instead of shrinking each word to fit. Right-to-left movement is constrained at the left edge using each word's outline width, keeping its leading letter visible; the trailing edge may extend offscreen at this scale. The reduced-motion fallback is also large and left-aligned. The browser regression checks the leading edge at five points along each word's travel and passed at 1720×912, 1568×1230 and 390×844 in Chromium/SwiftShader.
+
+### Per-row scroll movement repair
+
+The prior left-edge clamp could pin wide rows, so the leading letters remained visible but the words barely moved. Each row's phase is now computed from that band's actual position in the viewport. As it crosses the viewport, its leading edge moves continuously from 37.5% to 2.5% of the viewport width; reversing scroll reverses the same motion. The initial letters stay visible, while the large word's trailing edge may remain offscreen. Reduced-motion and WebGL fallback remain static. The browser regression now checks all four actual GPU phase uniforms at two in-view scroll positions and on reversal, as well as the leading-edge constraint. It passed at 1720×912, 1568×1230 and 390×844 in Chromium/SwiftShader; hardware behavior remains unverified.
+
+### Japanese work and project record
+
+The first recognition record now presents the user-supplied Japanese project list, technical skills and employment history in place of the reference's award claims and count. The subsequent articles, talks and animated background remain in place. Text is marked `lang="ja"` and lays out in normal page flow on desktop and mobile.
+
+`public/assets/fonts/NotoSansJP-Experience-Regular-v2.woff2` is a local 400-weight subset of the SIL-OFL Noto Sans JP variable font from Google Fonts (`google/fonts`, blob `cdd8f083c1f5928ff3361f8cda4d3fc9462cbe89`). The license is already included at `public/assets/fonts/OFL-NotoSansJP.txt`. The subset covers all characters in the record; it prevents missing Japanese glyphs on devices or browsers without Japanese system fonts. It is scoped only to this record.
+
+`test-about-experience-browser.mjs` checks the supplied content, font load, articles/talks retention and layout bounds at 1440, 768, 390 and 320 pixels. The recognition GPU/lifecycle suite also passed at 1720×912, 1568×1230 and 390×844 in Chromium/SwiftShader.
+
+### Education and language record
+
+The Articles record was replaced with the user-supplied Japanese education and language entries. The existing work record, Talks section and animated title remain in place. The scoped Noto Sans JP subset was regenerated with the added characters and given a new URL to avoid stale caches. `test-about-experience-browser.mjs` checks the exact supplied entries, preserved Talks, font load and layout bounds at 1440, 768, 390 and 320 pixels. The GPU/scroll/fallback regression also passed at 1720×912, 1568×1230 and 390×844 in Chromium/SwiftShader.

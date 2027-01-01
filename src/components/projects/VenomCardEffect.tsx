@@ -54,7 +54,7 @@ export function VenomCardEffect() {
     const glove=new Path2D(GLOVE), cuff=new Path2D(CUFF), clip=new Path2D();clip.addPath(glove);clip.addPath(cuff);
     const restore=()=>{delete document.documentElement.dataset.venomCursor;};
     const stop=()=>{cancelAnimationFrame(raf);raf=0;previous=0;mode="idle";list=[];webs=[];spikes=[];coat.fill(0);seekF=0;restore();if(canvas&&ctx)ctx.clearRect(0,0,canvas.width,canvas.height);liquid?.clear();if(canvas)canvas.dataset.venomState="idle";};
-    const fit=()=>{if(!canvas||!ctx)return;const width=innerWidth,height=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.ceil(width*dpr);canvas.height=Math.ceil(height*dpr);canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;if(liquid){liquid.canvas.style.width=`${width}px`;liquid.canvas.style.height=`${height}px`;}ctx.setTransform(dpr,0,0,dpr,0,0);liquid?.resize(width,height,dpr);lastRect=card.getBoundingClientRect();radius=card.closest("#home[data-editorial-webgl=ready]") ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--global-border-radius"))||15) : (parseFloat(getComputedStyle(card).borderTopLeftRadius)||0);};
+    const fit=()=>{if(!canvas||!ctx)return;const width=innerWidth,height=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.ceil(width*dpr);canvas.height=Math.ceil(height*dpr);canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;if(liquid){liquid.canvas.style.width=`${width}px`;liquid.canvas.style.height=`${height}px`;}ctx.setTransform(dpr,0,0,dpr,0,0);liquid?.resize(width,height,dpr);lastRect=card.getBoundingClientRect();radius=parseFloat(getComputedStyle(card).borderTopLeftRadius)||0;};
     const spawn=(s:number, root:{x:number;y:number})=>{
       list=[];const total=MS*2-1;
       for(let k=0;k<total;k++) {const hair=k%2===1, mi=Math.floor(k/2), grip: [number,number]=hair?[(GRIPS[mi][0]+GRIPS[mi+1][0])/2,(GRIPS[mi][1]+GRIPS[mi+1][1])/2]:GRIPS[mi];list.push({x:new Float32Array(NP).fill(root.x),y:new Float32Array(NP).fill(root.y),px:new Float32Array(NP).fill(root.x),py:new Float32Array(NP).fill(root.y),spread:k/(total-1)*2-1+(Math.random()-.5)*.15,s,slack:1.02+Math.random()*(hair?.2:.12),width:hair?.5:.8+Math.random()*.45,grip,gi:hair?-1:mi,reachK:hair?.35:.55+Math.random()*.4,ex:root.x,ey:root.y,follow:9+Math.random()*8,seg:0,phase:Math.random()*10,hair});}
@@ -66,7 +66,7 @@ export function VenomCardEffect() {
       raf=0;if(!canvas||!ctx||!liquid||document.hidden)return;
       const dt=previous?Math.min(.033,(now-previous)/1000):0;previous=now;const time=now/1000;
       const r=card!.getBoundingClientRect();lastRect=r;
-      radius=card!.closest("#home[data-editorial-webgl=ready]") ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--global-border-radius"))||15) : (parseFloat(getComputedStyle(card!).borderTopLeftRadius)||0);if(r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth){stop();return;}
+      radius=parseFloat(getComputedStyle(card!).borderTopLeftRadius)||0;if(r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth){stop();return;}
       const curve=perimeter(r,radius), hand={x,y}, near=curve.nearest(x+(16-11.5)*SCALE,y+(18-1)*SCALE), D=present?near.dist:Infinity;
       if(mode==="idle"&&present&&D<SENSE)spawn(near.s,curve.at(near.s));
       else if(mode==="snap"&&!violent&&present&&D<SENSE)mode="seek";

@@ -210,9 +210,6 @@ export function GoalTunnelSection() {
   const titleLineRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const fallbackPosterRef = useRef<HTMLDivElement | null>(null);
-  const playbackControlsRef = useRef<HTMLDivElement | null>(null);
-  const pausePlaybackRef = useRef<HTMLButtonElement | null>(null);
-  const skipPlaybackRef = useRef<HTMLButtonElement | null>(null);
   const tiltButtonRef = useRef<HTMLButtonElement | null>(null);
   const tiltStatusRef = useRef<HTMLSpanElement | null>(null);
 
@@ -694,16 +691,12 @@ export function GoalTunnelSection() {
     const endWords = Array.from(document.querySelectorAll<HTMLElement>("#home [data-home-end-word]"))
       .map(word => Array.from(word.querySelectorAll<HTMLElement>("[data-home-end-roll]")));
     let frameClock = performance.now();
-    let userPaused = false;
     let pipelineReady = Boolean(reducedMotion), pipelineWarmed = false;
     let pipelineWarmPromise: Promise<void> | null = null;
     let cancelPipelineWarmup = () => {};
     let restoreWarmCanvas = () => {};
     // Reduced motion avoids involuntary travel entirely: the established scrub remains available.
     // A live preference change also releases playback immediately (handled below).
-    const controls = playbackControlsRef.current;
-    const pauseButton = pausePlaybackRef.current;
-    const skipButton = skipPlaybackRef.current;
     type ScrollDriver = { stop: () => void; start: () => void;
       scrollTo: (y: number, o: { immediate: boolean; force: boolean }) => void };
     const scrollDriver = () => (window as unknown as { __lenis?: ScrollDriver }).__lenis;
@@ -727,11 +720,6 @@ export function GoalTunnelSection() {
       }
       cinematicTimeOffset = (performance.now() - startClock) * 0.001 - (playbackTimeOrigin + playbackProgress * GOAL_CINEMATIC_SECONDS);
       playbackState = "completed";
-      userPaused = false;
-      if (complete && controls?.contains(document.activeElement)) {
-        document.getElementById("end-section-title-link")?.focus({ preventScroll: true });
-      }
-      if (controls) controls.hidden = true;
       // Do not reopen scrolling behind an open navigation/reel overlay.
       const chrome = useStudioStore.getState();
       if (!chrome.menuOpen && !chrome.reelOpen) scrollDriver()?.start();
@@ -1087,7 +1075,7 @@ export function GoalTunnelSection() {
       // Stay active cleanly until `#footer-section` (`z-[32]`) completely covers the viewport!
       const activeEnd = m.endTop + m.endHeight + H * 1.05;
 
-      setTiltControl(sy >= m.emergenceStart && sy < m.endTop && !blockedByChrome() && docVisible);
+      setTiltControl(sy >= m.emergenceStart && sy < m.endTop + m.endHeight - H * 0.45 && !blockedByChrome() && docVisible);
       if (sy < activeStart || sy > activeEnd) {
         audioJourney.update(IDLE_JOURNEY);
         overlayEl.style.visibility = "hidden";
@@ -1943,10 +1931,8 @@ export function GoalTunnelSection() {
           playbackProgress = 0;
           playbackRuns++;
           scrollDriver()?.stop();
-          if (controls) controls.hidden = false;
-          if (pauseButton) { pauseButton.textContent = "Pause"; pauseButton.setAttribute("aria-label", "Pause cinematic"); }
         } else if (playing()) {
-          const paused = userPaused || blockedByChrome();
+          const paused = blockedByChrome();
           if (!paused && playbackState !== "paused") playbackProgress = advanceCinematicProgress(playbackProgress, elapsedSeconds);
           playbackState = paused ? "paused" : "playing";
         }
@@ -2056,6 +2042,12 @@ export function GoalTunnelSection() {
       tiltButton.setAttribute("aria-label", state === "on" ? "Turn off cinematic device motion" : "Enable cinematic device motion");
       if (tiltStatus) tiltStatus.textContent = state === "on" ? "Cinematic device motion enabled." : state === "denied" ? "Device motion permission denied." : state === "unavailable" ? "Device motion is unavailable." : "";
     };
+    const enableAvailableTilt = () => {
+      if (!tiltSupported()) return;
+      const sensor = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
+      if (typeof sensor.requestPermission !== "function") { tiltEnabled = true; clearTilt(); updateTiltButton("on"); }
+    };
+    enableAvailableTilt();
     const onTiltToggle = async () => {
       if (tiltEnabled) { tiltEnabled = false; clearTilt(); updateTiltButton("off"); ensureLoop(); return; }
       if (!tiltSupported()) { updateTiltButton("unavailable"); return; }
@@ -2098,17 +2090,6 @@ export function GoalTunnelSection() {
       ensureLoop();
     };
 
-    const onPausePlayback = () => {
-      if (!playing()) return;
-      userPaused = !userPaused;
-      if (pauseButton) {
-        pauseButton.textContent = userPaused ? "Resume" : "Pause";
-        pauseButton.setAttribute("aria-label", userPaused ? "Resume cinematic" : "Pause cinematic");
-      }
-      frameClock = performance.now();
-      ensureLoop();
-    };
-    const onSkipPlayback = () => { releasePlayback(true); ensureLoop(); };
     const onScrollInput = (event: WheelEvent | TouchEvent) => {
       // Leave menus, browser zoom and interactive controls alone.
       if (event instanceof WheelEvent && event.ctrlKey) return;
@@ -2117,6 +2098,8 @@ export function GoalTunnelSection() {
     };
     const onScrollKey = (event: KeyboardEvent) => {
       if (!playing() || blockedByChrome() || event.ctrlKey || event.metaKey || event.altKey) return;
+      // Keep a keyboard escape from autonomous playback without adding visual controls.
+      if (event.key === "Escape") { releasePlayback(true); ensureLoop(); return; }
       if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable]")) return;
       if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) event.preventDefault();
     };
@@ -2144,11 +2127,9 @@ export function GoalTunnelSection() {
       }
       pipelineReady = Boolean(reducedMotion) || pipelineWarmed;
       if (window.__goalAstronautTelemetry) window.__goalAstronautTelemetry.pipelineReady = pipelineReady;
-      if (!reducedMotion) void warmPipeline();
+      if (!reducedMotion) { enableAvailableTilt(); void warmPipeline(); }
       onResize(); // Preference changes also restore the full static inspection resolution.
     };
-    pauseButton?.addEventListener("click", onPausePlayback);
-    skipButton?.addEventListener("click", onSkipPlayback);
     window.addEventListener("wheel", onScrollInput, { passive: false });
     window.addEventListener("touchmove", onScrollInput, { passive: false });
     window.addEventListener("keydown", onScrollKey);
@@ -2192,8 +2173,6 @@ export function GoalTunnelSection() {
       restoreWarmCanvas();
       unsubscribeChrome();
       glRenderer.domElement.removeEventListener("webglcontextlost", onContextLost);
-      pauseButton?.removeEventListener("click", onPausePlayback);
-      skipButton?.removeEventListener("click", onSkipPlayback);
       window.removeEventListener("wheel", onScrollInput);
       window.removeEventListener("touchmove", onScrollInput);
       window.removeEventListener("keydown", onScrollKey);
@@ -2241,16 +2220,6 @@ export function GoalTunnelSection() {
       aria-label="Our Goal"
       className="relative w-full bg-[#eff0f9] text-[#111319]"
     >
-      <div
-        ref={playbackControlsRef}
-        hidden
-        role="group"
-        aria-label="Cinematic controls"
-        className="fixed bottom-6 right-5 z-[45] rounded-full border border-white/20 bg-[#080d29]/85 px-2 text-xs text-white backdrop-blur-md sm:right-8"
-      >
-        <button ref={pausePlaybackRef} type="button" aria-label="Pause cinematic" className="min-h-11 min-w-16 rounded-full px-3 focus-visible:outline-2 focus-visible:outline-cyan-200">Pause</button>
-        <button ref={skipPlaybackRef} type="button" aria-label="Skip cinematic" className="min-h-11 min-w-16 rounded-full px-3 focus-visible:outline-2 focus-visible:outline-cyan-200">Skip</button>
-      </div>
       <button ref={tiltButtonRef} type="button" hidden aria-pressed="false" aria-label="Enable cinematic device motion"
         className="fixed bottom-6 left-5 z-[45] min-h-11 rounded-full border border-white/20 bg-[#080d29]/85 px-4 text-xs text-white backdrop-blur-md focus-visible:outline-2 focus-visible:outline-cyan-200">ENABLE MOTION</button>
       <span ref={tiltStatusRef} className="sr-only" role="status" />

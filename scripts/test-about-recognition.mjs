@@ -22,12 +22,15 @@ for (const article of recognition.articles) {
 }
 assert.match(page, /<AboutRecognition\s*\/>/, "About page mounts the independent recognition renderer");
 assert.match(component, /className="about-source-recognition"/);
-assert.match(component, /id="about-recognition-window" role="region" aria-label="Awards, articles and talks" tabIndex=\{0\}/,
+assert.match(component, /id="about-recognition-window" role="region" aria-label="職務・制作実績、学歴、語学、GitHubリポジトリ" tabIndex=\{0\}/,
   "recognition content is a keyboard-focusable named region");
-assert.match(component, /about-source-award-group/, "award groups preserve organization and honor hierarchy");
-assert.match(component, /about-source-articles/, "article links remain independently navigable");
-assert.match(component, /about-source-talks/, "talks retain their event and date/location rows");
-assert.match(component, /target="_blank" rel="noopener noreferrer"/, "external article links are opened securely");
+assert.match(component, /about-experience-group/, "Japanese experience groups are present");
+assert.match(component, /職務・制作実績/);
+assert.doesNotMatch(component, /recognition\.awardGroups\.map/, "old awards are no longer presented as personal achievements");
+assert.match(component, /educationSections/, "education and language records are present");
+assert.match(component, /about-source-repositories/, "public GitHub repositories replace talks");
+assert.doesNotMatch(component, /recognition\.talks\.map/);
+assert.doesNotMatch(component, /recognition\.articles\.map/, "the Articles record has been replaced");
 assert.match(styles, /#about \.about-source-recognition/);
 assert.match(styles, /#about #about-recognition-window/);
 assert.match(styles, /#about \.about-source-record/);
@@ -53,4 +56,4 @@ const vector = fs.readFileSync("public/sites/lusion/about/award-title.svg", "utf
 assert.match(vector, /viewBox="0 0 1440 1250"/);
 assert.equal((vector.match(/<path /g) || []).length, 1);
 assert.doesNotMatch(vector, /<script|<text|<image|onload|href=/i, "static title artwork, not executable SVG or an external font");
-console.log("PASS About recognition content/structure: 58 awards, 3 secure articles, 5 talks; source vector and column metrics; one scoped GPU/editorial owner with fallback and reduced motion.");
+console.log("PASS About recognition content/structure: Japanese experience, education and GitHub repositories; source vector and column metrics; one scoped GPU/editorial owner with fallback and reduced motion.");

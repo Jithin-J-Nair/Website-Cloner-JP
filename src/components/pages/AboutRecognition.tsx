@@ -2,40 +2,73 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { LUSION_ABOUT } from "@/data/reference";
 import { useStudioStore } from "@/lib/store";
 import { createAboutRecognitionMotion } from "@/components/three/AboutRecognitionMotion";
 import { createAboutRecognitionPaint } from "@/components/three/AboutRecognitionPaint";
-import { RecognitionMark } from "./AboutRecognitionMarks";
 
 declare global {
   interface Window {
     __enableRecognitionProbe?: boolean;
-    __recognitionProbe?: () => { frames: number; pending: boolean; state: string; edges: number; progress: number; time: number; pointer: boolean };
+    __recognitionProbe?: () => { frames: number; pending: boolean; state: string; edges: number; progress: number; phases: number[]; time: number; pointer: boolean };
   }
 }
 
 function Characters({ text }: { text: string }) {
   return <>{[...text].map((char, i) => <span key={i} data-recognition-char aria-hidden="true">{char}</span>)}</>;
 }
-function Words({ text, delay = 0 }: { text: string; delay?: number }) {
-  return <>{text.split(" ").map((word, i) => <span className="about-recognition-word-clip" key={i}>
-    <span data-recognition-word data-recognition-delay={delay + i / 50}>{word}</span>{" "}
-  </span>)}</>;
-}
-function RecordHeader({ kind, count }: { kind: "awards" | "articles" | "talks"; count: string | number }) {
-  return <div className="about-recognition-header" data-recognition-header>
-    <h2 id={`about-${kind}-record-title`} aria-label={kind.toUpperCase()}><Characters text={kind.toUpperCase()} /></h2>
-    <div className="about-source-record-count"><RecognitionMark kind={kind} />
-      <span data-recognition-number aria-label={String(count)}><Characters text={String(count)} /></span>
-    </div>
-  </div>;
-}
+// Public repositories owned by the portfolio's GitHub account (snapshot).
+const githubRepositories = [
+  "Animated-login", "Japanese-LLM-Benchmark-Suite", "KOMOREBI",
+  "LAYERA", "Luna-AI", "Luna-AI-v5", "Prompt-Forge", "Shopper-reply-drafter",
+  "Silent-Fleet", "Tokyo-Concept", "Tokyo-Station-3D", "Trail-Forge",
+  "Xray-Excel",
+] as const;
+const repositoriesUnderConstruction = new Set<string>([
+  "LAYERA", "Shopper-reply-drafter", "Tokyo-Concept", "Trail-Forge", "KOMOREBI", "Tokyo-Station-3D",
+]);
+
+const experienceGroups = [
+  {
+    heading: "主なプロジェクト",
+    entries: [
+      { label: "001", description: "KOMOREBI (Under construction) — 日本観光Androidアプリ", detail: "Kotlin / Jetpack Compose / Google Places API / OpenStreetMap" },
+      { label: "001", description: "PromptForge — AIプロンプトエンジニアリング・プラットフォーム" },
+      { label: "001", description: "Japanese LLM Benchmark Suite — 日本語LLM評価基盤" },
+      { label: "001", description: "Xray-Excell" },
+      { label: "001", description: "Animated Login — React / TypeScript / SVGアニメーション" },
+    ],
+  },
+  {
+    heading: "職務経歴",
+    entries: [
+      { label: "2025.04—現在", description: "独立 AIフルスタック・プロダクトエンジニア（日本）" },
+      { label: "2021.01—2024.05", description: "業務オペレーションアナリスト、CADD Corner（インド）" },
+      { label: "2019.11—2020.11", description: "オペレーションアソシエイト、ITILITE（インド）" },
+    ],
+  },
+] as const;
+
+const educationSections = [
+  {
+    heading: "学歴",
+    entries: [
+      { label: "2025.04—2027.03", description: "宮崎情報ビジネス専門学校 日本語課程", detail: "2027年3月修了予定" },
+      { label: "2018", description: "マドラス大学 コンピュータ応用学士（BCA）卒業" },
+    ],
+  },
+  {
+    heading: "語学",
+    entries: [
+      { label: "001", description: "英語 — 流暢" },
+      { label: "001", description: "ヒンディー語 / マラヤーラム語 — 母語" },
+      { label: "001", description: "日本語 — 日常会話レベル", detail: "JLPT N2 2026年12月受験、結果待ち" },
+    ],
+  },
+] as const;
 
 /** The vector title, swept paint and reversible editorial reveals share ONE
  * visible-section RAF. The accessible table never depends on GPU availability. */
 export function AboutRecognition() {
-  const recognition = LUSION_ABOUT.recognition;
   const root = useRef<HTMLElement>(null), hostRef = useRef<HTMLDivElement>(null);
   const reduced = useStudioStore(s => s.reducedMotion);
   useEffect(() => {
@@ -57,7 +90,7 @@ export function AboutRecognition() {
       // The following light expertise act inverts the title during its handoff.
       const capability = document.getElementById("about-capability")?.getBoundingClientRect();
       const invert = reduced || !capability ? 0 : Math.max(0, Math.min(1, (height - capability.top) / (height + capability.height) * 8));
-      paint?.update(dt, rect.top - canvasTop, rect.height, scrollY, { ...pointer, y: pointer.y - canvasTop }, reduced, invert);
+      paint?.update(dt, rect.top - canvasTop, rect.height, scrollY, { ...pointer, y: pointer.y - canvasTop }, reduced, invert, rect.top);
       motion.update(reduced ? 1.5 : dt); frames++; needsStill = false;
       if (paint) section.dataset.recognitionState = "ready";
       if (!reduced && (paint || section.dataset.recognitionState !== "unavailable" || now < motionUntil)) raf = requestAnimationFrame(frame);
@@ -123,7 +156,7 @@ export function AboutRecognition() {
     window.addEventListener("blur", leave); document.addEventListener("visibilitychange", onVisibility);
     void document.fonts.ready.then(resize); resize();
     const probe = () => ({ frames, pending: !!raf, state: section.dataset.recognitionState || (reduced ? "reduced" : "idle"),
-      edges: paint?.edgeCount || 0, progress: paint?.uniforms.uScrollRatio.value || 0, time: paint?.uniforms.uTime.value || 0, pointer: pointer.active });
+      edges: paint?.edgeCount || 0, progress: paint?.uniforms.uScrollRatio.value || 0, phases: paint?.uniforms.uRowPhases.value.toArray() ?? [], time: paint?.uniforms.uTime.value || 0, pointer: pointer.active });
     if (window.__enableRecognitionProbe) window.__recognitionProbe = probe;
     return () => {
       disposed = true; abort.abort(); cancel(); io.disconnect(); ro.disconnect(); unsubscribe(); motion.dispose();
@@ -138,42 +171,61 @@ export function AboutRecognition() {
   return (
     <section ref={root} id="about-award" className="about-source-recognition">
       <div className="about-source-monument" aria-hidden="true">
-        {/* Vector artwork, not a downloaded commercial font. Also the no-GPU/reduced-motion fallback. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/sites/jithin/recognition-title.svg" alt="" width="1440" height="1250" />
+        {/* Individually centred vector rows keep the static fallback proportionate. */}
+        <div className="about-recognition-static">
+          {["making", "complex", "things", "work"].map(word => (
+            <div key={word}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/sites/jithin/recognition-${word}.svg`} alt="" width="1440" height="312.5" />
+            </div>
+          ))}
+        </div>
         <div ref={hostRef} className="about-recognition-paint" />
       </div>
-      <div id="about-recognition-window" role="region" aria-label="Awards, articles and talks" tabIndex={0}>
-        <section className="about-source-record" aria-labelledby="about-awards-record-title">
-          <RecordHeader kind="awards" count={recognition.awardsDisplayedTotal} />
+      <div id="about-recognition-window" role="region" aria-label="職務・制作実績、学歴、語学、GitHubリポジトリ" tabIndex={0}>
+        <section className="about-source-record about-experience-record about-work-record" aria-labelledby="about-experience-record-title" lang="ja">
+          <div className="about-recognition-header" data-recognition-header>
+            <h2 id="about-experience-record-title" aria-label="職務・制作実績"><Characters text="職務・制作実績" /></h2>
+          </div>
           <div className="about-source-record-data">
-            {recognition.awardGroups.map(group => <div className="about-source-award-group" key={group.organization} data-recognition-item>
+            {experienceGroups.map(group => <div className="about-experience-group" key={group.heading} data-recognition-item>
               <span className="about-recognition-line" aria-hidden="true" />
-              <h3><Words text={group.organization} /></h3>
-              <ul>{group.honors.map((honor, index) => <li key={honor.recognition}>
-                <span className="about-source-count"><Words text={honor.countFormatted} delay={index / 10 + .05} /></span>
-                <span><Words text={honor.recognition} delay={index / 10 + .1} /></span>
+              <h3>{group.heading}</h3>
+              <ul>{group.entries.map(entry => <li key={entry.description}>
+                <span className="about-source-count">{entry.label}</span>
+                <span className="about-experience-description">
+                  <span>{entry.description}</span>
+                  {"detail" in entry && <span className="about-experience-detail">{entry.detail}</span>}
+                </span>
               </li>)}</ul>
             </div>)}
           </div>
         </section>
-        <section className="about-source-record" aria-labelledby="about-articles-record-title">
-          <RecordHeader kind="articles" count={recognition.articlesDisplayedTotal} />
-          <div className="about-source-record-data about-source-articles" data-recognition-item>
-            <span className="about-recognition-line" aria-hidden="true" />
-            <ul>{recognition.articles.map((article, i) => <li key={article.href}>
-              <a href={article.href} target="_blank" rel="noopener noreferrer"><span aria-hidden="true" className="about-recognition-link-arrow">↗</span>
-                <span className="about-recognition-link-title"><Words text={article.title} delay={i / 20} /></span>
-              </a>
-            </li>)}</ul>
+        {educationSections.map((section, index) => <section key={section.heading} className="about-source-record about-experience-record about-education-record" aria-labelledby={`about-education-${index}`} lang="ja">
+          <div className="about-recognition-header" data-recognition-header>
+            <h2 id={`about-education-${index}`} aria-label={section.heading}><Characters text={section.heading} /></h2>
           </div>
-        </section>
-        <section className="about-source-record" aria-labelledby="about-talks-record-title">
-          <RecordHeader kind="talks" count={recognition.talksDisplayedTotal} />
-          <div className="about-source-record-data about-source-talks" data-recognition-item>
+          <div className="about-source-record-data">
+            <div className="about-experience-group about-education-group" data-recognition-item>
+              <span className="about-recognition-line" aria-hidden="true" />
+              <ul>{section.entries.map(entry => <li key={entry.description}>
+                <span className="about-source-count">{entry.label}</span>
+                <span className="about-experience-description">
+                  <span>{entry.description}</span>
+                  {"detail" in entry && <span className="about-experience-detail">{entry.detail}</span>}
+                </span>
+              </li>)}</ul>
+            </div>
+          </div>
+        </section>)}
+        <section className="about-source-record" aria-labelledby="about-github-record-title">
+          <div className="about-recognition-header" data-recognition-header>
+            <h2 id="about-github-record-title" aria-label="GITHUB REPOSITORIES"><Characters text="GITHUB REPOSITORIES" /></h2>
+          </div>
+          <div className="about-source-record-data about-source-repositories" data-recognition-item>
             <span className="about-recognition-line" aria-hidden="true" />
-            <ul>{recognition.talks.map((talk, i) => <li key={`${talk.event}-${talk.dateAndLocation}`}>
-              <span><Words text={talk.event} delay={i / 20} /></span><span><Words text={talk.dateAndLocation} delay={i / 20 + .05} /></span>
+            <ul>{githubRepositories.map(name => <li key={name}>
+              <a href={`https://github.com/Jithin-J-Nair/${name}`} target="_blank" rel="noopener noreferrer">{name}</a>{repositoriesUnderConstruction.has(name) && " (under construction)"}
             </li>)}</ul>
           </div>
         </section>

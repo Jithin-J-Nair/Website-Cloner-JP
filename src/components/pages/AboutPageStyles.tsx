@@ -16,11 +16,13 @@ export function AboutPageStyles() {
     #about #about-clients .about-program-icon.is-wide { width: clamp(100px,9.8vw,150px); height: clamp(100px,9.8vw,150px); max-width: 88%; }
     #about .about-source-recognition { --record-left: 0px; --record-org: 30vw; --record-pad: 15px; position: relative; isolation: isolate; overflow: clip; padding: clamp(30px,4vw,50px) 0; min-height: 130.208333vw; display: flex; flex-direction: column; justify-content: center; background: #000302; color: #f5f6f5; font-size: clamp(12px,1vw,28px); }
     #about .about-source-monument { pointer-events: none; position: absolute; inset: 0; z-index: -1; }
-    #about .about-source-monument > img { position: absolute; top: 0; left: -25%; width: 150%; max-width: none; height: auto; }
+    #about .about-recognition-static { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(4,minmax(0,1fr)); }
+    #about .about-recognition-static > div { display: flex; align-items: center; justify-content: flex-start; overflow: visible; min-height: 0; }
+    #about .about-recognition-static img { display: block; width: 135%; max-width: none; height: 90%; object-fit: contain; flex: none; }
     #about .about-recognition-paint { position: absolute; inset: 0; }
     #about .about-recognition-paint canvas { position: sticky; top: 0; display: block; width: 100%; height: 100vh; opacity: 0; }
     #about [data-recognition-state="ready"] .about-recognition-paint canvas { opacity: 1; }
-    #about [data-recognition-state="ready"] .about-source-monument > img { visibility: hidden; }
+    #about [data-recognition-state="ready"] .about-recognition-static { visibility: hidden; }
     #about #about-recognition-window { display: flex; flex-direction: column; gap: 10vh; outline-offset: -4px; scroll-margin-top: 16vh; }
     #about .about-source-record { min-width: 0; }
     #about .about-recognition-header { position: relative; margin-bottom: 3em; padding-inline: var(--record-pad); }
@@ -38,6 +40,37 @@ export function AboutPageStyles() {
     #about .about-source-award-group li { display: grid; grid-template-columns: calc(3ch + 3em) minmax(0,1fr); font-size: 1.25em; }
     #about .about-source-award-group li + li { margin-top: .64em; }
     #about .about-source-count { font-family: var(--font-mono),monospace; font-size: 1em; }
+    @font-face { font-family: "JithinExperienceJapanese"; src: url("/assets/fonts/NotoSansJP-Experience-Regular-v2.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+    #about .about-experience-record { font-family: "JithinExperienceJapanese", sans-serif; font-weight: 400; font-synthesis: none; }
+    #about .about-experience-record .about-source-count { font-family: var(--font-mono), "JithinExperienceJapanese", monospace; }
+    #about .about-experience-record .about-recognition-header h2 { font-size: clamp(28px,3.7vw,58px); letter-spacing: .02em; line-height: 1.25; overflow: visible; }
+    #about .about-experience-group { position: relative; display: grid; grid-template-columns: minmax(9em, 23%) minmax(0,1fr); gap: 2em; margin-bottom: 3.25em; }
+    #about .about-experience-group .about-recognition-line { left: calc(-1 * var(--record-pad)); }
+    #about .about-experience-group h3 { font-size: clamp(16px,1.25vw,21px); font-weight: 400; line-height: 1.5; }
+    #about .about-experience-group li { display: grid; grid-template-columns: minmax(12.5em, auto) minmax(0,1fr); gap: 1em; font-size: clamp(15px,1.2vw,20px); line-height: 1.6; }
+    #about .about-experience-group li + li { margin-top: .8em; }
+    #about .about-education-group { display: block; }
+    #about .about-education-group ul { margin-left: calc(23% + 2em); }
+    @media (max-width:812px) { #about .about-education-group ul { margin-left: 0; } }
+
+    #about .about-experience-description { min-width: 0; overflow-wrap: anywhere; }
+    #about .about-experience-detail { display: block; margin-top: .2em; color: rgba(245,246,245,.72); font-size: .9em; }
+    @media (max-width:812px) {
+      #about .about-experience-group { grid-template-columns: minmax(0,1fr); gap: .8em; margin-bottom: 3em; }
+      #about .about-experience-group li { grid-template-columns: 10em minmax(0,1fr); gap: .7em; }
+      #about .about-experience-group .about-source-count { font-size: .82em; white-space: nowrap; }
+    }
+    @media (max-width:400px) { #about .about-experience-group li { grid-template-columns: 8.5em minmax(0,1fr); } }
+
+    #about #about-github-record-title { font-size: clamp(28px,4vw,64px); overflow-wrap: anywhere; line-height: 1.15; }
+    #about .about-source-repositories { margin-bottom: 2em; }
+    #about .about-source-repositories > .about-recognition-line { left: 0; }
+    #about .about-source-repositories ul { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7em 2em; padding-left: 1.25em; list-style: disc; }
+    #about .about-source-repositories li { font-size: clamp(15px,1.25vw,20px); line-height: 1.5; overflow-wrap: anywhere; }
+    #about .about-source-repositories a { text-decoration: none; }
+    #about .about-source-repositories a:hover, #about .about-source-repositories a:focus-visible { text-decoration: underline; }
+    @media (max-width:600px) { #about .about-source-repositories ul { grid-template-columns: minmax(0,1fr); } }
+
     #about .about-source-articles, #about .about-source-talks { margin-left: var(--record-left); margin-bottom: 2em; }
     #about .about-source-articles > .about-recognition-line, #about .about-source-talks > .about-recognition-line { left: calc(-1 * var(--record-left)); }
     #about .about-source-articles li + li { margin-top: .5em; }

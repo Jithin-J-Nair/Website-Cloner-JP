@@ -5,7 +5,9 @@ import {
   createAboutBed, createBlueRush, createFracture, createGlassTension, createLiquidBubble,
   createLiquidDrop, createLiquidTick, createPourGrain, createScore, createUiClick, createVortexAir,
 } from "./journey-score";
-import { LOFI_BGM_FALLBACK_URL, LOFI_BGM_URL, loadSampleBank, type SampleId } from "./sample-bank";
+import { LOFI_BGM_FALLBACK_URL, LOFI_BGM_URL, TUNNEL_MUSIC_URL, loadSampleBank, type SampleId } from "./sample-bank";
+
+const ABOUT_MUSIC_START_SECONDS = 18;
 
 type AudioStatus = "off" | "starting" | "on" | "suspended" | "unavailable";
 type Ramp = { from: number; to: number; start: number; end: number };
@@ -40,6 +42,7 @@ export class JourneySoundEngine {
   private vortexFlash: AudioBuffer | null = null;
   private blueRush: AudioBuffer | null = null;
   private aboutBed: AudioBuffer | null = null;
+  private aboutSampleReady = false;
   private pourGrain: AudioBuffer | null = null;
   private liquidTick: AudioBuffer | null = null;
   private liquidBubble: AudioBuffer | null = null;
@@ -52,6 +55,12 @@ export class JourneySoundEngine {
   private pourSource: AudioBufferSourceNode | null = null;
   private lofiSource: AudioBufferSourceNode | null = null;
   private lofiBuffer: AudioBuffer | null = null;
+  private tunnelBuffer: AudioBuffer | null = null;
+  private tunnelSource: AudioBufferSourceNode | null = null;
+  private tunnelGain: GainNode | null = null;
+  private tunnelOffset = 0;
+  private tunnelStartedAt = 0;
+  private tunnelLoadEpoch: number | null = null;
   private lofiLoadEpoch: number | null = null;
   private lofiFailed = false;
   private inlineReelAudible = false;
@@ -69,6 +78,7 @@ export class JourneySoundEngine {
   private aboutOwner: symbol | null = null;
   private aboutActive = false;
   private aboutDepth = 0;
+  private aboutLofi = false;
   private pouring = false;
   private latest: JourneyAudioInput = { ...IDLE_JOURNEY };
   private previous: JourneyAudioInput | null = null;
@@ -112,7 +122,7 @@ export class JourneySoundEngine {
       gains: [...this.mix.gains], cutoff: this.mix.cutoff, held: this.held, hidden: this.hidden,
       paused: this.latest.paused || this.overlayPaused, contextState: this.ctx?.state ?? "not-created",
       contextCreations: this.contextCreations, loops: this.stems.length, voices: this.voices.size,
-      fractureEvents: this.fractureEvents, aboutActive: this.aboutActive, aboutDepth: this.aboutDepth,
+      fractureEvents: this.fractureEvents, aboutActive: this.aboutActive, aboutDepth: this.aboutDepth, aboutLofi: this.aboutLofi,
       pouring: this.pouring, samplesLoaded: this.samplesLoaded, lofi: Boolean(this.lofiSource), inlineReelAudible: this.inlineReelAudible,
       input: { ...this.latest }, events: [...this.events] };
   }
@@ -190,20 +200,24 @@ export class JourneySoundEngine {
   public acquireAbout() {
     const token = Symbol("about-audio");
     this.aboutOwner = token;
-    this.aboutActive = true;
+    this.aboutActive = true; this.aboutLofi = false;
     // About can be opened before a home gesture; keep trying to unlock audio.
     this.beginDefaultPlayback();
+    // The About track may already be decoded and running silently on Home.
+    // Restart it at the requested cue when entering About, not at page load.
+    if (this.aboutSampleReady && this.aboutBed) this.restartAmbientLoops(this.aboutBed, null);
     this.schedule();
     return {
-      update: (input: { depth: number }) => {
+      update: (input: { depth: number; lofi?: boolean }) => {
         if (this.aboutOwner !== token) return;
         this.aboutActive = true;
         this.aboutDepth = Math.max(0, Math.min(1, input.depth));
+        this.aboutLofi = input.lofi ?? false;
         this.schedule();
       },
       release: () => {
         if (this.aboutOwner !== token) return;
-        this.aboutOwner = null; this.aboutActive = false; this.aboutDepth = 0;
+        this.aboutOwner = null; this.aboutActive = false; this.aboutDepth = 0; this.aboutLofi = false;
         this.pouring = false; this.schedule();
       },
     };
@@ -290,11 +304,12 @@ export class JourneySoundEngine {
       source.connect(gain); gain.connect(this.stageFilter); source.start(at);
     }
     const aboutSource = this.ctx.createBufferSource(), pourSource = this.ctx.createBufferSource();
-    aboutSource.buffer = this.aboutBed; aboutSource.loop = true; aboutSource.connect(this.aboutGain); aboutSource.start(at);
+    aboutSource.buffer = this.aboutBed; aboutSource.loop = true;
+    const aboutOffset = this.aboutSampleReady && this.aboutBed.duration > ABOUT_MUSIC_START_SECONDS ? ABOUT_MUSIC_START_SECONDS : 0;
+    aboutSource.loopStart = aboutOffset; aboutSource.connect(this.aboutGain); aboutSource.start(at, aboutOffset);
     pourSource.buffer = this.pourGrain; pourSource.loop = true; pourSource.connect(this.pourGain); pourSource.start(at);
     this.aboutSource = aboutSource; this.pourSource = pourSource;
     this.record("sources-started");
-    void this.upgradeSamples(this.epoch);
     void this.ensureLofi(this.epoch);
   }
 
@@ -339,6 +354,55 @@ export class JourneySoundEngine {
     }
   }
 
+  /** Decode independently of the other samples; an unavailable file keeps the existing score. */
+  private async ensureTunnelMusic(epoch: number) {
+    if (!this.ctx || this.tunnelBuffer || this.tunnelLoadEpoch === epoch) return;
+    this.tunnelLoadEpoch = epoch;
+    try {
+      const response = await fetch(TUNNEL_MUSIC_URL);
+      if (!response.ok || epoch !== this.epoch || !this.ctx) return;
+      const data = await response.arrayBuffer();
+      if (epoch !== this.epoch || !this.ctx) return;
+      const buffer = await this.ctx.decodeAudioData(data.slice(0));
+      if (epoch !== this.epoch || !this.ctx) return;
+      this.tunnelBuffer = buffer;
+      this.schedule();
+    } catch {
+      // The existing procedural tunnel score remains available as a fallback.
+    } finally {
+      if (this.tunnelLoadEpoch === epoch) this.tunnelLoadEpoch = null;
+    }
+  }
+
+  private stopTunnelMusic(reset: boolean) {
+    const source = this.tunnelSource, gain = this.tunnelGain;
+    if (source && this.ctx && !reset) {
+      this.tunnelOffset = Math.min(this.tunnelBuffer?.duration ?? 0, this.tunnelOffset + Math.max(0, this.ctx.currentTime - this.tunnelStartedAt));
+    }
+    this.tunnelSource = null; this.tunnelGain = null;
+    if (source) { source.onended = null; try { source.stop(); } catch {} source.disconnect(); }
+    gain?.disconnect();
+    if (reset) this.tunnelOffset = 0;
+  }
+
+  /** Follows the existing scene lease and audio clock, without a second animation timeline. */
+  private updateTunnelMusic(inTunnel: boolean, canPlay: boolean) {
+    if (!inTunnel) { this.stopTunnelMusic(true); return; }
+    if (!canPlay) { this.stopTunnelMusic(false); return; }
+    if (this.tunnelSource || !this.ctx || !this.master || !this.tunnelBuffer || this.tunnelOffset >= this.tunnelBuffer.duration) return;
+    const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+    source.buffer = this.tunnelBuffer; gain.gain.value = 0.55;
+    source.connect(gain); gain.connect(this.master);
+    this.tunnelSource = source; this.tunnelGain = gain; this.tunnelStartedAt = this.ctx.currentTime;
+    source.onended = () => {
+      if (this.tunnelSource !== source) return;
+      this.tunnelOffset = this.tunnelBuffer?.duration ?? 0;
+      this.tunnelSource = null; this.tunnelGain = null;
+      source.disconnect(); gain.disconnect();
+    };
+    source.start(this.tunnelStartedAt, this.tunnelOffset);
+  }
+
   /**
    * Default website sound: try to start on load. If the browser blocks unmuted
    * autoplay, unlock on the next pointer/key gesture without restarting the loop.
@@ -370,7 +434,7 @@ export class JourneySoundEngine {
 
   /** Prefer Mixkit royalty-free buffers once fetched; restart About/pour loops if replaced. */
   private async upgradeSamples(epoch: number) {
-    if (!this.ctx || this.samplesLoaded) return;
+    if (!this.ctx || (this.samplesLoaded && this.aboutSampleReady)) return;
     const loadEpoch = ++this.sampleLoadEpoch;
     try {
       const bank = await loadSampleBank(this.ctx);
@@ -386,7 +450,7 @@ export class JourneySoundEngine {
       const pour = take("pourGrain");
       if (about || pour) this.restartAmbientLoops(about, pour);
       this.samplesLoaded = Object.keys(bank).length > 0;
-      if (this.samplesLoaded) { this.record("samples-loaded"); this.notify(); }
+      if (this.samplesLoaded) { this.record("samples-loaded"); this.schedule(); this.notify(); }
     } catch {
       // Procedural fallbacks already running.
     }
@@ -399,8 +463,11 @@ export class JourneySoundEngine {
       try { this.aboutSource?.stop(); } catch { /* already stopped */ }
       this.aboutSource?.disconnect();
       this.aboutBed = about;
+      this.aboutSampleReady = true;
       const source = this.ctx.createBufferSource();
-      source.buffer = about; source.loop = true; source.connect(this.aboutGain); source.start(at);
+      const offset = about.duration > ABOUT_MUSIC_START_SECONDS ? ABOUT_MUSIC_START_SECONDS : 0;
+      source.buffer = about; source.loop = true; source.loopStart = offset;
+      source.connect(this.aboutGain); source.start(at, offset);
       this.aboutSource = source;
     }
     if (pour) {
@@ -422,6 +489,8 @@ export class JourneySoundEngine {
         // A mute/unlock can invalidate an in-flight fetch after stems have
         // started. Retry the default track even when those stems already exist.
         void this.ensureLofi(epoch);
+        void this.ensureTunnelMusic(epoch);
+        void this.upgradeSamples(epoch);
         this.status = this.ctx?.state === "running" ? "on" : "suspended";
         this.safeApply(); this.notify();
       }).catch((error: unknown) => this.fail(error, epoch));
@@ -472,13 +541,13 @@ export class JourneySoundEngine {
     const ducked = now < this.duckUntil;
     // About lease always owns the atmospheric bed while that page is mounted.
     const onAbout = this.aboutActive;
-    const lofiQuiet = LOFI_QUIET_STAGES.has(mix.stage);
+    const lofiQuiet = !onAbout && LOFI_QUIET_STAGES.has(mix.stage);
     // Lofi keeps looping; gain only. Fully mute under About and vortex→glass.
-    const lofiTarget = !audible || this.latest.paused || this.overlayPaused || this.inlineReelAudible || onAbout || lofiQuiet
+    const lofiTarget = !audible || this.latest.paused || this.overlayPaused || this.inlineReelAudible || (onAbout && !this.aboutLofi) || lofiQuiet
       ? 0
       : 0.34;
     const musicTarget = this.latest.paused || this.overlayPaused || this.inlineReelAudible || onAbout ? 0 : (ducked ? mix.level * 0.06 : mix.level);
-    const aboutLevel = audible && onAbout && !this.overlayPaused ? 0.38 + this.aboutDepth * 0.24 : 0;
+    const aboutLevel = audible && onAbout && !this.aboutLofi && this.aboutSampleReady && !this.overlayPaused ? 0.38 + this.aboutDepth * 0.24 : 0;
     const pourLevel = audible && onAbout && this.pouring && !this.overlayPaused ? 0.2 : 0;
     this.ramp(this.master.gain, audible ? 0.65 : 0, 0.035);
     this.ramp(this.music.gain, musicTarget, ducked ? 0.035 : 0.09);
@@ -490,8 +559,10 @@ export class JourneySoundEngine {
     this.ramp(this.holdFilter.frequency, this.held ? 650 : 11000, 0.12);
     // Do not play the synthesized journey bed over (or while loading) the
     // Home track: it sounds like an unintended hum when the file is delayed.
+    const inTunnel = mix.stage === "tesseract" || mix.stage === "white-transition" || mix.stage === "blue";
+    this.updateTunnelMusic(inTunnel, audible && !this.latest.paused && !this.overlayPaused && !this.inlineReelAudible && !onAbout);
     const preferLofiHome = !onAbout && (mix.stage === "home" || mix.stage === "black-title");
-    this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, onAbout || preferLofiHome ? 0 : Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
+    this.stems.forEach((stem, i) => this.ramp(stem.gain.gain, onAbout || preferLofiHome || (inTunnel && this.tunnelBuffer) ? 0 : Math.round(mix.gains[i] * 100) / 100, 0.09, stem.at));
     const live = audible && !this.latest.paused && !this.overlayPaused && !onAbout;
     const forward = changed && STAGE_RANK[mix.stage] > STAGE_RANK[from];
     // Shaft entry: noise-only air, without the pitched sampled composite.
@@ -507,10 +578,6 @@ export class JourneySoundEngine {
       this.duckUntil = Math.max(this.duckUntil, now + 0.7);
       this.ramp(this.music.gain, mix.level * 0.06, 0.02);
       this.playTransient(this.vortexFlash, 1.0, true);
-    }
-    if (forward && live && mix.stage === "blue" && this.blueRush) {
-      this.record("blue-rush");
-      this.playTransient(this.blueRush, 0.95, true);
     }
     // Forward entry into glass (after vortex/blue): rising stress before the shatter.
     if (
@@ -553,6 +620,7 @@ export class JourneySoundEngine {
     }
   }
   private stopSources() {
+    this.stopTunnelMusic(true);
     this.stopVoices();
     for (const { source, gain } of this.stems) { try { source.stop(); } catch {} source.disconnect(); gain.disconnect(); }
     this.stems = [];
@@ -613,16 +681,17 @@ export class JourneySoundEngine {
   public modulateByVelocity(velocity: number) { void velocity; /* scene mix owns tonal state */ }
   public dispose() {
     this.epoch++; this.requested = false; this.cleanListeners?.(); this.cleanListeners = null; this.owners = 0;
-    this.aboutOwner = null; this.aboutActive = false; this.pouring = false;
+    this.aboutOwner = null; this.aboutActive = false; this.aboutLofi = false; this.pouring = false;
     this.unlockListeners?.(); this.unlockListeners = null;
     this.clearGraph();
     if (this.ctx) { this.ctx.onstatechange = null; void this.ctx.close().catch(() => {}); }
     this.ctx = null; this.master = this.music = this.effects = null; this.stageFilter = this.holdFilter = null;
     this.aboutGain = this.pourGain = this.lofiGain = null;
+    this.tunnelBuffer = null; this.tunnelLoadEpoch = null;
     this.score = null; this.fracture = null; this.glassTension = null; this.lofiBuffer = null;
     this.vortexEnter = this.vortexFlash = this.blueRush = this.aboutBed = this.pourGrain = null;
     this.liquidTick = this.liquidBubble = this.liquidDrop = this.uiClick = null;
-    this.samplesLoaded = false; this.sampleLoadEpoch++;
+    this.samplesLoaded = false; this.aboutSampleReady = false; this.sampleLoadEpoch++;
     this.duckUntil = 0;
     this.status = "off"; this.ramps = new WeakMap(); this.notify();
   }

@@ -9,7 +9,6 @@ import { TransitionLink } from "@/components/studio/TransitionLink";
 import { useStudioStore, type ProjectThemeConfig } from "@/lib/store";
 import { navigateStudioRoute } from "@/lib/route-navigation";
 import { soundEngine } from "@/lib/audio";
-import { newsletterMailto } from "@/lib/contact-email";
 import { LUSION_GLOBAL_CHROME, LUSION_PROJECT_DETAILS } from "@/data/reference";
 
 declare global {
@@ -50,19 +49,6 @@ function MenuDiagonalArrow({ className = "" }: { className?: string }) {
         clipRule="evenodd"
         d="M7.58991 6.75C7.1757 6.75 6.83991 6.41421 6.83991 6C6.83991 5.58579 7.1757 5.25 7.58991 5.25L17.9999 5.25C18.0987 5.25 18.1947 5.26905 18.2831 5.30495C18.374 5.34189 18.4581 5.39649 18.5302 5.46867C18.6001 5.53852 18.6536 5.61977 18.6904 5.70736C18.7289 5.79871 18.7499 5.89811 18.7499 6.00051L18.7499 16.41C18.7499 16.8242 18.4141 17.16 17.9999 17.16C17.5857 17.16 17.2499 16.8242 17.2499 16.41L17.2499 7.81066L6.53024 18.5303C6.23735 18.8232 5.76247 18.8232 5.46958 18.5303C5.17669 18.2374 5.17669 17.7626 5.46958 17.4697L16.1892 6.75L7.58991 6.75Z"
         fill="currentColor"
-      />
-    </svg>
-  );
-}
-
-function RightArrowSvg({ fill = "currentColor" }: { fill?: string }) {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M1.9999 11.9998C1.9999 12.552 2.44762 12.9997 2.9999 12.9997H18.9757C18.8901 13.148 18.7838 13.2876 18.657 13.4144L12.2931 19.7784C11.9025 20.1689 11.9025 20.8021 12.2931 21.1926C12.6836 21.5831 13.3168 21.5831 13.7073 21.1926L22.1926 12.7073C22.5831 12.3168 22.5831 11.6836 22.1926 11.2931L22.1924 11.293L13.7071 2.80767C13.3166 2.41715 12.6834 2.41715 12.2929 2.80767C11.9024 3.1982 11.9024 3.83136 12.2929 4.22189L18.657 10.586C18.7836 10.7126 18.8896 10.8518 18.9752 10.9998H2.9999C2.44762 10.9997 1.9999 11.4475 1.9999 11.9998Z"
-        fill={fill}
       />
     </svg>
   );
@@ -114,10 +100,6 @@ export function StudioHud() {
 
   const [previewProjectSlug, setPreviewProjectSlug] = useState<string | null>(null);
   const [scrolledHeader, setScrolledHeader] = useState(false);
-  const [menuEmail, setMenuEmail] = useState("");
-  const [menuNewsletterStatus, setMenuNewsletterStatus] = useState<"idle" | "error" | "saved">("idle");
-  const [lucyHover, setLucyHover] = useState(false);
-  const [lucyEyeOffset, setLucyEyeOffset] = useState({ x: 0, y: 0 });
 
   const waveCanvasRef = useRef<HTMLCanvasElement>(null);
   const soundPointerIntent = useRef<boolean | null>(null);
@@ -373,18 +355,6 @@ export function StudioHud() {
     const target = pathname.startsWith("/work/") ? "/work" : getProjectReturnPath();
     const id = pathname.split("/").filter(Boolean).at(-1);
     navigateStudioRoute(target, router, "Projects", id ? { id, direction: "return" } : undefined);
-  };
-
-  const handleMenuNewsletterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const input = e.currentTarget.elements.namedItem("EMAIL");
-    if (!(input instanceof HTMLInputElement) || !input.checkValidity()) {
-      setMenuNewsletterStatus("error");
-      return;
-    }
-    soundEngine.playClick();
-    window.location.href = newsletterMailto(menuEmail.trim());
-    setMenuNewsletterStatus("saved");
   };
 
   const isDarkSurface =
@@ -710,81 +680,6 @@ export function StudioHud() {
             })}
           </div>
 
-          {/* Card 2: Newsletter Card (`#header-menu-newsletter`, desktop height > 650px) */}
-          <div
-            id="header-menu-newsletter"
-            className={`rounded-[0.625em] bg-white p-[1.5em] shadow-[0_18px_48px_rgba(0,0,0,0.12)] transition-[transform,opacity] delay-75 duration-500 ease-[cubic-bezier(0.4,0,0.1,1)] max-[812px]:hidden max-[1440px]:max-h-[650px]:hidden ${
-              navMenuOpen
-                ? "translate-y-0 rotate-0 opacity-100"
-                : "translate-y-16 -rotate-[3.5deg] opacity-0"
-            }`}
-          >
-            <div
-              id="header-menu-newsletter-title"
-              className="text-[1.95em] leading-[1.06] font-normal tracking-[-0.02em] text-black"
-            >
-              Subscribe to
-              <br />
-              our newsletter
-            </div>
-            <form
-              id="header-menu-newsletter-form"
-              onSubmit={handleMenuNewsletterSubmit}
-              noValidate
-              className="mt-4"
-            >
-              <div id="header-menu-newsletter-input" className="relative flex items-center">
-                <label htmlFor="header-menu-newsletter-input-field" className="sr-only">
-                  {LUSION_GLOBAL_CHROME.menu.newsletterInputPlaceholder}
-                </label>
-                <input
-                  id="header-menu-newsletter-input-field"
-                  type="email"
-                  name="EMAIL"
-                  required
-                  autoComplete="email"
-                  aria-invalid={menuNewsletterStatus === "error"}
-                  aria-describedby={menuNewsletterStatus !== "idle" ? "header-menu-newsletter-feedback-message" : undefined}
-                  tabIndex={navMenuOpen ? 0 : -1}
-                  value={menuEmail}
-                  onChange={(e) => {
-                    setMenuEmail(e.target.value);
-                    if (menuNewsletterStatus !== "idle") setMenuNewsletterStatus("idle");
-                  }}
-                  placeholder={LUSION_GLOBAL_CHROME.menu.newsletterInputPlaceholder}
-                  className="h-[3.1em] w-full rounded-[0.95rem] bg-[#f0f1fa] pr-11 pl-4 text-[0.95em] text-black placeholder:text-black/35 focus:outline-2 focus:outline-[#1a2ffb]"
-                />
-                <button
-                  id="header-menu-newsletter-input-arrow"
-                  type="submit"
-                  tabIndex={navMenuOpen ? 0 : -1}
-                  aria-label="Subscribe to newsletter"
-                  className="absolute right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black transition-transform hover:translate-x-0.5"
-                >
-                  <RightArrowSvg fill="#000000" />
-                </button>
-              </div>
-              {menuNewsletterStatus === "error" && (
-                <p
-                  id="header-menu-newsletter-feedback-message"
-                  role="alert"
-                  className="mt-2 text-xs text-[#e90000]"
-                >
-                  Please enter a valid email address.
-                </p>
-              )}
-              {menuNewsletterStatus === "saved" && (
-                <p
-                  id="header-menu-newsletter-feedback-message"
-                  role="status"
-                  className="mt-2 text-xs text-[#1a2ffb]"
-                >
-                  Your email app should open with a subscription request. Please send it to complete your request.
-                </p>
-              )}
-            </form>
-          </div>
-
           {/* Card 3: Mobile `LET'S TALK` Card (`#header-menu-talk`, shown at `<= 812px`) */}
           <div
             id="header-menu-talk"
@@ -813,87 +708,24 @@ export function StudioHud() {
             </span>
           </div>
 
-          {/* Card 4: Lusion Labs Card (`#header-menu-labs` with exact reference `#header-menu-labs-lucy-svg`) */}
+          {/* GitHub profile */}
           <a
-            id="header-menu-labs"
-            href={LUSION_GLOBAL_CHROME.menu.labsHref}
+            id="header-menu-github"
+            href="https://github.com/Jithin-J-Nair"
             target="_blank"
             rel="noopener noreferrer"
             tabIndex={navMenuOpen ? 0 : -1}
-            onMouseEnter={() => {
-              setLucyHover(true);
-              soundEngine.playHover();
-            }}
-            onMouseLeave={() => {
-              setLucyHover(false);
-              setLucyEyeOffset({ x: 0, y: 0 });
-            }}
-            onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 3;
-              const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-              setLucyEyeOffset({ x: nx, y: ny });
-            }}
-            className={`group block rounded-[0.625em] bg-[#000000] px-[1.875em] py-[1.25em] text-white shadow-[0_18px_48px_rgba(0,0,0,0.22)] transition-[transform,opacity] delay-100 duration-500 ease-[cubic-bezier(0.4,0,0.1,1)] ${
-              navMenuOpen
-                ? "translate-y-0 rotate-0 opacity-100"
-                : "translate-y-20 -rotate-[3.5deg] opacity-0"
+            onMouseEnter={() => soundEngine.playHover()}
+            className={`group block rounded-[0.625em] bg-black px-[1.875em] py-[1.25em] text-white shadow-[0_18px_48px_rgba(0,0,0,0.22)] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.4,0,0.1,1)] ${
+              navMenuOpen ? "translate-y-0 rotate-0 opacity-100" : "translate-y-20 -rotate-[3.5deg] opacity-0"
             }`}
           >
-            <span id="header-menu-labs-inner" className="relative flex items-center gap-[1.5em] overflow-hidden">
-              {/* Exact Reference Lucy Mark (`#header-menu-labs-lucy-svg`) */}
-              <span
-                id="header-menu-labs-lucy"
-                aria-hidden="true"
-                className={`h-[2.375em] w-[2.375em] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-                  lucyHover ? "-translate-y-0.5 scale-105" : "translate-y-0"
-                }`}
-              >
-                <svg
-                  id="header-menu-labs-lucy-svg"
-                  width="28"
-                  height="38"
-                  viewBox="0 0 28 38"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-full w-full"
-                >
-                  <path
-                    d="M20.128 29.65C18.584 31.217 16.532 32 13.972 32c-2.56 0-4.612-.783-6.156-2.35C6.272 28.05 5.5 26 5.5 23.5c0-2.5.772-4.533 2.316-6.1 1.544-1.6 3.596-2.4 6.156-2.4 2.56 0 4.612.8 6.156 2.4C21.71 18.967 22.5 21 22.5 23.5c0 2.5-.79 4.55-2.372 6.15Z"
-                    stroke="#FFFFFF"
-                    strokeWidth="5"
-                  />
-                  <path
-                    style={{
-                      transform: `translate(${lucyEyeOffset.x}px, ${lucyEyeOffset.y}px)`,
-                      transition: "transform 120ms ease-out",
-                    }}
-                    d="M23.5 4.25a3.25 3.25 0 1 0-6.5 0 3.25 3.25 0 0 0 6.5 0ZM11 4.25a3.25 3.25 0 1 0-6.5 0 3.25 3.25 0 0 0 6.5 0Z"
-                    fill="#FFFFFF"
-                  />
-                </svg>
-              </span>
-
-              <span
-                id="header-menu-labs-texts"
-                className="relative flex-1 overflow-hidden text-[1.5em] leading-none font-normal uppercase"
-              >
-                <span
-                  id="header-menu-labs-text"
-                  className="block transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.1,1)] group-hover:-translate-y-full"
-                >
-                  {LUSION_GLOBAL_CHROME.menu.labsLabel}
-                </span>
-                <span
-                  id="header-menu-labs-text-clone"
-                  aria-hidden="true"
-                  className="absolute inset-x-0 top-0 block translate-y-full transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.1,1)] group-hover:translate-y-0"
-                >
-                  {LUSION_GLOBAL_CHROME.menu.labsLabel}
-                </span>
-              </span>
-
-              <span className="relative h-[1.45em] w-[1.45em] shrink-0 overflow-hidden">
+            <span className="relative flex items-center gap-[1.5em] overflow-hidden">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className="h-[2.375em] w-[2.375em] shrink-0 transition-transform duration-300 group-hover:scale-105">
+                <path d="M12 .297a12 12 0 0 0-3.79 23.386c.6.111.82-.261.82-.577v-2.234c-3.338.726-4.042-1.416-4.042-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.333-5.467-5.931 0-1.31.469-2.381 1.236-3.221-.124-.303-.536-1.524.117-3.176 0 0 1.008-.323 3.301 1.23a11.5 11.5 0 0 1 6.005 0c2.291-1.553 3.297-1.23 3.297-1.23.655 1.652.243 2.873.12 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.625-5.479 5.921.43.372.823 1.102.823 2.222v3.295c0 .319.216.694.825.576A12 12 0 0 0 12 .297Z" />
+              </svg>
+              <span className="flex-1 text-[1.5em] leading-none font-semibold tracking-[-0.03em]" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>GitHub</span>
+              <span aria-hidden="true" className="relative h-[1.45em] w-[1.45em] shrink-0 overflow-hidden">
                 <MenuDiagonalArrow className="h-full w-full transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.1,1)] group-hover:translate-x-5 group-hover:-translate-y-5" />
                 <MenuDiagonalArrow className="absolute inset-0 h-full w-full -translate-x-5 translate-y-5 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.1,1)] group-hover:translate-x-0 group-hover:translate-y-0" />
               </span>
