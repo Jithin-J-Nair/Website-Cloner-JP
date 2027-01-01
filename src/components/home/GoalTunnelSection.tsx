@@ -10,6 +10,7 @@ import { advanceCinematicProgress, cinematicRenderDpr, GOAL_CINEMATIC_SECONDS } 
 import { createGoalReferenceWorlds, createGoalGlassAnimationTextures, goalWorldRatios, goalWhiteFlightState, goalGlassState, sampleGoalBrownian, sampleGoalBrownianPhases, GOAL_WORLD_SCALE } from "./GoalReferenceWorlds";
 import { createGoalReferenceEnd, createGoalReferenceVisor } from "./GoalReferenceEnd";
 import { GoalReferenceBloomPass } from "./GoalReferenceBloomPass";
+import { createGoalReferenceCloneMaterial } from "./GoalReferenceCloneMaterial";
 import { GoalReferenceOverlayPass } from "./GoalReferenceOverlayPass";
 import { glassVertex, glassFragment } from "./GoalReferenceShaders";
 import { solarAcceptance, solarFocalScale, solarOcclusion } from "@/lib/solar-optics";
@@ -112,6 +113,8 @@ declare global {
         whiteInstances: number;
         blackOffset: number;
         bloomTechnique: "source-fft" | "emergence";
+        sceneTargetFormat: "rgba8" | "hdr";
+        cloneReflections: number;
         trussLoaded: boolean;
         shardsLoaded: boolean;
         portalFlash: number;
@@ -395,6 +398,7 @@ export function GoalTunnelSection() {
     // -------------------------------------------------------------------------
     const nativeLightMask = { value: 0 };
     const nativeDisplayAlpha = { value: 0 };
+    const cloneVisibility = { value: 0 };
     let mainAstro: LoadedAstronautRig | null = null;
     const clones: LoadedAstronautRig[] = [];
     const visorLed = createGoalReferenceVisor(track);
@@ -526,7 +530,22 @@ export function GoalTunnelSection() {
         const cloneCount = 4;
         for (let c = 0; c < cloneCount; c++) {
           const cl = createClone();
-          applyNativeDisplayBridge(cl);
+          // Captured rigs share primary materials: clone the materials before
+          // installing additive tunnel reflections so the main suit is unchanged.
+          const cloneMaterials = new Map<THREE.Material, THREE.Material>();
+          cl.root.traverse(object => {
+            if (!(object instanceof THREE.Mesh)) return;
+            const replace = (original: THREE.Material) => {
+              let material = cloneMaterials.get(original);
+              if (!material) {
+                material = track(createGoalReferenceCloneMaterial(original, worlds.cloneEnvironment, cloneVisibility));
+                cloneMaterials.set(original, material);
+              }
+              return material;
+            };
+            object.material = Array.isArray(object.material) ? object.material.map(replace) : replace(object.material);
+          });
+          cl.materials = [...cloneMaterials.values()];
           cl.root.visible = false;
           applySuitJointPose(cl, SUIT_POSE_TUMBLE_SPREAD);
           scene.add(cl.root);
@@ -624,10 +643,11 @@ export function GoalTunnelSection() {
         // a second 130k-vertex lattice every normal-playback frame.
         const foreground = [...(mainAstro ? [mainAstro.root] : []), ...clones.map(clone => clone.root)];
         const visibility = foreground.map(object => object.visible), autoClear = renderer.autoClear;
+        const hasVisibleClones = clones.some(clone => clone.root.visible);
         try {
           for (const object of foreground) object.visible = false;
           renderArchitecture(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
-          worlds.captureFeedback(renderer, readBuffer.texture);
+          worlds.captureFeedback(renderer, readBuffer.texture, hasVisibleClones);
           worlds.black.visible = false;
           foreground.forEach((object, i) => { object.visible = visibility[i]; });
           renderer.setRenderTarget(readBuffer); renderer.autoClear = false; renderer.render(scene, camera);
@@ -646,6 +666,18 @@ export function GoalTunnelSection() {
       composer.addPass(outputPass);
       composer.addPass(overlayPass);
     }
+
+    // The captured post chain renders the tunnel scene into RGBA8 before it is
+    // downsampled for feedback and bloom. Emergence retains its HDR target.
+    // Switch only at the phase boundary; reset disposes the old ping-pong pair.
+    const setComposerNativeFormat = (native: boolean) => {
+      if (!composer) return;
+      const type = native ? THREE.UnsignedByteType : THREE.HalfFloatType;
+      if (composer.renderTarget1.texture.type === type) return;
+      const target = composer.renderTarget1.clone();
+      target.texture.type = type;
+      composer.reset(target);
+    };
 
     // -------------------------------------------------------------------------
     // Layout Measurement, Pointer Parallax, & Deterministic Scroll Choreography
@@ -755,7 +787,7 @@ export function GoalTunnelSection() {
         cameraFov: 45, astronautRootNdc: [0, 0, 0], whiteFlightRatio: 0,
         noisePositionAmplitude: 0, glassFrame: 0, glassFragmentScale: 1,
         endLoaded: false, endDiamondCount: 0, endStickerCount: 0, endTime: 0, visorAtlasReady: false, ctaReveal: 0,
-        nativeWorldsReady: false, worldError: null, blackInstances: 0, whiteInstances: 0, blackOffset: 0, bloomTechnique: "emergence",
+        nativeWorldsReady: false, worldError: null, blackInstances: 0, whiteInstances: 0, blackOffset: 0, bloomTechnique: "emergence", sceneTargetFormat: "hdr", cloneReflections: 0,
         trussLoaded: false, shardsLoaded: false, portalFlash: 0, flashVisible: false,
         corridorTravel: 0, corridorVisible: false, corridorClipped: false,
         glazingLayers: 0, glassOpacity: 0, glassThickness: 0,
@@ -1649,9 +1681,10 @@ export function GoalTunnelSection() {
           optics.visorFlareMesh.visible = false;
         }
 
-        // Four full-suit clones separate during black .2→.4, then disappear
-        // for the white corridor. They are not green translucent orbiting ghosts.
+        // Four additive tunnel-lit reflections separate during black .2→.4,
+        // then disappear for the white corridor, as in the recorded sequence.
         const clonesShow = smoothstep(.2, .4, nativeRatios.black);
+        cloneVisibility.value = clonesShow;
         for (let c = 0; c < clones.length; c++) {
           const cl = clones[c];
           cl.root.visible = !inEmergencePhase && tTunnel < .815 && clonesShow > .001;
@@ -1702,6 +1735,7 @@ export function GoalTunnelSection() {
           solar.focalScale = optics.chromaticRingMat.uniforms.uFocalScale.value;
         }
       }
+      setComposerNativeFormat(!inEmergencePhase);
       gpuTimer?.begin(inEmergencePhase ? "solar" : tShatter > 0.18 ? "shatter" : tShatter > 0 ? "glass" : tTunnel > 0.845 ? "blue" : "vortex");
       glRenderer.info.reset();
       worlds.renderFeedback(glRenderer, camera, Boolean(reducedMotion));
@@ -1757,6 +1791,8 @@ export function GoalTunnelSection() {
         state.nativeWorldsReady = worlds.blackReady && worlds.whiteReady; state.worldError = worlds.error;
         state.blackInstances = worlds.blackReady ? 552 : 0; state.whiteInstances = worlds.whiteReady ? 32 : 0;
         state.blackOffset = worlds.blackUniforms.u_offsetZ.value; state.bloomTechnique = inEmergencePhase ? "emergence" : "source-fft";
+        state.sceneTargetFormat = composer?.renderTarget1.texture.type === THREE.UnsignedByteType ? "rgba8" : "hdr";
+        state.cloneReflections = clones.filter(clone => clone.root.visible).length;
         state.trussLoaded = worlds.blackReady;
         state.shardsLoaded = shardsMesh !== null;
         state.shardSidewallsLoaded = false; state.shardSidewallTriangles = 0;
@@ -1798,6 +1834,7 @@ export function GoalTunnelSection() {
         const target = glRenderer.getRenderTarget(), autoClear = glRenderer.autoClear;
         const color = glRenderer.getClearColor(new THREE.Color()), alpha = glRenderer.getClearAlpha();
         const composerToScreen = composer.renderToScreen;
+        const originalNativeFormat = composer.renderTarget1.texture.type === THREE.UnsignedByteType;
         const mask = nativeLightMask.value, ledVisible = visorLed.mesh.visible;
         const oldPasses = [referenceBloom.enabled, outputPass.enabled, bloomPass.enabled];
         const oldOverlay = overlayPass.enabled, oldShards = shardsMesh?.visible ?? false;
@@ -1810,10 +1847,12 @@ export function GoalTunnelSection() {
           // Exercise emergence and its suit/environment programs too.
           tablet3D.group.visible = earthSystem.group.visible = true;
           optics.spaceHaloMesh.visible = optics.chromaticRingMesh.visible = optics.visorFlareMesh.visible = true;
+          setComposerNativeFormat(false);
           outputPass.enabled = bloomPass.enabled = true; referenceBloom.enabled = false;
           composer.render(0);
           tablet3D.group.visible = earthSystem.group.visible = false;
           optics.spaceHaloMesh.visible = optics.chromaticRingMesh.visible = optics.visorFlareMesh.visible = false;
+          setComposerNativeFormat(true);
           nativeLightMask.value = 1; outputPass.enabled = bloomPass.enabled = false; referenceBloom.enabled = true;
           for (const clone of clones) clone.root.visible = true;
           worlds.update(.4, 0, 1, true); worlds.blackUniforms.u_resolution.value.set(8, 8);
@@ -1835,6 +1874,7 @@ export function GoalTunnelSection() {
           if (mainAstro && oldAstronautParent) oldAstronautParent.add(mainAstro.root);
           nativeDisplayAlpha.value = oldDisplayAlpha;
           for (const [child, visible] of visibility) child.visible = visible;
+          setComposerNativeFormat(originalNativeFormat);
           composer.renderToScreen = composerToScreen; composer.setSize(fullW, fullH);
           glRenderer.setRenderTarget(target); glRenderer.autoClear = autoClear; glRenderer.setClearColor(color, alpha);
         }

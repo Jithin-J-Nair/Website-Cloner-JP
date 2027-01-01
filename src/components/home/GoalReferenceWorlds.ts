@@ -110,6 +110,20 @@ export function createGoalReferenceWorlds(track: <T extends { dispose: () => voi
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `varying vec2 vUv;uniform sampler2D source;void main(){gl_FragColor=texture2D(source,vUv);}` }));
   const copyQuad = new FullScreenQuad(copyMaterial); track({ dispose() { copyQuad.dispose(); } });
+  // Reference clone suits sample a blurred copy of the tunnel, never the raw
+  // high-frequency feedback. Two quarter-resolution passes keep it isolated
+  // from the recursive lighting target and avoid white specular speckling.
+  const cloneBlurTemp = track(new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.UnsignedByteType }));
+  const cloneBlur = track(new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.UnsignedByteType }));
+  const cloneEnvironment = { value: cloneBlur.texture as THREE.Texture | null };
+  const blurMaterial = track(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+    uniforms: { source: { value: null as THREE.Texture | null }, direction: { value: new THREE.Vector2() } },
+    vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `varying vec2 vUv;uniform sampler2D source;uniform vec2 direction;
+      void main(){vec4 c=texture2D(source,vUv)*0.227027;
+      c+=(texture2D(source,vUv+direction*1.384615)+texture2D(source,vUv-direction*1.384615))*0.316216;
+      c+=(texture2D(source,vUv+direction*3.230769)+texture2D(source,vUv-direction*3.230769))*0.070270;
+      gl_FragColor=c;}` }));
   const feedbackScene = new THREE.Scene();
   let feedbackClone: THREE.Group | undefined, disposed = false;
   track({ dispose() { disposed = true; feedbackScene.clear(); } });
@@ -174,7 +188,7 @@ export function createGoalReferenceWorlds(track: <T extends { dispose: () => voi
     if (failure?.status === "rejected") error = String(failure.reason);
   });
   return {
-    black, white, monitorStencilMask, blackUniforms, whiteUniforms, ready, setMonitorClip,
+    black, white, monitorStencilMask, blackUniforms, whiteUniforms, cloneEnvironment, ready, setMonitorClip,
     get blackReady() { return blackReady; }, get whiteReady() { return whiteReady; }, get error() { return error; },
     update(tunnel: number, shatter: number, time: number, reduced: boolean) {
       const r = goalWorldRatios(tunnel, shatter), b = r.black;
@@ -193,14 +207,24 @@ export function createGoalReferenceWorlds(track: <T extends { dispose: () => voi
       whiteUniforms.u_fbm.value.set(goalFbm(time + 311), goalFbm(time + 193), goalFbm(time + 77)).multiplyScalar(2 / .75);
       return r;
     },
-    captureFeedback(renderer: THREE.WebGLRenderer, source: THREE.Texture) {
+    captureFeedback(renderer: THREE.WebGLRenderer, source: THREE.Texture, updateCloneEnvironment = false) {
       if (!black.visible || disposed) return;
       const target = renderer.getRenderTarget(), autoClear = renderer.autoClear;
       try {
-        copyMaterial.uniforms.source.value = source; renderer.autoClear = false;
+        copyMaterial.uniforms.source.value = source; renderer.autoClear = false; copyQuad.material = copyMaterial;
         renderer.setRenderTarget(feedbackWrite); copyQuad.render(renderer);
         [feedbackRead, feedbackWrite] = [feedbackWrite, feedbackRead]; blackUniforms.u_feedbackTexture.value = feedbackRead.texture;
-      } finally { renderer.setRenderTarget(target); renderer.autoClear = autoClear; }
+        if (updateCloneEnvironment) {
+          for (const buffer of [cloneBlurTemp, cloneBlur]) if (buffer.width !== feedbackRead.width || buffer.height !== feedbackRead.height) buffer.setSize(feedbackRead.width, feedbackRead.height);
+          copyQuad.material = blurMaterial;
+          blurMaterial.uniforms.source.value = feedbackRead.texture;
+          blurMaterial.uniforms.direction.value.set(3 / feedbackRead.width, 0);
+          renderer.setRenderTarget(cloneBlurTemp); copyQuad.render(renderer);
+          blurMaterial.uniforms.source.value = cloneBlurTemp.texture;
+          blurMaterial.uniforms.direction.value.set(0, 3 / feedbackRead.height);
+          renderer.setRenderTarget(cloneBlur); copyQuad.render(renderer);
+        }
+      } finally { copyQuad.material = copyMaterial; renderer.setRenderTarget(target); renderer.autoClear = autoClear; }
     },
     renderFeedback(renderer: THREE.WebGLRenderer, camera: THREE.Camera, stable = false) {
       if (!black.visible || !feedbackClone || disposed) return;
