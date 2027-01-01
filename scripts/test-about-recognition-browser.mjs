@@ -29,27 +29,55 @@ try{
   const capture=async name=>{const image=await page.screenshot({path:path.join(out,`${width}-${name}.png`),timeout:120000});return image};
   if(process.env.EXPECTED_BUILD_SHA)assert.equal(await page.locator('#about').getAttribute('data-build-commit'),process.env.EXPECTED_BUILD_SHA);
   assert.equal(await section.locator('canvas').count(),1);
+  const bounds=await page.evaluate(async()=>{
+   const markup=await(await fetch('/sites/jithin/recognition-title.svg')).text();
+   const svg=new DOMParser().parseFromString(markup,'image/svg+xml').documentElement;
+   svg.style.cssText='position:absolute;visibility:hidden'; document.body.append(svg);
+   const rows=[...svg.querySelectorAll('path')].map(path=>{const b=path.getBBox();return {left:b.x,right:b.x+b.width,top:b.y,bottom:b.y+b.height};});svg.remove();
+   return rows;
+  });
+  assert.equal(bounds.length,4);
+  const sectionHeight=await section.evaluate(e=>e.getBoundingClientRect().height);
+  for(const row of bounds){
+   const center=(row.left+row.right)/2,span=row.right-row.left,band=sectionHeight/4;
+   const scale=Math.min(1.35*width/1440,.9*band/312.5);
+   let previous=Infinity;
+   for(const phase of [0,.25,.5,.75,1]){
+    const x=.025*width+span*scale*.5+.35*width*(1-phase);
+    assert.ok(x+(row.left-center)*scale>=width*.024,'first letter remains visible');
+    assert.ok(x<=previous+1e-7,'word does not move backwards during forward scroll');
+    previous=x;
+   }
+   assert.ok(row.top>=0&&row.bottom<=1250,'each row stays within the section artwork');
+  }
   assert.ok((await probe()).edges>1000,'real curved vector boundaries, not DOM text stroke');
-  assert.equal(await section.locator('.about-source-articles a').count(),3);
-  assert.equal(await section.locator('.about-source-talks li').count(),5);
+  assert.equal(await section.locator('.about-education-record').count(),2);
+  assert.equal(await section.locator('.about-source-repositories li').count(),13);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no horizontal overflow');
   const idle=await capture('idle');
   if(width>820){
-   // End the sweep INSIDE a vector stroke, not inside the huge G's counter
-   // or the blank area beyond MULTI on tall viewports. Derive the hit from the
-   // actual SVG path and the documented native row transform, not a fixed H%.
+   // Find a solid, visible stroke in the actual four-line title artwork.
    const target=await page.evaluate(async()=>{
-    const text=await(await fetch('/sites/lusion/about/award-title.svg')).text();
+    const text=await(await fetch('/sites/jithin/recognition-title.svg')).text();
     const svg=new DOMParser().parseFromString(text,'image/svg+xml');
-    const path=new Path2D(svg.querySelector('path').getAttribute('d'));
+    const paths=[...svg.querySelectorAll('path')].map(e=>new Path2D(e.getAttribute('d')));
     const context=document.createElement('canvas').getContext('2d');
-    const top=document.getElementById('about-award').getBoundingClientRect().top;
-    const progress=window.__recognitionProbe().progress;
-    const shift=Math.max(0,Math.min(1,(progress-(1/6)*.4)/.56))*.5;
-    const inside=(x,y)=>context.isPointInPath(path,(x/innerWidth+shift)/1.5*1438,(y-top)/(innerWidth*1250/1440)/1.5*1252);
-    for(let x=innerWidth*.84;x>innerWidth*.48;x-=8)for(let y=innerWidth*.21;y<innerWidth*.28;y+=6)
-     if([[0,0],[-9,0],[9,0],[0,-9],[0,9]].every(([dx,dy])=>inside(x+dx,y+dy)))return{x,y};
-    throw new Error('No solid WINNING stroke found for paint test');
+    const rect=document.getElementById('about-award').getBoundingClientRect();
+    const phases=window.__recognitionProbe().phases;
+    const centers=[580.211,713.312,544.628,508.511], spans=[1070.422,1336.623,999.257,927.021], band=rect.height/4;
+    for(let y=Math.floor(innerHeight*.40);y<innerHeight-30;y+=5){
+     const row=Math.floor((y-rect.top)/band);
+     if(row<0||row>=paths.length)continue;
+     const scale=Math.min(1.35*innerWidth/1440,.9*band/312.5);
+     const sy=(y-rect.top-(row+.5)*band)/scale+(row+.5)*312.5;
+     const phase=phases[row];
+     for(let x=innerWidth*.85;x>innerWidth*.4;x-=7){
+      const center=.025*innerWidth+spans[row]*scale*.5+.35*innerWidth*(1-phase);
+      const sx=(x-center)/scale+centers[row];
+      if([[0,0],[-8,0],[8,0],[0,-8],[0,8]].every(([dx,dy])=>context.isPointInPath(paths[row],sx+dx,sy+dy)))return{x,y};
+     }
+    }
+    throw new Error('No solid recognition-title stroke found for paint test');
    });
    await page.mouse.move(target.x-width*.36,target.y-30);
    for(let i=0;i<24;i++)await page.mouse.move(target.x-width*.36*(1-i/23),target.y-30*(1-i/23));
@@ -60,10 +88,23 @@ try{
    await section.dispatchEvent('pointermove',{pointerType:'touch',clientX:width*.5,clientY:height*.3});
    assert.equal((await probe()).pointer,false,'touch scrolling does not become mouse painting');
   }
+  // Each word must actually progress while its own band is in view, and
+  // reverse to the same pose. This catches left-bound clamps that pin a row.
+  for(let row=0;row<4;row++){
+   const band=sectionHeight/4;
+   const near=top+(row+.5)*band-height*.75;
+   const far=top+(row+.5)*band-height*.25;
+   await seek(near);const first=(await probe()).phases[row];
+   await seek(far);const second=(await probe()).phases[row];
+   assert.ok(second-first>.05,`row ${row} must visibly move while scrolling`);
+   await seek(near);const reversed=(await probe()).phases[row];
+   assert.ok(Math.abs(reversed-first)<.01,`row ${row} reverses to its earlier position`);
+  }
+  await seek(top+width*.11);
   const progress=(await probe()).progress;await seek(top+width*.5);assert.ok((await probe()).progress>progress,'per-row source scroll progression');
   await capture('articles');
-  await section.locator('.about-source-articles a').first().focus();
-  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('target')),'_blank');
+  await section.locator('#about-recognition-window').focus();
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'about-recognition-window');
   await seek(top+width*.11);
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
   const hidden=await probe();await page.waitForTimeout(250);assert.equal((await probe()).frames,hidden.frames);assert.equal((await probe()).pending,false);
@@ -75,12 +116,14 @@ try{
   await section.locator('canvas').evaluate(c=>{window.__awardsGL=c.getContext('webgl2').getExtension('WEBGL_lose_context');window.__awardsGL.loseContext()});
   await page.waitForFunction(()=>window.__recognitionProbe().state==='lost');
   assert.equal((await probe()).pending,false);
-  assert.equal(await section.locator('.about-source-monument>img').evaluate(e=>getComputedStyle(e).visibility),'visible');
+  assert.equal(await section.locator('.about-recognition-static').evaluate(e=>getComputedStyle(e).visibility),'visible');
   await page.evaluate(()=>window.__awardsGL.restoreContext());
   await page.waitForFunction(()=>window.__recognitionProbe().state==='ready',null,{timeout:120000});
   await seek(0);await page.waitForTimeout(200);const stopped=await probe();await page.waitForTimeout(250);
   assert.equal((await probe()).frames,stopped.frames,'offscreen clock is stopped');assert.equal((await probe()).pending,false);
-  await page.emulateMedia({reducedMotion:'reduce'});await seek(top+width*.11);await page.waitForTimeout(300);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const reducedTop=await section.evaluate(e=>e.getBoundingClientRect().top+scrollY);
+  await seek(reducedTop+width*.11);await page.waitForTimeout(300);
   await page.waitForFunction(()=>window.__recognitionProbe?.().state==='reduced'&&window.__recognitionProbe().frames>0&&!window.__recognitionProbe().pending);
   const reduced=await probe();await page.waitForTimeout(250);assert.equal((await probe()).frames,reduced.frames);assert.equal((await probe()).pending,false);
   assert.equal(await section.locator('canvas').count(),0,'reduced-motion fallback has no continuous GPU owner');

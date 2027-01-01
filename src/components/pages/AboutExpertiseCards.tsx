@@ -34,7 +34,9 @@ export function AboutExpertiseCards({ sectionRef, reducedMotion }: {
 }) {
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [active, setActive] = useState(0);
-  const cards = LUSION_ABOUT.capability.cards;
+  const cards = LUSION_ABOUT.capability.cards.map(card => card.title === "Tech"
+    ? { ...card, items: ["WebGL Development", "Front End Development", "MCP", "Interactive Installations", "Prompt Engineering"] }
+    : card);
 
   useEffect(() => {
     const section = sectionRef.current;

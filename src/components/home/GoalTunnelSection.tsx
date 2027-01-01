@@ -10,6 +10,7 @@ import { advanceCinematicProgress, cinematicRenderDpr, GOAL_CINEMATIC_SECONDS } 
 import { createGoalReferenceWorlds, createGoalGlassAnimationTextures, goalWorldRatios, goalWhiteFlightState, goalGlassState, sampleGoalBrownian, sampleGoalBrownianPhases, GOAL_WORLD_SCALE } from "./GoalReferenceWorlds";
 import { createGoalReferenceEnd, createGoalReferenceVisor } from "./GoalReferenceEnd";
 import { GoalReferenceBloomPass } from "./GoalReferenceBloomPass";
+import { createGoalReferenceCloneMaterial } from "./GoalReferenceCloneMaterial";
 import { GoalReferenceOverlayPass } from "./GoalReferenceOverlayPass";
 import { glassVertex, glassFragment } from "./GoalReferenceShaders";
 import { solarAcceptance, solarFocalScale, solarOcclusion } from "@/lib/solar-optics";
@@ -112,6 +113,8 @@ declare global {
         whiteInstances: number;
         blackOffset: number;
         bloomTechnique: "source-fft" | "emergence";
+        sceneTargetFormat: "rgba8" | "hdr";
+        cloneReflections: number;
         trussLoaded: boolean;
         shardsLoaded: boolean;
         portalFlash: number;
@@ -207,9 +210,6 @@ export function GoalTunnelSection() {
   const titleLineRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const fallbackPosterRef = useRef<HTMLDivElement | null>(null);
-  const playbackControlsRef = useRef<HTMLDivElement | null>(null);
-  const pausePlaybackRef = useRef<HTMLButtonElement | null>(null);
-  const skipPlaybackRef = useRef<HTMLButtonElement | null>(null);
   const tiltButtonRef = useRef<HTMLButtonElement | null>(null);
   const tiltStatusRef = useRef<HTMLSpanElement | null>(null);
 
@@ -395,6 +395,7 @@ export function GoalTunnelSection() {
     // -------------------------------------------------------------------------
     const nativeLightMask = { value: 0 };
     const nativeDisplayAlpha = { value: 0 };
+    const cloneVisibility = { value: 0 };
     let mainAstro: LoadedAstronautRig | null = null;
     const clones: LoadedAstronautRig[] = [];
     const visorLed = createGoalReferenceVisor(track);
@@ -526,7 +527,22 @@ export function GoalTunnelSection() {
         const cloneCount = 4;
         for (let c = 0; c < cloneCount; c++) {
           const cl = createClone();
-          applyNativeDisplayBridge(cl);
+          // Captured rigs share primary materials: clone the materials before
+          // installing additive tunnel reflections so the main suit is unchanged.
+          const cloneMaterials = new Map<THREE.Material, THREE.Material>();
+          cl.root.traverse(object => {
+            if (!(object instanceof THREE.Mesh)) return;
+            const replace = (original: THREE.Material) => {
+              let material = cloneMaterials.get(original);
+              if (!material) {
+                material = track(createGoalReferenceCloneMaterial(original, worlds.cloneEnvironment, cloneVisibility));
+                cloneMaterials.set(original, material);
+              }
+              return material;
+            };
+            object.material = Array.isArray(object.material) ? object.material.map(replace) : replace(object.material);
+          });
+          cl.materials = [...cloneMaterials.values()];
           cl.root.visible = false;
           applySuitJointPose(cl, SUIT_POSE_TUMBLE_SPREAD);
           scene.add(cl.root);
@@ -624,10 +640,11 @@ export function GoalTunnelSection() {
         // a second 130k-vertex lattice every normal-playback frame.
         const foreground = [...(mainAstro ? [mainAstro.root] : []), ...clones.map(clone => clone.root)];
         const visibility = foreground.map(object => object.visible), autoClear = renderer.autoClear;
+        const hasVisibleClones = clones.some(clone => clone.root.visible);
         try {
           for (const object of foreground) object.visible = false;
           renderArchitecture(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
-          worlds.captureFeedback(renderer, readBuffer.texture);
+          worlds.captureFeedback(renderer, readBuffer.texture, hasVisibleClones);
           worlds.black.visible = false;
           foreground.forEach((object, i) => { object.visible = visibility[i]; });
           renderer.setRenderTarget(readBuffer); renderer.autoClear = false; renderer.render(scene, camera);
@@ -647,6 +664,18 @@ export function GoalTunnelSection() {
       composer.addPass(overlayPass);
     }
 
+    // The captured post chain renders the tunnel scene into RGBA8 before it is
+    // downsampled for feedback and bloom. Emergence retains its HDR target.
+    // Switch only at the phase boundary; reset disposes the old ping-pong pair.
+    const setComposerNativeFormat = (native: boolean) => {
+      if (!composer) return;
+      const type = native ? THREE.UnsignedByteType : THREE.HalfFloatType;
+      if (composer.renderTarget1.texture.type === type) return;
+      const target = composer.renderTarget1.clone();
+      target.texture.type = type;
+      composer.reset(target);
+    };
+
     // -------------------------------------------------------------------------
     // Layout Measurement, Pointer Parallax, & Deterministic Scroll Choreography
     // -------------------------------------------------------------------------
@@ -662,16 +691,12 @@ export function GoalTunnelSection() {
     const endWords = Array.from(document.querySelectorAll<HTMLElement>("#home [data-home-end-word]"))
       .map(word => Array.from(word.querySelectorAll<HTMLElement>("[data-home-end-roll]")));
     let frameClock = performance.now();
-    let userPaused = false;
     let pipelineReady = Boolean(reducedMotion), pipelineWarmed = false;
     let pipelineWarmPromise: Promise<void> | null = null;
     let cancelPipelineWarmup = () => {};
     let restoreWarmCanvas = () => {};
     // Reduced motion avoids involuntary travel entirely: the established scrub remains available.
     // A live preference change also releases playback immediately (handled below).
-    const controls = playbackControlsRef.current;
-    const pauseButton = pausePlaybackRef.current;
-    const skipButton = skipPlaybackRef.current;
     type ScrollDriver = { stop: () => void; start: () => void;
       scrollTo: (y: number, o: { immediate: boolean; force: boolean }) => void };
     const scrollDriver = () => (window as unknown as { __lenis?: ScrollDriver }).__lenis;
@@ -695,11 +720,6 @@ export function GoalTunnelSection() {
       }
       cinematicTimeOffset = (performance.now() - startClock) * 0.001 - (playbackTimeOrigin + playbackProgress * GOAL_CINEMATIC_SECONDS);
       playbackState = "completed";
-      userPaused = false;
-      if (complete && controls?.contains(document.activeElement)) {
-        document.getElementById("end-section-title-link")?.focus({ preventScroll: true });
-      }
-      if (controls) controls.hidden = true;
       // Do not reopen scrolling behind an open navigation/reel overlay.
       const chrome = useStudioStore.getState();
       if (!chrome.menuOpen && !chrome.reelOpen) scrollDriver()?.start();
@@ -755,7 +775,7 @@ export function GoalTunnelSection() {
         cameraFov: 45, astronautRootNdc: [0, 0, 0], whiteFlightRatio: 0,
         noisePositionAmplitude: 0, glassFrame: 0, glassFragmentScale: 1,
         endLoaded: false, endDiamondCount: 0, endStickerCount: 0, endTime: 0, visorAtlasReady: false, ctaReveal: 0,
-        nativeWorldsReady: false, worldError: null, blackInstances: 0, whiteInstances: 0, blackOffset: 0, bloomTechnique: "emergence",
+        nativeWorldsReady: false, worldError: null, blackInstances: 0, whiteInstances: 0, blackOffset: 0, bloomTechnique: "emergence", sceneTargetFormat: "hdr", cloneReflections: 0,
         trussLoaded: false, shardsLoaded: false, portalFlash: 0, flashVisible: false,
         corridorTravel: 0, corridorVisible: false, corridorClipped: false,
         glazingLayers: 0, glassOpacity: 0, glassThickness: 0,
@@ -1055,7 +1075,7 @@ export function GoalTunnelSection() {
       // Stay active cleanly until `#footer-section` (`z-[32]`) completely covers the viewport!
       const activeEnd = m.endTop + m.endHeight + H * 1.05;
 
-      setTiltControl(sy >= m.emergenceStart && sy < m.endTop && !blockedByChrome() && docVisible);
+      setTiltControl(sy >= m.emergenceStart && sy < m.endTop + m.endHeight - H * 0.45 && !blockedByChrome() && docVisible);
       if (sy < activeStart || sy > activeEnd) {
         audioJourney.update(IDLE_JOURNEY);
         overlayEl.style.visibility = "hidden";
@@ -1649,9 +1669,10 @@ export function GoalTunnelSection() {
           optics.visorFlareMesh.visible = false;
         }
 
-        // Four full-suit clones separate during black .2→.4, then disappear
-        // for the white corridor. They are not green translucent orbiting ghosts.
+        // Four additive tunnel-lit reflections separate during black .2→.4,
+        // then disappear for the white corridor, as in the recorded sequence.
         const clonesShow = smoothstep(.2, .4, nativeRatios.black);
+        cloneVisibility.value = clonesShow;
         for (let c = 0; c < clones.length; c++) {
           const cl = clones[c];
           cl.root.visible = !inEmergencePhase && tTunnel < .815 && clonesShow > .001;
@@ -1702,6 +1723,7 @@ export function GoalTunnelSection() {
           solar.focalScale = optics.chromaticRingMat.uniforms.uFocalScale.value;
         }
       }
+      setComposerNativeFormat(!inEmergencePhase);
       gpuTimer?.begin(inEmergencePhase ? "solar" : tShatter > 0.18 ? "shatter" : tShatter > 0 ? "glass" : tTunnel > 0.845 ? "blue" : "vortex");
       glRenderer.info.reset();
       worlds.renderFeedback(glRenderer, camera, Boolean(reducedMotion));
@@ -1757,6 +1779,8 @@ export function GoalTunnelSection() {
         state.nativeWorldsReady = worlds.blackReady && worlds.whiteReady; state.worldError = worlds.error;
         state.blackInstances = worlds.blackReady ? 552 : 0; state.whiteInstances = worlds.whiteReady ? 32 : 0;
         state.blackOffset = worlds.blackUniforms.u_offsetZ.value; state.bloomTechnique = inEmergencePhase ? "emergence" : "source-fft";
+        state.sceneTargetFormat = composer?.renderTarget1.texture.type === THREE.UnsignedByteType ? "rgba8" : "hdr";
+        state.cloneReflections = clones.filter(clone => clone.root.visible).length;
         state.trussLoaded = worlds.blackReady;
         state.shardsLoaded = shardsMesh !== null;
         state.shardSidewallsLoaded = false; state.shardSidewallTriangles = 0;
@@ -1798,6 +1822,7 @@ export function GoalTunnelSection() {
         const target = glRenderer.getRenderTarget(), autoClear = glRenderer.autoClear;
         const color = glRenderer.getClearColor(new THREE.Color()), alpha = glRenderer.getClearAlpha();
         const composerToScreen = composer.renderToScreen;
+        const originalNativeFormat = composer.renderTarget1.texture.type === THREE.UnsignedByteType;
         const mask = nativeLightMask.value, ledVisible = visorLed.mesh.visible;
         const oldPasses = [referenceBloom.enabled, outputPass.enabled, bloomPass.enabled];
         const oldOverlay = overlayPass.enabled, oldShards = shardsMesh?.visible ?? false;
@@ -1810,10 +1835,12 @@ export function GoalTunnelSection() {
           // Exercise emergence and its suit/environment programs too.
           tablet3D.group.visible = earthSystem.group.visible = true;
           optics.spaceHaloMesh.visible = optics.chromaticRingMesh.visible = optics.visorFlareMesh.visible = true;
+          setComposerNativeFormat(false);
           outputPass.enabled = bloomPass.enabled = true; referenceBloom.enabled = false;
           composer.render(0);
           tablet3D.group.visible = earthSystem.group.visible = false;
           optics.spaceHaloMesh.visible = optics.chromaticRingMesh.visible = optics.visorFlareMesh.visible = false;
+          setComposerNativeFormat(true);
           nativeLightMask.value = 1; outputPass.enabled = bloomPass.enabled = false; referenceBloom.enabled = true;
           for (const clone of clones) clone.root.visible = true;
           worlds.update(.4, 0, 1, true); worlds.blackUniforms.u_resolution.value.set(8, 8);
@@ -1835,6 +1862,7 @@ export function GoalTunnelSection() {
           if (mainAstro && oldAstronautParent) oldAstronautParent.add(mainAstro.root);
           nativeDisplayAlpha.value = oldDisplayAlpha;
           for (const [child, visible] of visibility) child.visible = visible;
+          setComposerNativeFormat(originalNativeFormat);
           composer.renderToScreen = composerToScreen; composer.setSize(fullW, fullH);
           glRenderer.setRenderTarget(target); glRenderer.autoClear = autoClear; glRenderer.setClearColor(color, alpha);
         }
@@ -1903,10 +1931,8 @@ export function GoalTunnelSection() {
           playbackProgress = 0;
           playbackRuns++;
           scrollDriver()?.stop();
-          if (controls) controls.hidden = false;
-          if (pauseButton) { pauseButton.textContent = "Pause"; pauseButton.setAttribute("aria-label", "Pause cinematic"); }
         } else if (playing()) {
-          const paused = userPaused || blockedByChrome();
+          const paused = blockedByChrome();
           if (!paused && playbackState !== "paused") playbackProgress = advanceCinematicProgress(playbackProgress, elapsedSeconds);
           playbackState = paused ? "paused" : "playing";
         }
@@ -2016,6 +2042,12 @@ export function GoalTunnelSection() {
       tiltButton.setAttribute("aria-label", state === "on" ? "Turn off cinematic device motion" : "Enable cinematic device motion");
       if (tiltStatus) tiltStatus.textContent = state === "on" ? "Cinematic device motion enabled." : state === "denied" ? "Device motion permission denied." : state === "unavailable" ? "Device motion is unavailable." : "";
     };
+    const enableAvailableTilt = () => {
+      if (!tiltSupported()) return;
+      const sensor = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
+      if (typeof sensor.requestPermission !== "function") { tiltEnabled = true; clearTilt(); updateTiltButton("on"); }
+    };
+    enableAvailableTilt();
     const onTiltToggle = async () => {
       if (tiltEnabled) { tiltEnabled = false; clearTilt(); updateTiltButton("off"); ensureLoop(); return; }
       if (!tiltSupported()) { updateTiltButton("unavailable"); return; }
@@ -2058,17 +2090,6 @@ export function GoalTunnelSection() {
       ensureLoop();
     };
 
-    const onPausePlayback = () => {
-      if (!playing()) return;
-      userPaused = !userPaused;
-      if (pauseButton) {
-        pauseButton.textContent = userPaused ? "Resume" : "Pause";
-        pauseButton.setAttribute("aria-label", userPaused ? "Resume cinematic" : "Pause cinematic");
-      }
-      frameClock = performance.now();
-      ensureLoop();
-    };
-    const onSkipPlayback = () => { releasePlayback(true); ensureLoop(); };
     const onScrollInput = (event: WheelEvent | TouchEvent) => {
       // Leave menus, browser zoom and interactive controls alone.
       if (event instanceof WheelEvent && event.ctrlKey) return;
@@ -2077,6 +2098,8 @@ export function GoalTunnelSection() {
     };
     const onScrollKey = (event: KeyboardEvent) => {
       if (!playing() || blockedByChrome() || event.ctrlKey || event.metaKey || event.altKey) return;
+      // Keep a keyboard escape from autonomous playback without adding visual controls.
+      if (event.key === "Escape") { releasePlayback(true); ensureLoop(); return; }
       if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable]")) return;
       if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) event.preventDefault();
     };
@@ -2104,11 +2127,9 @@ export function GoalTunnelSection() {
       }
       pipelineReady = Boolean(reducedMotion) || pipelineWarmed;
       if (window.__goalAstronautTelemetry) window.__goalAstronautTelemetry.pipelineReady = pipelineReady;
-      if (!reducedMotion) void warmPipeline();
+      if (!reducedMotion) { enableAvailableTilt(); void warmPipeline(); }
       onResize(); // Preference changes also restore the full static inspection resolution.
     };
-    pauseButton?.addEventListener("click", onPausePlayback);
-    skipButton?.addEventListener("click", onSkipPlayback);
     window.addEventListener("wheel", onScrollInput, { passive: false });
     window.addEventListener("touchmove", onScrollInput, { passive: false });
     window.addEventListener("keydown", onScrollKey);
@@ -2152,8 +2173,6 @@ export function GoalTunnelSection() {
       restoreWarmCanvas();
       unsubscribeChrome();
       glRenderer.domElement.removeEventListener("webglcontextlost", onContextLost);
-      pauseButton?.removeEventListener("click", onPausePlayback);
-      skipButton?.removeEventListener("click", onSkipPlayback);
       window.removeEventListener("wheel", onScrollInput);
       window.removeEventListener("touchmove", onScrollInput);
       window.removeEventListener("keydown", onScrollKey);
@@ -2201,16 +2220,6 @@ export function GoalTunnelSection() {
       aria-label="Our Goal"
       className="relative w-full bg-[#eff0f9] text-[#111319]"
     >
-      <div
-        ref={playbackControlsRef}
-        hidden
-        role="group"
-        aria-label="Cinematic controls"
-        className="fixed bottom-6 right-5 z-[45] rounded-full border border-white/20 bg-[#080d29]/85 px-2 text-xs text-white backdrop-blur-md sm:right-8"
-      >
-        <button ref={pausePlaybackRef} type="button" aria-label="Pause cinematic" className="min-h-11 min-w-16 rounded-full px-3 focus-visible:outline-2 focus-visible:outline-cyan-200">Pause</button>
-        <button ref={skipPlaybackRef} type="button" aria-label="Skip cinematic" className="min-h-11 min-w-16 rounded-full px-3 focus-visible:outline-2 focus-visible:outline-cyan-200">Skip</button>
-      </div>
       <button ref={tiltButtonRef} type="button" hidden aria-pressed="false" aria-label="Enable cinematic device motion"
         className="fixed bottom-6 left-5 z-[45] min-h-11 rounded-full border border-white/20 bg-[#080d29]/85 px-4 text-xs text-white backdrop-blur-md focus-visible:outline-2 focus-visible:outline-cyan-200">ENABLE MOTION</button>
       <span ref={tiltStatusRef} className="sr-only" role="status" />

@@ -474,17 +474,14 @@ function AboutWhoExperience({
       if (disposed || contextLost || assetsFailed) return;
       const rect = sectionEl.getBoundingClientRect();
       const onStage = rect.bottom > 0 && rect.top < window.innerHeight;
-      // Keep RAF alive while the sticky stage is in view even if chrome blocks a
-      // frame — stopping redraws is what lets the canvas flash solid black.
-      if (!docVisible || chromeBlocked() || !onStage) {
-        if (onStage && !reducedMotion) rafId = window.requestAnimationFrame(tick);
-        return;
-      }
+      // preserveDrawingBuffer retains the last frame during an overlay. Sleep
+      // completely; the chrome/visibility/scroll listeners wake the owner.
+      if (!docVisible || chromeBlocked() || !onStage) return;
       const now = performance.now(), elapsed = Math.max(0, (now - lastTime) / 1000), dt = Math.min(.08, elapsed);
       lastTime = now;
-      // Scene time follows active elapsed time; the GPU integrator bounds substeps.
-      // Keep the bounded dt only for damping; ensureLoop resets lastTime after sleep.
-      if (!reducedMotion) sceneTime += elapsed;
+      // Keep the rock and rig clocks in the same bounded time domain as the
+      // particle simulation. A blocked/slow frame must not skip whole poses.
+      if (!reducedMotion) sceneTime += dt;
       frameTimes.push(elapsed * 1000); if (frameTimes.length > 180) frameTimes.shift();
       targetScrollY = window.scrollY;
       const diff = targetScrollY - smoothScrollY;
@@ -1092,7 +1089,11 @@ export function AboutPageView() {
         const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         depth = Math.max(0, Math.min(1, window.scrollY / max));
       }
-      lease.update({ depth });
+      // Switch at the expertise entrance and keep the home bed through the
+      // remainder of About; reversing above this boundary restores its score.
+      const capability = capabilityBandRef.current;
+      const lofi = Boolean(capability && capability.getBoundingClientRect().top <= window.innerHeight * 0.5);
+      lease.update({ depth, lofi });
     };
     const schedule = () => { if (!raf) raf = window.requestAnimationFrame(publish); };
     publish();

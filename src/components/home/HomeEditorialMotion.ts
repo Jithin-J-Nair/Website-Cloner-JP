@@ -85,7 +85,12 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
     const project=LUSION_HOME.featured.projects[c.index];
     void Promise.all([loadTexture(project.thumbnail),loadTexture(project.depthMap)]).then(([image,depth])=>{
       if(disposed)return;
-      c.mesh=new THREE.Mesh(plane(),material(editorialProjectVertex,editorialProjectFragment,{
+      // Venom's strands attach to its DOM perimeter, so its visual mask must
+      // remain fixed to the same perimeter even while the image ripples.
+      const fragment = c.el.dataset.nonNavigable === "true"
+        ? editorialProjectFragment.replace("getRoundedCornerMask(baseUv,", "getRoundedCornerMask(v_uv,")
+        : editorialProjectFragment;
+      c.mesh=new THREE.Mesh(plane(),material(editorialProjectVertex,fragment,{
         u_domXY:{value:new THREE.Vector2()},u_domWH:{value:new THREE.Vector2()},u_rotation:{value:0},u_padding:{value:new THREE.Vector2(c.index%2?0:1000,c.index%2?1000:0)},u_texture:{value:image},u_depthTexture:{value:depth},u_textureSize:{value:new THREE.Vector2(project.thumbnailWidth,project.thumbnailHeight)},u_colorBg:{value:new THREE.Color(project.colorBg)},u_showRatio:{value:0},u_activeRatio:{value:0},u_shiftXY:{value:new THREE.Vector2()},u_focusPos:{value:new THREE.Vector3(0,0,-1)},u_time:{value:0},u_zoomRatio:{value:1},u_dofRangeOffset:{value:0},u_saturation:{value:0},u_brightness:{value:0},u_borderRatio:{value:0},u_rippleStrength:{value:0},u_resolution:{value:new THREE.Vector2()},u_globalRadius:{value:12},
       },{PARALLAX_SAMPLES:12,BLUR_SAMPLES:6}));c.mesh.frustumCulled=false;c.mesh.renderOrder=3;scene.add(c.mesh);schedule();
     }).catch(()=>{c.failed=true;c.stage.dataset.depthFailed="true";schedule();});
@@ -109,7 +114,7 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
     for(const el of [hero,heroHeading,heroStage,heroCue,reel,title,content,thumb,outer,stage,featured,featuredTitle,disclaimer,archiveCta,...cardStates.flatMap(c=>[c.el,c.stage])]) {
       if(!el)continue;const r=el.getBoundingClientRect();boxes.set(el,{left:r.left,top:r.top+scrollY,width:r.width,height:r.height});
     }
-    if(renderer){renderer.setPixelRatio(homeRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,false);}
+    if(renderer){renderer.setPixelRatio(homeRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,true);}
     camera.right=vw;camera.bottom=-vh;camera.updateProjectionMatrix();dirty=false;
   };
   let lastY=scrollY, scrollStrength=0;
@@ -199,13 +204,14 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
       if(!c.mesh)continue;
       c.mesh.visible=on&&!reelOpen&&!failed;
       if(!c.mesh.visible)continue;
-      const u=c.mesh.material.uniforms, progress=reduced?1:expoOut(fit(c.time,0,1.5)),entrance=reduced?1:expoOut(fit(c.time,0,2));
+      const alignedVenom=c.el.dataset.nonNavigable === "true";
+      const u=c.mesh.material.uniforms, progress=reduced||alignedVenom?1:expoOut(fit(c.time,0,1.5)),entrance=reduced||alignedVenom?1:expoOut(fit(c.time,0,2));
       (u.u_domXY.value as THREE.Vector2).set(r.left+(1-entrance)*((c.index%2)-.5)*-vw*.1,r.top-y);(u.u_domWH.value as THREE.Vector2).set(r.width,r.height);
       const burst=hovered? (1-fit(c.hover,0,.3))*r.height*.75 : 0;
       const tx=hovered?-(pointerX-r.left-r.width*.5+Math.cos(now*.02)*burst)/r.width*r.height:0,ty=hovered?(pointerY-(r.top-y)-r.height*.5-Math.sin(now*.03)*burst):0;
       if(reduced){for(const s of [c.focusX,c.focusY,c.focusZ,c.zoom]){s.velocity=0;}c.focusX.value=0;c.focusY.value=0;c.focusZ.value=-1;c.zoom.value=0;}
       else{stepEditorialSpring(c.focusX,tx,dt,1,.6,2);stepEditorialSpring(c.focusY,ty,dt,1,.6,2);stepEditorialSpring(c.focusZ,hovered?.5:-1,dt,1,.6,2);stepEditorialSpring(c.zoom,hovered?1:0,dt,2.2,.7,3);}
-      (u.u_shiftXY.value as THREE.Vector2).set(reduced?0:c.shiftX,reduced?0:c.shiftY);(u.u_focusPos.value as THREE.Vector3).set(c.focusX.value,c.focusY.value,c.focusZ.value);u.u_globalRadius.value=borderRadius;u.u_zoomRatio.value=c.zoom.value;u.u_dofRangeOffset.value=-.5*c.dof;u.u_showRatio.value=progress;u.u_rippleStrength.value=reduced?0:Math.min(.15,scrollStrength*.5);(u.u_resolution.value as THREE.Vector2).set(vw*(renderer?.getPixelRatio()||1),vh*(renderer?.getPixelRatio()||1));
+      (u.u_shiftXY.value as THREE.Vector2).set(reduced?0:c.shiftX,reduced?0:c.shiftY);(u.u_focusPos.value as THREE.Vector3).set(c.focusX.value,c.focusY.value,c.focusZ.value);u.u_globalRadius.value=alignedVenom?(parseFloat(getComputedStyle(c.stage).borderTopLeftRadius)||0):borderRadius;u.u_zoomRatio.value=c.zoom.value;u.u_dofRangeOffset.value=-.5*c.dof;u.u_showRatio.value=progress;u.u_rippleStrength.value=reduced?0:Math.min(.15,scrollStrength*.5);(u.u_resolution.value as THREE.Vector2).set(vw*(renderer?.getPixelRatio()||1),vh*(renderer?.getPixelRatio()||1));
       u.u_rotation.value=reduced?0:(1-entrance)*((c.index%2)-.5)*.1;
       c.stage.dataset.depthReady="true";c.stage.dataset.focus=`${c.focusX.value.toFixed(3)},${c.focusY.value.toFixed(3)},${c.zoom.value.toFixed(4)}`;drawn++;
     }

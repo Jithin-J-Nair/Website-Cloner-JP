@@ -27,7 +27,7 @@ const blurFragment = `uniform sampler2D uTexture;uniform vec2 uDelta;varying vec
     c+=(texture2D(uTexture,vUv+uDelta*1.384615)+texture2D(uTexture,vUv-uDelta*1.384615))*.316216;
     c+=(texture2D(uTexture,vUv+uDelta*3.230769)+texture2D(uTexture,vUv-uDelta*3.230769))*.070270;gl_FragColor=c;}`;
 const titleVertex = `
-  uniform vec2 uViewport;uniform float uTop,uScrollRatio,uRadius;varying vec2 vNode;
+  uniform vec2 uViewport;uniform vec4 uRowPhases;uniform float uTop,uRadius,uTitleHeight;varying vec2 vNode;
   #ifdef IS_EDGE
   attribute vec2 aStart,aEnd;
   #endif
@@ -37,14 +37,19 @@ const titleVertex = `
     #else
       vec2 source=position.xy;
     #endif
-    // The four authored lines occupy separate 312.5-unit bands. Use one
-    // offset per entire line so curves and edge capsules cannot shear apart.
-    float row=floor(source.y/312.5)/4.;
-    vec2 p=source/vec2(1440.,1250.)*1.5;
-    p.x-=clamp((uScrollRatio-row*.4)/.56,0.,1.)*.5;
-    vec2 pixel=p*vec2(uViewport.x,uViewport.x*1250./1440.);pixel.y+=uTop;
+    // Preserve the larger original proportions and leftward scroll motion.
+    // Keep the leading letter on screen even when the trailing edge overflows.
+    float rowIndex=clamp(floor(source.y/312.5),0.,3.);
+    float centerX=rowIndex<.5?580.211:rowIndex<1.5?713.312:rowIndex<2.5?544.628:508.511;
+    float span=rowIndex<.5?1070.422:rowIndex<1.5?1336.623:rowIndex<2.5?999.257:927.021;
+    float band=uTitleHeight/4.;
+    float scale=min(1.35*uViewport.x/1440.,.9*band/312.5);
+    float phase=rowIndex<.5?uRowPhases.x:rowIndex<1.5?uRowPhases.y:rowIndex<2.5?uRowPhases.z:uRowPhases.w;
+    float center=.025*uViewport.x+span*scale*.5+.35*uViewport.x*(1.-phase);
+    vec2 pixel=vec2(center+(source.x-centerX)*scale,
+                    uTop+(rowIndex+.5)*band+(source.y-(rowIndex+.5)*312.5)*scale);
     #ifdef IS_EDGE
-      vec2 ab=(aStart-aEnd)*vec2(1.,1250./1440.*1438./1252.);float angle=atan(ab.y,ab.x)+1.5707963;
+      vec2 ab=(aStart-aEnd)*scale;float angle=atan(ab.y,ab.x)+1.5707963;
       float s=sin(angle),c=cos(angle);vNode=mat2(c,-s,s,c)*(position.xy*vec2(1.,step(.5,abs(position.y))));pixel+=vNode*uRadius;
     #else
       vNode=vec2(0.);
@@ -95,6 +100,13 @@ export function createRecognitionEdges(geometry: THREE.BufferGeometry) {
   return result;
 }
 
+/** A row moves while it crosses the viewport, independent of the sticky canvas origin. */
+export function recognitionRowPhases(top: number, sectionHeight: number, viewportHeight: number): [number, number, number, number] {
+  const band = Math.max(1, sectionHeight) / 4, height = Math.max(1, viewportHeight);
+  const phase = (index: number) => THREE.MathUtils.clamp((height + band * .5 - (top + (index + .5) * band)) / (height + band), 0, 1);
+  return [phase(0), phase(1), phase(2), phase(3)];
+}
+
 /** No clock/listeners here. The recognition component owns the sole RAF and
  * supplies viewport, scroll, pointer and lifetime to all four GPU targets. */
 export function createAboutRecognitionPaint(renderer: THREE.WebGLRenderer, svg: string, gradient: THREE.Texture) {
@@ -112,7 +124,7 @@ export function createAboutRecognitionPaint(renderer: THREE.WebGLRenderer, svg: 
   const titleUniforms = {
     uPaint: { value: current.texture }, uGradient: { value: gradient }, uViewport: { value: new THREE.Vector2(1, 1) },
     uResolution: { value: new THREE.Vector2(1, 1) }, uTop: { value: 0 }, uTime: { value: .5 },
-    uScrollRatio: { value: 0 }, uRadius: { value: 1 }, uInvert: { value: 0 },
+    uScrollRatio: { value: 0 }, uRowPhases: { value: new THREE.Vector4() }, uTitleHeight: { value: 1 }, uRadius: { value: 1 }, uInvert: { value: 0 },
   };
   gradient.wrapS = gradient.wrapT = THREE.RepeatWrapping; gradient.minFilter = THREE.LinearFilter;
   const paintMaterial = new THREE.ShaderMaterial({ uniforms: paintUniforms, vertexShader: passVertex, fragmentShader: paintFragment, depthTest: false, depthWrite: false });
@@ -147,9 +159,10 @@ export function createAboutRecognitionPaint(renderer: THREE.WebGLRenderer, svg: 
       paintUniforms.uSize.value.set(qw, qh); titleUniforms.uViewport.value.set(w, h); titleUniforms.uResolution.value.set(w * dpr, h * dpr);
       titleUniforms.uRadius.value = Math.max(1, w / 1200); clear();
     },
-    update(dt: number, top: number, sectionHeight: number, scroll: number, pointer: { x: number; y: number; active: boolean }, reduced: boolean, invert: number) {
+    update(dt: number, top: number, sectionHeight: number, scroll: number, pointer: { x: number; y: number; active: boolean }, reduced: boolean, invert: number, viewportTop: number) {
       const step = Math.min(3, Math.max(.01, dt * 60));
-      titleUniforms.uTop.value = top; titleUniforms.uInvert.value = invert;
+      titleUniforms.uTop.value = top; titleUniforms.uTitleHeight.value = sectionHeight; titleUniforms.uInvert.value = invert;
+      titleUniforms.uRowPhases.value.fromArray(recognitionRowPhases(viewportTop, sectionHeight, height));
       const ratio = Math.min(0, (height - top) / sectionHeight - 1) + Math.max(0, -top / sectionHeight);
       titleUniforms.uScrollRatio.value = reduced ? .5 : THREE.MathUtils.clamp((ratio + .75) / 1.5, 0, 1);
       if (!reduced) titleUniforms.uTime.value += dt;

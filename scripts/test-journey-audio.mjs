@@ -29,7 +29,7 @@ try {
   class Node {
     connections=[];gain=new Param();frequency=new Param();Q=new Param();threshold=new Param();knee=new Param();ratio=new Param();attack=new Param();release=new Param();
     connect(n){this.connections.push(n);return n;}disconnect(){this.connections=[];}
-    start(at){this.startAt=at;this.started=(this.started||0)+1;assert.equal(this.started,1);}
+    start(at,offset=0){this.startAt=at;this.startOffset=offset;this.started=(this.started||0)+1;assert.equal(this.started,1);}
     stop(){this.stopped=true;this.onended?.();}
   }
   class Context {
@@ -95,14 +95,17 @@ try {
   engine.setHeld(true);await tick();assert.equal(ctx.filters[1].frequency.calls.at(-1)[1],650);assert.equal(engine.snapshot().cutoff,cutoff);
   for(const event of ['pointerup','pointercancel','lostpointercapture','blur']){engine.setHeld(true);await tick();window.dispatchEvent(new Event(event));await tick();assert.equal(engine.snapshot().held,false);assert.equal(ctx.filters[1].frequency.calls.at(-1)[1],11000);assert.equal(engine.snapshot().cutoff,cutoff);}
   console.log('PASS composable hold API and every interruption release; production pointer-down intentionally unbound');
-  // Forward vortex enter → flash → blue rush → glass tension → shatter.
+  // Forward vortex enter → flash → silent blue transition → glass tension → shatter.
   journey.update(input({emergence:true}));await tick();
   journey.update(input({tunnel:.4}));await tick();
   assert.ok(engine.snapshot().events.some(e=>e.type==='vortex-enter'));
   journey.update(input({tunnel:.822}));await tick();
   assert.ok(engine.snapshot().events.some(e=>e.type==='vortex-flash'));
+  const beforeBlue=ctx.sources.length;
   journey.update(input({tunnel:.94}));await tick();
-  assert.ok(engine.snapshot().events.some(e=>e.type==='blue-rush'));
+  assert.equal(engine.snapshot().stage,'blue');
+  assert.equal(ctx.sources.length,beforeBlue,'blue corridor must not start a sound effect');
+  assert.ok(!engine.snapshot().events.some(e=>e.type==='blue-rush'));
   journey.update(input({tunnel:1,drop:.18}));await tick();
   assert.ok(engine.snapshot().events.some(e=>e.type==='glass-tension'));
   journey.update(input({tunnel:1,drop:.2}));await tick();journey.update(input({tunnel:1,drop:.4,fractureVisible:true}));await tick();assert.equal(engine.snapshot().fractureEvents,1);
@@ -123,7 +126,7 @@ try {
   const about=engine.acquireAbout();about.update({depth:.7});await tick();
   assert.equal(engine.snapshot().aboutActive,true);assert.ok(Math.abs(engine.snapshot().aboutDepth-.7)<1e-9);
   assert.equal(ctx.gains[1].gain.calls.at(-1)[1],0,'journey music ducked on About');
-  assert.ok(ctx.gains[3].gain.calls.at(-1)[1]>0.3,'about bed audible');
+  assert.equal(ctx.gains[3].gain.calls.at(-1)[1],0,'old About bed stays silent if replacement is unavailable');
   assert.equal(lofiGainNode.gain.calls.at(-1)[1],0,'lofi quiet on About');
   engine.setPouring(true);await tick();assert.equal(engine.snapshot().pouring,true);assert.ok(ctx.gains[4].gain.calls.at(-1)[1]>0.1);
   engine.setPouring(false);about.release();await tick();assert.equal(engine.snapshot().aboutActive,false);assert.equal(engine.snapshot().pouring,false);
@@ -190,6 +193,76 @@ try {
   assert.equal(raceContext.sources.filter(source=>source.loop).length,8);
   race.dispose();globalThis.fetch=originalFetch;
   console.log('PASS default music load retries after mute/unlock and does not expose a synthesized home hum');
+  // The About bed uses the requested track, not the procedural fallback.
+  const aboutFetch=globalThis.fetch;
+  const aboutRequests=[];
+  globalThis.fetch=async url => {
+    aboutRequests.push(String(url));
+    if (String(url).includes('sub_clair-horror-suspense-647168.mp3')) return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)};
+    throw new Error('other optional audio unavailable');
+  };
+  const aboutContext=new Context();
+  const requestedAbout=aboutContext.createBuffer(2,960000,48000);
+  aboutContext.decodeAudioData=async()=>requestedAbout;
+  const aboutEngine=new JourneySoundEngine(()=>aboutContext), aboutLease=aboutEngine.acquireAbout();
+  for(let i=0;i<20;i++) await tick();
+  assert.ok(aboutRequests.some(url=>url.endsWith('/sub_clair-horror-suspense-647168.mp3')));
+  assert.equal(aboutEngine.aboutSource.buffer,requestedAbout);
+  assert.equal(aboutEngine.aboutSource.loop,true);
+  assert.equal(aboutEngine.aboutSource.startOffset,18,'About track starts at 0:18');
+  assert.equal(aboutEngine.aboutSource.loopStart,18,'About track loops from 0:18');
+  assert.ok(aboutContext.gains[3].gain.calls.at(-1)[1]>0.3,'requested About bed audible');
+  const originalAboutSource=aboutEngine.aboutSource;
+  aboutLease.update({depth:.2,lofi:true}); await tick();
+  assert.equal(aboutEngine.snapshot().aboutLofi,true);
+  assert.equal(aboutContext.gains[3].gain.calls.at(-1)[1],0,'About track fades out at expertise');
+  assert.equal(aboutContext.gains[5].gain.calls.at(-1)[1],.34,'home lofi fades in at expertise');
+  assert.equal(aboutEngine.aboutSource,originalAboutSource,'About source is not restarted');
+  aboutLease.update({depth:.2,lofi:false}); await tick();
+  assert.ok(aboutContext.gains[3].gain.calls.at(-1)[1]>.3,'reverse restores About music');
+  assert.equal(aboutContext.gains[5].gain.calls.at(-1)[1],0,'reverse ducks home lofi');
+  aboutLease.release(); await tick();
+  assert.equal(aboutContext.gains[3].gain.calls.at(-1)[1],0,'About bed stops outside About');
+  assert.equal(aboutEngine.snapshot().aboutLofi,false);
+  const secondAboutLease=aboutEngine.acquireAbout(); await tick();
+  assert.notEqual(aboutEngine.aboutSource,originalAboutSource,'re-entering About resets its cue');
+  assert.equal(aboutEngine.aboutSource.startOffset,18,'re-entry begins at 0:18');
+  secondAboutLease.release(); await tick();
+  aboutEngine.dispose(); globalThis.fetch=aboutFetch;
+  console.log('PASS requested About music loads, loops and follows About lease');
+
+  // User-supplied tunnel music is separate from both the home loop and glass effects.
+  const savedFetch=globalThis.fetch;
+  globalThis.fetch=async url => String(url).includes('6.46.30%20PM.mpeg')
+    ? {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}
+    : Promise.reject(new Error('other optional audio unavailable'));
+  const tunnelContext=new Context();
+  tunnelContext.decodeAudioData=async()=>tunnelContext.createBuffer(1,480000,48000);
+  const tunnelEngine=new JourneySoundEngine(()=>tunnelContext), tunnelJourney=tunnelEngine.acquireJourney();
+  tunnelEngine.setEnabled(true);
+  for(let i=0;i<12;i++) await tick();
+  assert.ok(tunnelEngine.tunnelBuffer, 'tunnel track loads independently');
+  assert.equal(tunnelEngine.tunnelSource,null, 'no tunnel track on home');
+  tunnelJourney.update(input({tunnel:.1})); await tick();
+  const firstTunnel=tunnelEngine.tunnelSource;
+  assert.ok(firstTunnel && !firstTunnel.loop, 'track starts once on tunnel entry');
+  assert.equal(tunnelContext.gains[6].gain.calls.at(-1)[1],0, 'procedural tunnel bed is replaced');
+  tunnelContext.currentTime=2;
+  tunnelEngine.setOverlayPaused(true); await tick();
+  assert.equal(tunnelEngine.tunnelSource,null); assert.equal(tunnelEngine.tunnelOffset,2);
+  tunnelEngine.setOverlayPaused(false); await tick();
+  assert.ok(tunnelEngine.tunnelSource && tunnelEngine.tunnelSource!==firstTunnel, 'resumes without restart');
+  assert.equal(tunnelEngine.tunnelOffset,2);
+  tunnelJourney.update(input({tunnel:1,drop:.18})); await tick();
+  assert.equal(tunnelEngine.tunnelSource,null, 'track ends before glass');
+  assert.equal(tunnelEngine.tunnelOffset,0);
+  tunnelJourney.update(input({tunnel:1,drop:.4,fractureVisible:true})); await tick();
+  assert.equal(tunnelEngine.snapshot().fractureEvents,1, 'glass impact remains independent');
+  tunnelJourney.update(input({tunnel:.2})); await tick();
+  assert.ok(tunnelEngine.tunnelSource, 're-entering tunnel starts a fresh track');
+  tunnelJourney.release(); await tick(); assert.equal(tunnelEngine.tunnelSource,null);
+  tunnelEngine.dispose(); globalThis.fetch=savedFetch;
+  console.log('PASS tunnel music entry, pause/resume, glass handoff, re-entry and cleanup');
   globalThis.window=oldWindow;globalThis.document=oldDocument;
   console.log('PASS unsupported/rejected context fallback; liquid hover voices; original finite, bounded, distinct looping stems; no audio URL/decode dependency');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}

@@ -4,7 +4,7 @@ Royalty-free Mixkit Sound Effects (Mixkit License — free for commercial / pers
 
 | File | Mixkit preview IDs used | Role |
 |---|---|---|
-| `about-bed.ogg` | `2465` + `2488` (layered, truncated, loudnorm) | Lunar / void About ambient — **not** nature |
+| `about-bed.ogg` | `2465` + `2488` (layered, truncated, loudnorm) | Archived; replaced for About by user-supplied `media-bundle/audios/sub_clair-horror-suspense-647168.mp3` |
 | `vortex-whoosh.ogg` | Mixkit whoosh bank | Archived; not used for shaft entry |
 | `vortex-breakthrough.ogg` | `1489` + `1714` + `787` (pre-lunar2 composite) | Archived; not used for breakthrough |
 | `blue-rush.ogg` | `1492` | Blue corridor entry |

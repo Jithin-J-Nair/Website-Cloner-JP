@@ -5,13 +5,14 @@ import { launchMotionBrowser } from './lib/browser-runtime.mjs';
 const browser = await launchMotionBrowser();
 const base = process.env.BASE_URL || 'http://127.0.0.1:3004';
 try {
- for (const scenario of ['desktop','mobile','denied','reduced']) {
+ for (const scenario of ['desktop','mobile','auto','denied','reduced']) {
   const mobile = scenario !== 'desktop';
   const context = await browser.newContext({ viewport: { width: mobile ? 390 : 1440, height: mobile ? 844 : 900 }, isMobile: mobile, hasTouch: mobile, reducedMotion: scenario === 'reduced' ? 'reduce' : 'no-preference' });
-  await context.addInitScript(({denied}) => {
+  await context.addInitScript(({denied,auto}) => {
    sessionStorage.setItem('lusion_booted_v1','1');
-   Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: () => Promise.resolve(denied ? 'denied' : 'granted') });
-  }, { denied: scenario === 'denied' });
+   if (auto) delete DeviceOrientationEvent.requestPermission;
+   else Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: () => Promise.resolve(denied ? 'denied' : 'granted') });
+  }, { denied: scenario === 'denied', auto: scenario === 'auto' });
   const page = await context.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -23,6 +24,7 @@ try {
   };
   const emit = (beta,gamma) => page.evaluate(({beta,gamma}) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta,gamma})),{beta,gamma});
   const camera = () => page.evaluate(() => window.__goalAstronautTelemetry.sceneState.cameraMatrix);
+  assert.equal(await page.getByRole('group',{name:'Cinematic controls'}).count(),0);
   await seek('blackTunnel',.4);
   const enable = page.getByRole('button',{name:'Enable cinematic device motion'});
   if (!mobile || scenario === 'reduced') {
@@ -34,12 +36,14 @@ try {
     assert.ok(Math.abs(a[0]-z[0])<1e-8 && Math.abs(a[1]-z[1])<1e-8 && Math.abs(a[8]-z[8])<1e-8 && Math.abs(a[9]-z[9])<1e-8,'mouse and sensors cannot rotate centered camera');
    }
   } else {
-   await enable.waitFor({state:'visible'}); await enable.click();
+   if (scenario === 'auto') {
+    await page.getByRole('button',{name:'Turn off cinematic device motion'}).waitFor({state:'visible'});
+   } else { await enable.waitFor({state:'visible'}); await enable.click(); }
    if (scenario === 'denied') { assert.equal(await page.getByText('MOTION BLOCKED').count(),1); }
    else {
     await emit(30,0); await emit(40,18);
     await page.waitForFunction(() => Math.abs(window.__goalAstronautTelemetry.sceneState.cameraMatrix[12])>.01,null,{timeout:30000});
-    for (const [name,fraction] of [['whiteTunnel',.65],['astronautDrop',.65]]) {
+    for (const [name,fraction] of [['whiteTunnel',.65],['astronautDrop',.65],['astronautWait',.2]]) {
       await seek(name,fraction); await emit(40,18); await page.waitForTimeout(400);
       assert.ok(Math.abs((await camera())[12])>.01,`${name} retains tilt`);
     }
