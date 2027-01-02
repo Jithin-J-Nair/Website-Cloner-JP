@@ -169,7 +169,11 @@ try {
     pass.render(renderer,output,input); const initial=draws;
     assert.equal(target,output); assert.equal(renderer.autoClear,true);
     pass.render(renderer,output,input); assert.ok(draws-initial<initial,'kernel is cached until a resize');
-    assert.equal(pass.source.texture.type,THREE.UnsignedByteType); assert.equal(pass.cache.texture.type,THREE.UnsignedByteType);
+    assert.equal(pass.cache.texture.type,THREE.UnsignedByteType);
+    const stages=Math.round(Math.log2(pass.targets[0].width))+Math.round(Math.log2(pass.targets[0].height));
+    assert.equal(draws-initial, 2*stages+4, 'cached frame omits the full-resolution source copy');
+    assert.equal(pass.high.uniforms.u_texture.value,input.texture, 'high pass reads the composer input directly');
+    assert.equal(pass.display.uniforms.u_texture.value,input.texture, 'display reads the same unmodified input');
     assert.ok(pass.targets.every(t=>t.texture.type===THREE.FloatType));
     pass.dispose(); input.dispose();output.dispose();
   }
