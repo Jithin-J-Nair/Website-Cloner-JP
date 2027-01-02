@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { HomeNativePhysics } from "@/lib/home-native-physics";
-import { homeRenderDpr } from "@/lib/home-motion";
+import { responsiveRenderDpr } from "@/lib/home-motion";
 import { heroGlassVertex, heroGlassFragment } from "./HeroGlassShaders";
 
 const rawColor = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
@@ -20,7 +20,7 @@ export function createNativeHeroScene(canvas: HTMLCanvasElement, mobile: boolean
   const accent = rawColor("#1e3ce0"), accentTarget = accent.clone();
   const meshes = physics.bodies.map(() => {
     const material = new THREE.ShaderMaterial({
-      vertexShader: heroGlassVertex, fragmentShader: heroGlassFragment, toneMapped: false,
+      vertexShader: heroGlassVertex, fragmentShader: heroGlassFragment, defines: { GLASS_BOUNCES: mobile ? 2 : 3 }, toneMapped: false,
       // Render back-to-front without writing depth so cubes and the existing
       // background remain visible through each other, not as opaque black faces.
       transparent: true, depthWrite: false,
@@ -54,7 +54,7 @@ export function createNativeHeroScene(canvas: HTMLCanvasElement, mobile: boolean
     },
     resize(w: number, h: number, vh: number, reduced: boolean) {
       width = w; height = h; viewportHeight = vh;
-      const native = homeRenderDpr(w, h, devicePixelRatio || 1), dpr = software && !reduced ? Math.min(native, Math.sqrt(320000 / (w * h))) : native;
+      const native = responsiveRenderDpr(w, h, devicePixelRatio || 1), dpr = software && !reduced ? Math.min(native, Math.sqrt(320000 / (w * h))) : native;
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
       camera.aspect = w / h; backgroundMaterial.uniforms.uAspect.value = w / h;
     },

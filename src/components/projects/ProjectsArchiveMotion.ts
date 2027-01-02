@@ -1,7 +1,7 @@
 import { registerProjectListSource } from "@/lib/project-transition";
 import * as THREE from "three";
 import { JITHIN_HOME } from "@/data/reference";
-import { homeRenderDpr } from "@/lib/home-motion";
+import { responsiveRenderDpr } from "@/lib/home-motion";
 import { editorialClamp as clamp, editorialFit as fit, editorialEase as ease, editorialExpoInOut as expoInOut, createEditorialSpring, stepEditorialSpring } from "@/lib/home-editorial-motion";
 import { editorialProjectVertex, editorialProjectFragment } from "@/components/home/HomeEditorialShaders";
 import { useStudioStore } from "@/lib/store";
@@ -73,7 +73,7 @@ export function createProjectsArchiveMotion(root: HTMLElement, reduced: boolean)
     // Size the CSS surface and drawing buffer from the same viewport. A
     // percentage-sized fixed canvas can otherwise shrink with a classic
     // scrollbar while the camera still projects into innerWidth.
-    if(renderer){renderer.setPixelRatio(homeRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,true);}
+    if(renderer){renderer.setPixelRatio(responsiveRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,true);}
     camera.right=vw;camera.bottom=-vh;camera.updateProjectionMatrix();dirty=false;
   };
   let lastY=scrollY,scrollStrength=0;
@@ -124,7 +124,11 @@ export function createProjectsArchiveMotion(root: HTMLElement, reduced: boolean)
     if(renderer&&!failed&&active&&!blocked()&&canvas.style.visibility!=="hidden"){try{renderer.render(scene,camera);frames++;root.dataset.editorialWebgl="ready";}catch{failed=true;resetFallback();root.dataset.editorialWebgl="fallback";}}
     canvas.style.display=active&&!blocked()&&!failed?"block":"none";
     root.dataset.editorialFrames=String(frames);root.dataset.editorialCards=String(drawn);
-    if(active&&!reduced&&!blocked())schedule();else last=0;
+    // Touch layouts have no hover animation. Once visible labels finish their
+    // reveal and the scroll ripple settles, sleep until the next scroll/input
+    // instead of redrawing the entire archive indefinitely at rest.
+    const mobileAnimating = narrow && (scrollStrength > .001 || cardStates.some(c => visible(c.el,y,vh) && c.time < (c.text.length + 5) / 40));
+    if(active&&!reduced&&!blocked()&&(!narrow||mobileAnimating))schedule();else last=0;
   }
   listen(window,"scroll",schedule,{passive:true});listen(window,"resize",()=>{dirty=true;schedule();},{passive:true});
   listen(window,"pointermove",event=>{const e=event as PointerEvent;if(e.pointerType==="touch"){mousePointer=false;schedule();return;}mousePointer=true;pointerX=e.clientX;pointerY=e.clientY;schedule();},{passive:true});

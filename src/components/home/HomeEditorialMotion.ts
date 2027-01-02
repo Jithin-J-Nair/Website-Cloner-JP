@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { loadJithinBuf } from "@/lib/jithin-buf-loader";
 import { JITHIN_HOME } from "@/data/reference";
 import { isHomeComingSoon } from "@/lib/home-coming-soon";
-import { homeRenderDpr, motionEase } from "@/lib/home-motion";
+import { responsiveRenderDpr, motionEase } from "@/lib/home-motion";
 import { editorialClamp as clamp, editorialFit as fit, editorialEase as ease, editorialExpoOut as expoOut, editorialExpoInOut as expoInOut, reelMorphProgress, reelPinOffset, reelLineProgress, createEditorialSpring, stepEditorialSpring } from "@/lib/home-editorial-motion";
 import { editorialVideoVertex, editorialVideoFragment, editorialLineVertex, editorialLineFragment, editorialLineTipVertex, editorialLineTipFragment, editorialProjectVertex, editorialProjectFragment, flatDepthProjectFragment } from "./HomeEditorialShaders";
 
@@ -131,7 +131,7 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
       if(!el)continue;const r=el.getBoundingClientRect();boxes.set(el,{left:r.left,top:r.top+scrollY,width:r.width,height:r.height});
     }
     for (const card of cardStates) card.radius = parseFloat(getComputedStyle(card.stage).borderTopLeftRadius) || 0;
-    if(renderer){renderer.setPixelRatio(homeRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,true);}
+    if(renderer){renderer.setPixelRatio(responsiveRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,true);}
     camera.right=vw;camera.bottom=-vh;camera.updateProjectionMatrix();dirty=false;
   };
   let lastY=scrollY, scrollStrength=0;
@@ -237,7 +237,11 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
     if(renderer&&!failed&&active&&!reelOpen&&canvas.style.visibility!=="hidden"){try{renderer.render(scene,camera);frames++;}catch{failed=true;resetFallback();root.dataset.editorialWebgl="fallback";}}
     canvas.style.display=active&&!reelOpen&&!failed?"block":"none";
     root.dataset.editorialFrames=String(frames);root.dataset.editorialPixel=String(y);root.dataset.editorialMorph=morph.toFixed(5);root.dataset.editorialCards=String(drawn);
-    if(active&&!reduced&&!reelOpen)schedule();else last=0;
+    // When the reel is away on touch layouts, keep the card introductions and
+    // scroll ripple alive only until they settle; scroll and media events wake
+    // the same owner again. The visible reel still updates every frame.
+    const mobileAnimating = narrow && (reelNearby || scrollStrength > .001 || cardStates.some(c => visible(c.el,y,vh) && c.time < Math.max(2, (c.text.length + 5) / 40)));
+    if(active&&!reduced&&!reelOpen&&(!narrow||mobileAnimating))schedule();else last=0;
   }
   listen(window,"scroll",schedule,{passive:true});listen(window,"resize",()=>{dirty=true;schedule();},{passive:true});
   listen(window,"pointermove",event=>{const e=event as PointerEvent;if(e.pointerType==="touch"){mousePointer=false;schedule();return;}mousePointer=true;pointerX=e.clientX;pointerY=e.clientY;schedule();},{passive:true});

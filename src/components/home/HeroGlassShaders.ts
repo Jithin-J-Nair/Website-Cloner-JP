@@ -12,6 +12,9 @@ export const heroGlassVertex = `
 `;
 
 export const heroGlassFragment = `
+  #ifndef GLASS_BOUNCES
+  #define GLASS_BOUNCES 3
+  #endif
   uniform mat4 modelMatrix;
   uniform vec3 uLocalCamera;
   uniform vec3 uAccent;
@@ -69,7 +72,7 @@ export const heroGlassFragment = `
     vec3 rd = refract(d, n, 1.0 / 1.5);
     vec3 throughput = vec3(1.0 - f) * vec3(0.957, 0.965, 1.0);
     vec3 p = vLocalPosition - n * 0.002;
-    for (int b = 0; b < 3; b++) {
+    for (int b = 0; b < GLASS_BOUNCES; b++) {
       vec3 q = p + rd * max(slab(p, rd).y, 0.0);
       for (int i = 0; i < 12; i++) {
         float distanceToSurface = sdBox(q);

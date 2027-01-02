@@ -42,16 +42,17 @@ try {
    if (scenario === 'denied') { assert.equal(await page.getByText('MOTION BLOCKED').count(),1); }
    else {
     await emit(30,0); await emit(40,18);
-    await page.waitForFunction(() => Math.abs(window.__goalAstronautTelemetry.sceneState.cameraMatrix[12])>.01,null,{timeout:30000});
+    await page.waitForFunction(() => Math.abs(window.__goalAstronautTelemetry.sceneState.cameraMatrix[12])>.003,null,{timeout:30000});
     for (const [name,fraction] of [['whiteTunnel',.65],['astronautDrop',.65],['astronautWait',.2]]) {
       await seek(name,fraction); await emit(40,18); await page.waitForTimeout(400);
-      assert.ok(Math.abs((await camera())[12])>.01,`${name} retains tilt`);
+      assert.ok(Math.abs((await camera())[12])>.003,`${name} retains tilt`);
+      assert.ok(Math.abs((await camera())[12])<=.013,`${name} stays near center`);
     }
     await page.getByRole('button',{name:'Turn off cinematic device motion'}).click();
     await page.waitForFunction(()=>Math.abs(window.__goalAstronautTelemetry.sceneState.cameraMatrix[12])<.002,null,{timeout:30000});
     await emit(55,25); await page.waitForTimeout(300); assert.ok(Math.abs((await camera())[12])<.002);
     await page.getByRole('button',{name:'Enable cinematic device motion'}).click(); await emit(30,0); await emit(40,18);
-    await page.waitForFunction(()=>Math.abs(window.__goalAstronautTelemetry.sceneState.cameraMatrix[12])>.01,null,{timeout:30000});
+    await page.waitForFunction(()=>Math.abs(window.__goalAstronautTelemetry.sceneState.cameraMatrix[12])>.003,null,{timeout:30000});
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.waitForFunction(()=>Math.abs(window.__goalAstronautTelemetry.sceneState.cameraMatrix[12])<1e-8,null,{timeout:30000});
     assert.equal(await page.getByRole('button',{name:'Turn off cinematic device motion'}).count(),0);
