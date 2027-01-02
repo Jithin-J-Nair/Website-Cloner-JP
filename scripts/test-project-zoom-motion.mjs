@@ -42,7 +42,7 @@ try {
   querySelector(tag){return this.children.find(child=>child.tag===tag)||null;}
  }
  globalThis.document={createElement:tag=>new Element(tag)};
- const data=compile('data',`export const LUSION_PROJECTS_ARCHIVE={projects:[{id:'test',colorBg:'#181818',thumbnail:'/test.webp',depthMap:'/depth.webp',thumbnailWidth:1200,thumbnailHeight:900}]};`);
+ const data=compile('data',`export const JITHIN_PROJECTS_ARCHIVE={projects:[{id:'test',colorBg:'#181818',thumbnail:'/test.webp',depthMap:'/depth.webp',thumbnailWidth:1200,thumbnailHeight:900}]};`);
  const shaders=compile('shaders',`export const editorialProjectVertex='',editorialProjectFragment='';`);
  globalThis.__projectZoomUnit={renders:[],disposed:0,lost:0};
  const surfaceSource=fs.readFileSync('src/components/foundation/ProjectZoomSurface.ts','utf8')

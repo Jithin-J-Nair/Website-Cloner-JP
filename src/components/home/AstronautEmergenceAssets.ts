@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
-import { loadLusionBuf, type ParsedBufData } from "@/lib/lusion-buf-loader";
+import { loadJithinBuf, type ParsedBufData } from "@/lib/jithin-buf-loader";
 
 export interface AstronautBoneMap {
   Hips?: THREE.Bone;
@@ -760,7 +760,7 @@ export function createCapturedPoseSampler(
  * per-part offsets. This loader preserves the source geometry and materials and decodes
  * the baked per-bone animation buffer for downstream motion, while leaving emergence unchanged.
  */
-export async function loadLusionAstronautParts(
+export async function loadJithinAstronautParts(
   visorEnvTex: THREE.Texture,
   _isMobile: boolean,
   track: <T extends { dispose: () => void }>(item: T) => T
@@ -774,10 +774,10 @@ export async function loadLusionAstronautParts(
   const loadTexture = (name: string) => textureLoader.loadAsync(`${textureRoot}${name}`).then(track);
   const [helmetData, visorData, glovesData, packData, helmetBase, helmetNormal, helmetArm,
     glovesBase, glovesNormal, glovesArm, packBase, packNormal, packArm, animation, inAnimation, outAnimation] = await Promise.all([
-    loadLusionBuf(`${assetRoot}astronaut_helmet.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_helmet_glass.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_glove_shoes.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_wearpack.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_helmet.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_helmet_glass.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_glove_shoes.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_wearpack.buf`),
     loadTexture("astronaut_helmet_base.webp"),
     loadTexture("astronaut_helmet_nor.webp"),
     loadTexture("astronaut_helmet_arm.webp"),
@@ -787,9 +787,9 @@ export async function loadLusionAstronautParts(
     loadTexture("astronaut_wearpack_base.webp"),
     loadTexture("astronaut_wearpack_nor.webp"),
     loadTexture("astronaut_wearpack_arm.webp"),
-    loadLusionBuf(`${assetRoot}astronaut_animations.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_in_animation.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_out_animation.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_animations.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_in_animation.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_out_animation.buf`),
   ]);
 
   for (const tex of [helmetBase, glovesBase, packBase]) tex.colorSpace = THREE.SRGBColorSpace;
@@ -885,7 +885,7 @@ export async function loadLusionAstronautParts(
   const buildCapturedRig = (): LoadedAstronautRig => {
     const root = new THREE.Group();
     const modelRoot = new THREE.Group();
-    modelRoot.name = "LusionAstronautBufModel";
+    modelRoot.name = "JithinAstronautBufModel";
     modelRoot.position.y = -0.9;
     root.add(modelRoot);
     const bones = Array.from({ length: boneCount }, () => new THREE.Bone());

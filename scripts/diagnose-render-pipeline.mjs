@@ -14,7 +14,7 @@ const browser = await launchMotionBrowser();
 try {
   const context = await browser.newContext({ viewport: { width, height } });
   await context.addInitScript(({ stamp, fences, drawTimers }) => {
-    sessionStorage.setItem('lusion_booted_v1', '1');
+    sessionStorage.setItem('jithin_booted_v1', '1');
     const data = window.__pipeline = { frames: [], calls: [], fences: [], callbacks: [], marks: [], pending: [], draws: [], programs: [], stamp, fenceEnabled: fences };
     const nativeRaf = window.requestAnimationFrame.bind(window);
     let active = null, bar;

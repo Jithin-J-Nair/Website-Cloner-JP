@@ -44,7 +44,7 @@ try {
     reducedMotion: "no-preference",
   });
   await context.addInitScript(() => {
-    try { sessionStorage.setItem("lusion_booted_v1", "1"); } catch {}
+    try { sessionStorage.setItem("jithin_booted_v1", "1"); } catch {}
     window.__enableAboutProbe = true;
     window.__enableCtaProbe = true;
   });

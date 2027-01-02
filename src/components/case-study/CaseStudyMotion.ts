@@ -3,14 +3,14 @@ import { shouldTransitionAnchor } from "@/lib/route-navigation";
 import { getProjectDisclosure } from "@/lib/project-transition";
 import type Lenis from "lenis";
 import * as THREE from "three";
-import type { LusionProjectDetail } from "@/data/reference";
+import type { JithinProjectDetail } from "@/data/reference";
 import { useStudioStore } from "@/lib/store";
 import { editorialClamp as clamp, editorialEase as ease, editorialExpoOut as expoOut, editorialExpoInOut as expoInOut, editorialFit as fit } from "@/lib/home-editorial-motion";
 import { createCaseStudyGraphics, type CasePanelFrame } from "./CaseStudyGraphics";
 
 /** A single case clock. Existing document/Lenis scroll supplies the horizontal
  * coordinate; no nested wheel smoother, perpetual per-media loop or scroll hijack. */
-export function createCaseStudyMotion(root: HTMLElement, project: LusionProjectDetail, reduced: boolean, onNext: () => void) {
+export function createCaseStudyMotion(root: HTMLElement, project: JithinProjectDetail, reduced: boolean, onNext: () => void) {
   const scrollWindow = window as Window & { __lenis?: Lenis };
   const stage = root.querySelector<HTMLElement>('.case-stage')!, track = root.querySelector<HTMLElement>('#project-details-items-move-container')!;
   const wrapper = root.querySelector<HTMLElement>('#project-details-items-wrapper')!, meta = root.querySelector<HTMLElement>('#project-details-meta')!;

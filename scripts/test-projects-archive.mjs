@@ -11,7 +11,7 @@ const page = fs.readFileSync("src/components/pages/ProjectsArchiveView.tsx", "ut
 const card = fs.readFileSync("src/components/home/FeaturedProjectCard.tsx", "utf8");
 const motion = fs.readFileSync("src/components/projects/ProjectsArchiveMotion.ts", "utf8");
 const css = fs.readFileSync("src/components/projects/projects.css", "utf8");
-const detail = fs.readFileSync("src/components/pages/LusionProjectDetailView.tsx", "utf8");
+const detail = fs.readFileSync("src/components/pages/JithinProjectDetailView.tsx", "utf8");
 
 const expectedArchiveIds = [
   "oryzo_ai", "atlas_motion", "devin_ai", "of_the_oak", "everswap",
@@ -98,7 +98,7 @@ for (const project of projects) {
   assert.equal(detailPage.nextProject.href, `/projects/${detailPage.nextProject.id}`);
 }
 
-assert.match(page, /LUSION_PROJECTS_ARCHIVE\.projects\.map/);
+assert.match(page, /JITHIN_PROJECTS_ARCHIVE\.projects\.map/);
 assert.match(page, /id="projects-title"/);
 assert.match(page, /id="projects-count"/);
 assert.match(page, /id="projects-list"/);

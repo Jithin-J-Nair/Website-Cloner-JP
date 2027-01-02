@@ -11,12 +11,14 @@ try {
   if(noWebGL)await page.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^(webgl|webgl2|experimental-webgl)$/.test(type)?null:get.call(this,type,...args);};});
   await page.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+route,{waitUntil:'networkidle',timeout:120000});
   await page.locator('#preloader').waitFor({state:'detached',timeout:30000}).catch(()=>{});
-  const card=page.locator('[data-project-slug="porsche_dream_machine"]'),stage=card.locator('.project-item-main');
+  const card=page.locator('[data-id="porsche_dream_machine"]'),stage=card.locator('.project-item-main');
   assert.equal(await card.count(),1);await card.scrollIntoViewIfNeeded({timeout:60000});
-  await page.waitForFunction(()=>{const el=document.querySelector('[data-project-slug="porsche_dream_machine"] img');return el?.complete&&el.naturalWidth===3840;},null,{timeout:60000});
-  if(!noWebGL)await page.waitForFunction(()=>document.querySelector('[data-project-slug="porsche_dream_machine"] .project-item-main')?.dataset.depthReady==='true',null,{timeout:60000});
+  await page.waitForFunction(()=>{const el=document.querySelector('[data-id="porsche_dream_machine"] img');return el?.complete&&el.naturalWidth===3840;},null,{timeout:60000});
+  if(!noWebGL)await page.waitForFunction(()=>document.querySelector('[data-id="porsche_dream_machine"] .project-item-main')?.dataset.depthReady==='true',null,{timeout:60000});
   await page.waitForTimeout(500);
-  assert.equal(await card.getAttribute('href'),'/projects/porsche_dream_machine');
+  assert.equal(await card.getAttribute('href'),null);
+  assert.equal(await card.getAttribute('data-non-navigable'),'true');
+  assert.equal(await card.getAttribute('data-project-slug'),'venom');
   assert.equal(await card.locator('img').getAttribute('src'),'/sites/jithin/venom-art.jpg');
   const rect=await stage.boundingBox();assert.ok(rect&&rect.x>=0&&rect.x+rect.width<=width+1);
   const shot=await sharp(await page.screenshot({timeout:120000})).removeAlpha().extract({left:Math.ceil(rect.x),top:Math.ceil(rect.y),width:Math.floor(rect.width)-2,height:Math.floor(rect.height)-2}).raw().toBuffer({resolveWithObject:true});

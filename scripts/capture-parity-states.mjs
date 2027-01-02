@@ -61,7 +61,7 @@ const context = await browser.newContext({
   reducedMotion: "reduce",
 });
 await context.addInitScript(() => {
-  sessionStorage.setItem("lusion_booted_v1", "1");
+  sessionStorage.setItem("jithin_booted_v1", "1");
 });
 
 const page = await context.newPage();
@@ -77,7 +77,7 @@ await page.waitForFunction(() => window.__goalAstronautTelemetry?.glbLoaded === 
 await new Promise((r) => setTimeout(r, 250));
 
 const layout = await page.evaluate(() => {
-  const ranges = window.__lusionInspector?.homeGoalSectionRanges?.items;
+  const ranges = window.__jithinInspector?.homeGoalSectionRanges?.items;
   const docTop = (id) => {
     const el = document.getElementById(id);
     if (!el) return 0;
@@ -134,7 +134,7 @@ const stats = [];
 
 for (const st of STATES) {
   await page.evaluate(async (targetY) => {
-    window.__lusionInspector?.scrollManager?.scrollToPixel(targetY, true);
+    window.__jithinInspector?.scrollManager?.scrollToPixel(targetY, true);
     window.scrollTo({ top: targetY, behavior: "instant" });
     await new Promise((res) => requestAnimationFrame(() => res()));
   }, st.y);
@@ -166,7 +166,7 @@ for (const st of STATES) {
 }
 
 const idleRafAudit = await page.evaluate(async (featuredY) => {
-  window.__lusionInspector?.scrollManager?.scrollToPixel(featuredY, true);
+  window.__jithinInspector?.scrollManager?.scrollToPixel(featuredY, true);
   window.scrollTo({ top: featuredY, behavior: "instant" });
   await new Promise((r) => setTimeout(r, 200));
   let rafCalls = 0;
@@ -186,7 +186,7 @@ const sweepPerf = await page.evaluate(async (yMax) => {
   for (let i = 0; i <= 40; i++) {
     const y = Math.round((yMax * i) / 40);
     const t0 = performance.now();
-    window.__lusionInspector?.scrollManager?.scrollToPixel(y, true);
+    window.__jithinInspector?.scrollManager?.scrollToPixel(y, true);
     window.scrollTo({ top: y, behavior: "instant" });
     await new Promise((res) => requestAnimationFrame(res));
     const dt = performance.now() - t0;

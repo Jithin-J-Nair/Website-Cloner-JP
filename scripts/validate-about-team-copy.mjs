@@ -11,7 +11,7 @@ try {
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(base+'/about',{waitUntil:'networkidle',timeout:120000});
   await page.waitForFunction(()=>window.__aboutProbe?.().explorer==='source-rig',null,{timeout:90000});
-  await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y),7.2*(width<820?height:width));
+  await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y),7.2*(width<820?height:width));
   await page.waitForFunction(()=>Math.abs(window.__aboutProbe().u-7.2)<.01,null,{timeout:60000});
   assert.equal((await page.locator('#about-who-team-name').textContent()).trim(),'ジティン');
   assert.ok((await page.locator('#about-who-team-name').locator('..').locator('..').textContent()).includes('Creative Developer &'));

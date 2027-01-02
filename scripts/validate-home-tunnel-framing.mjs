@@ -13,7 +13,7 @@ try {
   const height=width<813?844:900,browser=await launchMotionBrowser();
   try {
    const c=await browser.newContext({viewport:{width,height},reducedMotion});
-   await c.addInitScript(()=>{try{sessionStorage.setItem('lusion_booted_v1','1')}catch{}});
+   await c.addInitScript(()=>{try{sessionStorage.setItem('jithin_booted_v1','1')}catch{}});
    const p=await c.newPage();p.setDefaultTimeout(120000);
    p.on('pageerror',e=>report.errors.push(e.message));
    p.on('console',m=>{if(m.type()==='error'&&/THREE|GLSL|Shader Error/.test(m.text()))report.errors.push(m.text())});
@@ -30,9 +30,9 @@ try {
    const phases=[... [.05,.4,.72,.83,.86,.88,.9,.92,.95,.99].map(r=>['tunnel',r]),... [.02,.2,.4,.7,.88].map(r=>['shatter',r]),['wait',.12],['wait',.4]];
    for(const [phase,ratio] of phases) {
     const observation=await p.evaluate(({phase,ratio})=>{
-     const t=window.__goalAstronautTelemetry,r=window.__lusionInspector.homeGoalSectionRanges.items;
+     const t=window.__goalAstronautTelemetry,r=window.__jithinInspector.homeGoalSectionRanges.items;
      const y=phase==='tunnel'?t.scrollForTunnel(ratio):phase==='shatter'?t.scrollForShatter(ratio):r.astronautWait.pixelFrom+r.astronautWait.pixelCount*ratio;
-     window.__readGoalPixels=true;window.__lusionInspector.scrollManager.scrollToPixel(y,true);
+     window.__readGoalPixels=true;window.__jithinInspector.scrollManager.scrollToPixel(y,true);
      return {state:JSON.parse(JSON.stringify(t.sceneState)),pixels:window.__goalPixels,render:[t.renderWidth,t.renderHeight],overflow:document.documentElement.scrollWidth>innerWidth+1};
     },{phase,ratio});
     const row={width,height,reducedMotion,phase,ratio,...observation};report.states.push(row);

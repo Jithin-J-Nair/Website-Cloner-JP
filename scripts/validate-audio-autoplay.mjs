@@ -12,7 +12,7 @@ try {
  const page=await browser.newPage({viewport:{width:1000,height:700}}), errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{
-   window.__enableJourneyAudioProbe=true; sessionStorage.setItem('lusion_booted_v1','1');
+   window.__enableJourneyAudioProbe=true; sessionStorage.setItem('jithin_booted_v1','1');
    // Headless Chromium may allow autoplay even with a restrictive flag. Model
    // the browser's pending resume promise until a real pointer/key activation.
    const Native=window.AudioContext; let activated=false;

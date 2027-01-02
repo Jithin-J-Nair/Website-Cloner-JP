@@ -15,7 +15,7 @@ try { for(const width of widths){
  page.on('pageerror',e=>report.errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text())});
  const seek=async y=>{
-  await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y,true),Math.round(y));
+  await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y,true),Math.round(y));
   await page.waitForTimeout(700);
  };
  const shot=async name=>{
@@ -30,7 +30,7 @@ try { for(const width of widths){
   await shot('hero');
   const layout=await page.evaluate(()=>{
    const top=id=>{let y=0;for(let e=document.getElementById(id);e;e=e.offsetParent)y+=e.offsetTop;return y};
-   return {reel:top('home-reel'),stage:top('home-reel-container'),featured:top('home-featured'),ranges:window.__lusionInspector.homeGoalSectionRanges.items,tablet:window.__goalAstronautTelemetry.scrollForEmergence(0)};
+   return {reel:top('home-reel'),stage:top('home-reel-container'),featured:top('home-featured'),ranges:window.__jithinInspector.homeGoalSectionRanges.items,tablet:window.__goalAstronautTelemetry.scrollForEmergence(0)};
   });
   report.layout=layout;
   for(const [name,y] of [['reel-intro',layout.reel],['reel-stage',layout.stage-height*.12],['featured',layout.featured],['tablet',layout.tablet]]){await seek(y);await shot(name)}

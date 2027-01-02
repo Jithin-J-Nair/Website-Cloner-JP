@@ -277,8 +277,13 @@ async function resolveAssetPayload(
   }
 
   // 2. Optional opt-in local inspection directory (isolated mode used by security test suite)
-  const allowLocalInspection = process.env.LUSION_ALLOW_LOCAL_INSPECTION_ASSETS === "1";
-  const localInspectionDir = process.env.LUSION_LOCAL_REF_ASSETS;
+  // Prefer the portfolio-specific pair; retain the legacy pair for existing
+  // local test setups. Never combine a flag from one pair with the other path.
+  const useJithinInspection = process.env.JITHIN_ALLOW_LOCAL_INSPECTION_ASSETS !== undefined || process.env.JITHIN_LOCAL_REF_ASSETS !== undefined;
+  const allowLocalInspection = (useJithinInspection
+    ? process.env.JITHIN_ALLOW_LOCAL_INSPECTION_ASSETS
+    : process.env.LUSION_ALLOW_LOCAL_INSPECTION_ASSETS) === "1";
+  const localInspectionDir = useJithinInspection ? process.env.JITHIN_LOCAL_REF_ASSETS : process.env.LUSION_LOCAL_REF_ASSETS;
   if (allowLocalInspection && localInspectionDir) {
     const localLookup = await resolveSafeFileInRoot(localInspectionDir, checked.relPath);
     if (localLookup.status === "escape") {

@@ -19,7 +19,7 @@ try {
     const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.addInitScript(() => sessionStorage.setItem('lusion_booted_v1', '1'));
+    await page.addInitScript(() => sessionStorage.setItem('jithin_booted_v1', '1'));
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     const home = await snapshot(page, '#home-featured');
     await page.goto(`${base}/projects`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -53,7 +53,7 @@ try {
   }
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   await page.addInitScript(() => {
-    sessionStorage.setItem('lusion_booted_v1', '1');
+    sessionStorage.setItem('jithin_booted_v1', '1');
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
       if (/^(webgl|webgl2|experimental-webgl)$/.test(type)) return null;

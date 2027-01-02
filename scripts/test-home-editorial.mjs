@@ -23,12 +23,12 @@ try {
    const spring=m.createEditorialSpring(0);for(let time=0;time<8;time+=dt)m.stepEditorialSpring(spring,1,dt,2.2,.7,3);assert.ok(Math.abs(spring.value-1)<1e-4);
    for(let time=0;time<8;time+=dt)m.stepEditorialSpring(spring,0,dt,2.2,.7,3);assert.ok(Math.abs(spring.value)<1e-4);assert.ok(Number.isFinite(spring.velocity));
  }
- const loader=await compile('buf',fs.readFileSync('src/lib/lusion-buf-loader.ts','utf8'));
- const bytes=fs.readFileSync('media-bundle/models/lines/line_reel.buf');const data=loader.parseLusionBuf(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+ const loader=await compile('buf',fs.readFileSync('src/lib/jithin-buf-loader.ts','utf8'));
+ const bytes=fs.readFileSync('media-bundle/models/lines/line_reel.buf');const data=loader.parseJithinBuf(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
  assert.equal(data.header.vertexCount,640);for(const name of ['position','CP','Cd'])assert.ok(data.geometry.getAttribute(name));assert.equal(data.geometry.getAttribute('CP').itemSize,3);data.geometry.dispose();
  const runtime=fs.readFileSync('src/components/home/HomeEditorialMotion.ts','utf8'),shaders=fs.readFileSync('src/components/home/HomeEditorialShaders.ts','utf8'),card=fs.readFileSync('src/components/home/FeaturedProjectCard.tsx','utf8'),reel=fs.readFileSync('src/components/home/HomeReelSection.tsx','utf8');
  assert.ok(runtime.includes('plane(32)')&&runtime.includes('project.depthMap')&&runtime.includes('PARALLAX_SAMPLES:12,BLUR_SAMPLES:6'));
- assert.ok(runtime.includes('LUSION_HOME.reel.connectorSpline')&&!runtime.includes('reel-ribbon-path'));
+ assert.ok(runtime.includes('JITHIN_HOME.reel.connectorSpline')&&!runtime.includes('reel-ribbon-path'));
  assert.equal((reel.match(/<video\b/g)||[]).length,1,'one shared decoded video source');
  assert.ok(!card.includes('requestAnimationFrame')&&!card.includes('imgWrapRef'),'cards cannot compete with the shared renderer');
  assert.ok(shaders.includes('placementWeight')&&shaders.includes('u_depthTexture')&&shaders.includes('u_blueNoiseTexture')&&shaders.includes('u_padding'));

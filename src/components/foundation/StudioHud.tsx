@@ -9,7 +9,7 @@ import { TransitionLink } from "@/components/studio/TransitionLink";
 import { useStudioStore, type ProjectThemeConfig } from "@/lib/store";
 import { navigateStudioRoute } from "@/lib/route-navigation";
 import { soundEngine } from "@/lib/audio";
-import { LUSION_GLOBAL_CHROME, LUSION_PROJECT_DETAILS } from "@/data/reference";
+import { JITHIN_GLOBAL_CHROME, JITHIN_PROJECT_DETAILS, getJithinProjectBySlug } from "@/data/reference";
 
 declare global {
   interface Window {
@@ -19,10 +19,10 @@ declare global {
 }
 
 const PROJECT_THEME_MAP = new Map<string, ProjectThemeConfig>(
-  LUSION_PROJECT_DETAILS.map((p) => [
-    p.id,
+  JITHIN_PROJECT_DETAILS.map((p) => [
+    p.route.slice("/projects/".length),
     {
-      slug: p.id,
+      slug: p.route.slice("/projects/".length),
       bg: p.theme.colorBg || "#000000",
       highlight: p.theme.colorHighlight || "#ffffff",
       btnBg: p.theme.colorBtnBg || "#ffffff",
@@ -57,7 +57,7 @@ function MenuDiagonalArrow({ className = "" }: { className?: string }) {
 /**
  * Shared Lusion Header, Menu Popover, Case-Study Back Control & Scroll Indicator
  * Reconstructed from verified `#header`, `#header-menu`, `#header-center-project-back-btn`,
- * and `#scroll-indicator` markup and CSS in `LUSION_GLOBAL_CHROME`.
+ * and `#scroll-indicator` markup and CSS in `JITHIN_GLOBAL_CHROME`.
  */
 export function StudioHud() {
   const pathname = usePathname();
@@ -342,7 +342,7 @@ export function StudioHud() {
       navigateStudioRoute("/#footer-section", router, "Contact");
       return;
     }
-    window.location.href = `mailto:${LUSION_GLOBAL_CHROME.footer.enquiriesEmail}`;
+    window.location.href = `mailto:${JITHIN_GLOBAL_CHROME.footer.enquiriesEmail}`;
   }, [pathname, reducedMotion, router, setNavMenuOpen]);
 
   const handleProjectBack = () => {
@@ -353,7 +353,8 @@ export function StudioHud() {
       return;
     }
     const target = pathname.startsWith("/work/") ? "/work" : getProjectReturnPath();
-    const id = pathname.split("/").filter(Boolean).at(-1);
+    const slug = pathname.split("/").filter(Boolean).at(-1);
+    const id = slug ? getJithinProjectBySlug(slug)?.id ?? slug : undefined;
     navigateStudioRoute(target, router, "Projects", id ? { id, direction: "return" } : undefined);
   };
 
@@ -472,7 +473,7 @@ export function StudioHud() {
                     id="header-center-project-back-btn-text"
                     className="relative z-10 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.1,1)] max-[812px]:hidden min-[813px]:group-hover:-translate-x-2"
                   >
-                    {LUSION_GLOBAL_CHROME.header.backButtonLabel}
+                    {JITHIN_GLOBAL_CHROME.header.backButtonLabel}
                   </span>
                 </button>
               </div>
@@ -512,7 +513,7 @@ export function StudioHud() {
             >
               <span className="flex items-center gap-[0.6em]">
                 <span className="transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.1,1)] group-hover:translate-x-1">
-                  {LUSION_GLOBAL_CHROME.header.talkButtonLabel}
+                  {JITHIN_GLOBAL_CHROME.header.talkButtonLabel}
                 </span>
                 <span
                   aria-hidden="true"
@@ -545,7 +546,7 @@ export function StudioHud() {
               <span id="header-right-menu-btn-inner" className="flex items-center gap-[0.625em] overflow-hidden">
                 <span className="relative inline-block h-[1.2em] overflow-hidden leading-[1.2em] max-[812px]:hidden">
                   <span aria-hidden="true" className="invisible block select-none">
-                    {LUSION_GLOBAL_CHROME.header.menuCloseLabel}
+                    {JITHIN_GLOBAL_CHROME.header.menuCloseLabel}
                   </span>
                   <span
                     id="header-right-menu-btn-text"
@@ -553,7 +554,7 @@ export function StudioHud() {
                       navMenuOpen ? "-translate-y-full" : "translate-y-0"
                     }`}
                   >
-                    {LUSION_GLOBAL_CHROME.header.menuOpenLabel}
+                    {JITHIN_GLOBAL_CHROME.header.menuOpenLabel}
                   </span>
                   <span
                     id="header-right-menu-btn-text-close"
@@ -561,7 +562,7 @@ export function StudioHud() {
                       navMenuOpen ? "translate-y-0" : "translate-y-full"
                     }`}
                   >
-                    {LUSION_GLOBAL_CHROME.header.menuCloseLabel}
+                    {JITHIN_GLOBAL_CHROME.header.menuCloseLabel}
                   </span>
                 </span>
 
@@ -601,7 +602,7 @@ export function StudioHud() {
                 : "translate-y-12 rotate-[3.5deg] opacity-0"
             }`}
           >
-            {LUSION_GLOBAL_CHROME.menu.links.map((item) => {
+            {JITHIN_GLOBAL_CHROME.menu.links.map((item) => {
               const isContactButton = item.href === null;
               const isActive =
                 !isContactButton &&
@@ -690,13 +691,13 @@ export function StudioHud() {
             }`}
           >
             <a
-              href={`mailto:${LUSION_GLOBAL_CHROME.footer.enquiriesEmail}`}
+              href={`mailto:${JITHIN_GLOBAL_CHROME.footer.enquiriesEmail}`}
               tabIndex={navMenuOpen ? 0 : -1}
               aria-label="Email for enquiries"
               className="absolute inset-0 z-10"
             />
             <span id="header-menu-text" className="text-[1.45em] uppercase">
-              {LUSION_GLOBAL_CHROME.menu.talkButtonLabel}
+              {JITHIN_GLOBAL_CHROME.menu.talkButtonLabel}
             </span>
             <span id="header-menu-talk-icon" aria-hidden="true" className="h-[1.45em] w-[1.45em]">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

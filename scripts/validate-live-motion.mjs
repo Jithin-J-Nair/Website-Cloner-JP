@@ -18,7 +18,7 @@ const browser = await launchMotionBrowser();
 
 
 const context=await browser.newContext({viewport:{width,height}});
-await context.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+await context.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
 const page=await context.newPage(),report={errors:[],issues:[]};
 page.on('pageerror',e=>report.errors.push(e.message));
 try{

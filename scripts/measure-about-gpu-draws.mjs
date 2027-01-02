@@ -5,7 +5,7 @@ const out='temp/about-audit/budget';fs.mkdirSync(out,{recursive:true});const bro
 try{
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  await context.addInitScript(()=>{
-  sessionStorage.setItem('lusion_booted_v1','1');window.__enableAboutProbe=true;window.__gpuIssued=0;window.__gpuCalls=0;window.__gpuNestedSkips=0;window.__gpuArmed=false;window.__gpuDrawResults=[];window.__gpuDisjoints=0;const states=[];
+  sessionStorage.setItem('jithin_booted_v1','1');window.__enableAboutProbe=true;window.__gpuIssued=0;window.__gpuCalls=0;window.__gpuNestedSkips=0;window.__gpuArmed=false;window.__gpuDrawResults=[];window.__gpuDisjoints=0;const states=[];
   const poll=state=>{
    const {gl,ext,pending}=state;if(gl.isContextLost())return;
    if(gl.getParameter(ext.GPU_DISJOINT_EXT)){window.__gpuDisjoints++;for(const p of pending)gl.deleteQuery(p.query);pending.length=0;return;}

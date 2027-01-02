@@ -7,7 +7,7 @@ import {loadCurrentLiveGroundTruth} from './lib/load-ground-truth.mjs';
 const out='temp/site-fidelity-audit/case-navigation';fs.mkdirSync(out,{recursive:true});
 const base=process.env.BASE_URL||'http://127.0.0.1:3003',b=await launchMotionBrowser(),report={errors:[]};
 try {
- const p=await b.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});p.setDefaultTimeout(60000);p.on('pageerror',e=>report.errors.push(e.message));await p.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+ const p=await b.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});p.setDefaultTimeout(60000);p.on('pageerror',e=>report.errors.push(e.message));await p.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
  await p.goto(base+'/projects/of_the_oak?forceWebglFallback=1',{waitUntil:'networkidle'});await p.waitForFunction(()=>document.querySelector('main').dataset.caseReady==='true');
  await p.mouse.move(1100,500);await p.mouse.down();await p.mouse.move(650,500,{steps:12});await p.mouse.up();await p.waitForFunction(()=>Number(document.querySelector('main').dataset.caseScroll)>350);assert.equal(await p.getByRole('dialog').count(),0,'a media drag must not open the movie');report.drag=true;
  const original=loadCurrentLiveGroundTruth().projectDetails.find(p=>p.id==='of_the_oak');

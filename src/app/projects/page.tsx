@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { LUSION_PROJECTS_ARCHIVE } from "@/data/reference";
+import { JITHIN_PROJECTS_ARCHIVE } from "@/data/reference";
 import { ProjectsArchiveView } from "@/components/pages/ProjectsArchiveView";
 
 export const metadata: Metadata = {
   title: {
-    absolute: LUSION_PROJECTS_ARCHIVE.meta.title,
+    absolute: JITHIN_PROJECTS_ARCHIVE.meta.title,
   },
-  description: LUSION_PROJECTS_ARCHIVE.meta.description,
+  description: JITHIN_PROJECTS_ARCHIVE.meta.description,
   alternates: {
     canonical: "/projects",
   },
   openGraph: {
-    title: LUSION_PROJECTS_ARCHIVE.meta.ogTitle,
-    description: LUSION_PROJECTS_ARCHIVE.meta.ogDescription,
+    title: JITHIN_PROJECTS_ARCHIVE.meta.ogTitle,
+    description: JITHIN_PROJECTS_ARCHIVE.meta.ogDescription,
     url: "/projects",
   },
 };

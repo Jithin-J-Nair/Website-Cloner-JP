@@ -12,7 +12,7 @@ try {
   for (const width of [1440, 768, 390]) {
     const height = width === 390 ? 844 : 900;
     const context = await browser.newContext({ viewport: { width, height }, isMobile: width === 390, hasTouch: width === 390 });
-    await context.addInitScript(() => { sessionStorage.setItem('lusion_booted_v1', '1'); window.__enableAboutProbe = true; });
+    await context.addInitScript(() => { sessionStorage.setItem('jithin_booted_v1', '1'); window.__enableAboutProbe = true; });
     const page = await context.newPage();
     const report = { width, height, baseline, errors: [], shots: [], reel: [] };
     page.on('pageerror', e => report.errors.push(e.message));

@@ -14,7 +14,7 @@ try{
  ].filter(scenario=>!process.env.ZOOM_SCENARIO||scenario.name===process.env.ZOOM_SCENARIO)){
   browser=await launchMotionBrowser();
   const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},hasTouch:scenario.width<813,isMobile:scenario.width<813});
-  await context.addInitScript(()=>{try{sessionStorage.setItem('lusion_booted_v1','1');}catch{}});
+  await context.addInitScript(()=>{try{sessionStorage.setItem('jithin_booted_v1','1');}catch{}});
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(120000);page.on('pageerror',e=>errors.push(e.message));
   const dir=path.join(out,scenario.name);fs.mkdirSync(dir,{recursive:true});
   await page.goto(base+scenario.route,{waitUntil:'networkidle',timeout:120000});

@@ -7,7 +7,7 @@ import { loadCurrentLiveGroundTruth } from './lib/load-ground-truth.mjs';
 const base=process.env.BASE_URL||'http://127.0.0.1:3003', out='temp/site-fidelity-audit/case-studies';fs.mkdirSync(out,{recursive:true});
 const browser=await launchMotionBrowser(), manifest=loadCurrentLiveGroundTruth(), report={matrix:[],lifecycle:[],errors:[]};
 const seek=async(page,y)=>{await page.evaluate(y=>{if(window.__lenis)window.__lenis.scrollTo(y,{immediate:true});else scrollTo(0,y);dispatchEvent(new Event('scroll'));},y);await page.waitForTimeout(180);};
-const boot=async(context,path)=>{await context.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));const p=await context.newPage();p.setDefaultTimeout(60000);p.on('pageerror',e=>report.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/THREE|GLSL|Shader Error/i.test(m.text()))report.errors.push(m.text());});await p.goto(base+path,{waitUntil:'networkidle',timeout:120000});await p.waitForFunction(()=>document.querySelector('main')?.dataset.caseReady==='true');return p;};
+const boot=async(context,path)=>{await context.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));const p=await context.newPage();p.setDefaultTimeout(60000);p.on('pageerror',e=>report.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/THREE|GLSL|Shader Error/i.test(m.text()))report.errors.push(m.text());});await p.goto(base+path,{waitUntil:'networkidle',timeout:120000});await p.waitForFunction(()=>document.querySelector('main')?.dataset.caseReady==='true');return p;};
 try {
  for(const width of [1440,390]) {
   const context=await browser.newContext({viewport:{width,height:width===390?844:900},hasTouch:width===390,reducedMotion:'reduce'});

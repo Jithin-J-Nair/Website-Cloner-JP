@@ -45,7 +45,7 @@ try {
     assert.equal(velocity.length,16);
     assert.ok([0,4,8,12].some(i=>velocity.slice(i,i+3).every(v=>Math.abs(v-128)<=1)), 'opening velocity target has a neutral background and its live sampler is attached');
     const seek = async y => {
-      await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y),y);
+      await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y),y);
       await page.waitForTimeout(800);
     };
     const section = async id => page.locator(`#${id}`).evaluate(e=>({y:e.getBoundingClientRect().top+scrollY,range:e.offsetHeight-innerHeight}));

@@ -6,7 +6,7 @@ const browser=await launchMotionBrowser();
 try {
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+ await page.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
  await page.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+'/',{waitUntil:'networkidle',timeout:120000});
  await page.waitForFunction(()=>window.__goalAstronautTelemetry?.glbLoaded && window.__goalAstronautTelemetry.pipelineReady,null,{timeout:120000});
  const activation=await page.evaluate(()=>window.__goalAstronautTelemetry.playback.activation);

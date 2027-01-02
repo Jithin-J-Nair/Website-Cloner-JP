@@ -9,7 +9,7 @@ const browser = await launchMotionBrowser();
 try {
   const context = await browser.newContext({ viewport: { width: Number(process.env.GOAL_VIEWPORT_WIDTH || 1440), height: 900 } });
   await context.addInitScript(() => {
-    sessionStorage.setItem('lusion_booted_v1', '1');
+    sessionStorage.setItem('jithin_booted_v1', '1');
     window.__glSlowCalls = [];
     window.__observedFrames = [];
     window.__diagnosticLongTasks = [];

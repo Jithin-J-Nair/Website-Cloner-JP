@@ -18,7 +18,7 @@ try {
       reducedMotion: 'no-preference',
     });
     await context.addInitScript(() => {
-      sessionStorage.setItem('lusion_booted_v1', '1');
+      sessionStorage.setItem('jithin_booted_v1', '1');
       window.__enableAboutProbe = true;
       window.__enableCtaProbe = true;
     });
@@ -41,7 +41,7 @@ try {
       const seek = async progress => {
         const target = whoTop + unit * progress;
         await page.evaluate(y => {
-          const scrollManager = window.__lusionInspector?.scrollManager;
+          const scrollManager = window.__jithinInspector?.scrollManager;
           if (scrollManager?.scrollToPixel) {
             scrollManager.scrollToPixel(y);
             return;
@@ -60,7 +60,7 @@ try {
       // multiply it by the viewport dimension and clamp at the page bottom.
       const seekY = async y => {
         await page.evaluate(top => {
-          const scrollManager = window.__lusionInspector?.scrollManager;
+          const scrollManager = window.__jithinInspector?.scrollManager;
           if (scrollManager?.scrollToPixel) {
             scrollManager.scrollToPixel(top);
             return;
@@ -339,7 +339,7 @@ try {
           subtitle: rect(document.querySelector('#end-section-subtitle-text')),
           title: rect(document.querySelector('#end-section-title-link')),
           pill: rect(document.querySelector('#end-bottom')),
-          crosses: [...document.querySelectorAll('#end-section-content-crosses .lusion-plus-cross')].map(rect),
+          crosses: [...document.querySelectorAll('#end-section-content-crosses .jithin-plus-cross')].map(rect),
         };
       });
       assert.equal(ctaLayout.crosses.length, 4, 'four CTA registration crosses remain');

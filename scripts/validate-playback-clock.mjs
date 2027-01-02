@@ -18,7 +18,7 @@ const browser = await launchMotionBrowser();
 
 const context=await browser.newContext({viewport:{width,height}});
 await context.addInitScript(()=>{
- sessionStorage.setItem('lusion_booted_v1','1');window.__goalDraws=0;
+ sessionStorage.setItem('jithin_booted_v1','1');window.__goalDraws=0;
  for(const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
   const proto=WebGL2RenderingContext.prototype,original=proto[name];
   proto[name]=function(...args){if(this.canvas.closest?.('#home-goal'))window.__goalDraws++;return Reflect.apply(original,this,args)};
@@ -86,7 +86,7 @@ try{
  const contact=async()=>{
   if(width>=820)await page.locator('#header-right-talk-btn').click();
   else{await page.getByRole('button',{name:'Open navigation menu',exact:true}).click();await page.locator('#header-menu-links [data-scroll-to]').click()}
-  await page.waitForFunction(()=>{const r=window.__lusionInspector.homeGoalSectionRanges.items.astronautWait;return Math.abs(scrollY-r.pixelFrom)<4&&window.__goalAstronautTelemetry.playback.state==='completed'},null,{timeout:30000});
+  await page.waitForFunction(()=>{const r=window.__jithinInspector.homeGoalSectionRanges.items.astronautWait;return Math.abs(scrollY-r.pixelFrom)<4&&window.__goalAstronautTelemetry.playback.state==='completed'},null,{timeout:30000});
   assert.equal(await page.evaluate(()=>Boolean(window.__lenis?.isStopped)),false);
  };
  await contact();

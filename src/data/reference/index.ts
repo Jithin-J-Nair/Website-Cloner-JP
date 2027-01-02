@@ -5,16 +5,17 @@
  * `current-live-projects.json` adds verified current archive content without
  * rewriting the historical capture, then assembles the active route/data lists.
  */
+import { isComingSoonProjectId, projectPathForId } from "@/lib/project-slugs";
 import { FOOTER_CONTACT_EMAIL } from "@/lib/contact-email";
-import { getHomeComingSoonTitle } from "@/lib/home-coming-soon";
+import { getFeaturedSpecialById, getHomeComingSoonTitle } from "@/lib/home-coming-soon";
 import groundTruthJson from "./lusion-ground-truth.json";
 import currentLiveProjects from "./current-live-projects.json";
 
-export type LusionGroundTruth = typeof groundTruthJson;
-export type LusionProjectCard = LusionGroundTruth["projectsArchive"]["projects"][number];
-export type LusionProjectDetail = LusionGroundTruth["projectDetails"][number];
-export type LusionTeamMember = LusionGroundTruth["about"]["who"]["team"][number];
-export type LusionCapabilityCard = LusionGroundTruth["about"]["capability"]["cards"][number];
+export type JithinGroundTruth = typeof groundTruthJson;
+export type JithinProjectCard = JithinGroundTruth["projectsArchive"]["projects"][number];
+export type JithinProjectDetail = JithinGroundTruth["projectDetails"][number];
+export type JithinTeamMember = JithinGroundTruth["about"]["who"]["team"][number];
+export type JithinCapabilityCard = JithinGroundTruth["about"]["capability"]["cards"][number];
 
 const categoryOverrides = currentLiveProjects.categoryOverrides as Record<
   string,
@@ -25,22 +26,22 @@ const applyCurrentCategories = <T extends { id: string; categoriesText: string; 
   return override ? { ...project, ...override } : project;
 };
 
-const cardEntries: Array<[string, LusionProjectCard]> = [
-  ...groundTruthJson.projectsArchive.projects.map((project): [string, LusionProjectCard] => {
+const cardEntries: Array<[string, JithinProjectCard]> = [
+  ...groundTruthJson.projectsArchive.projects.map((project): [string, JithinProjectCard] => {
     const current = applyCurrentCategories(project);
     return [current.id, current];
   }),
-  ...currentLiveProjects.projects.map((project): [string, LusionProjectCard] => {
+  ...currentLiveProjects.projects.map((project): [string, JithinProjectCard] => {
     const current = applyCurrentCategories(project.card);
     return [current.id, current];
   })
 ];
-const detailEntries: Array<[string, LusionProjectDetail]> = [
-  ...groundTruthJson.projectDetails.map((project): [string, LusionProjectDetail] => {
+const detailEntries: Array<[string, JithinProjectDetail]> = [
+  ...groundTruthJson.projectDetails.map((project): [string, JithinProjectDetail] => {
     const current = applyCurrentCategories(project);
     return [current.id, current];
   }),
-  ...currentLiveProjects.projects.map((project): [string, LusionProjectDetail] => {
+  ...currentLiveProjects.projects.map((project): [string, JithinProjectDetail] => {
     const current = applyCurrentCategories(project.detail);
     return [current.id, current];
   })
@@ -51,9 +52,9 @@ const detailEntries: Array<[string, LusionProjectDetail]> = [
 // live CSS token. Keep the captures intact; apply one coherent runtime theme to
 // the card fog, case/chrome, and previous project's incoming preview.
 const atlasFilmTheme = { colorBg: "#181818", colorText: "#ffffff", colorHighlight: "#ffffff" };
-const cardsById = new Map<string, LusionProjectCard>(cardEntries.map(([id, card]) => [id, id === "atlas_motion" ? { ...card, colorBg: atlasFilmTheme.colorBg, colorText: atlasFilmTheme.colorText } : card]));
+const cardsById = new Map<string, JithinProjectCard>(cardEntries.map(([id, card]) => [id, id === "atlas_motion" ? { ...card, colorBg: atlasFilmTheme.colorBg, colorText: atlasFilmTheme.colorText } : card]));
 const applyAtlasFilmTheme = <T extends { id: string; theme: { colorBg: string; colorText: string; colorHighlight: string } }>(project: T): T => project.id === "atlas_motion" ? { ...project, theme: { ...project.theme, ...atlasFilmTheme } } : project;
-const detailsById = new Map<string, LusionProjectDetail>(detailEntries.map(([id, detail]) => [id, applyAtlasFilmTheme(detail)]));
+const detailsById = new Map<string, JithinProjectDetail>(detailEntries.map(([id, detail]) => [id, applyAtlasFilmTheme(detail)]));
 const featuredIndexById = new Map<string, number>(
   currentLiveProjects.featuredOrder.map((id, index): [string, number] => [id, index + 1])
 );
@@ -69,14 +70,14 @@ function bustOryzoAssetUrl(src: string): string {
   params.set("v", PROMPT_FORGE_ASSET_BUST);
   return `${path}?${params.toString()}`;
 }
-function applyPromptForgeCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+function applyPromptForgeCaseStudy(project: JithinProjectDetail): JithinProjectDetail {
   if (project.id !== "oryzo_ai") return project;
   const media = project.media.map((item) => {
     const next = { ...item } as Record<string, unknown>;
     if (typeof next.desktopSrc === "string") next.desktopSrc = bustOryzoAssetUrl(next.desktopSrc);
     if (typeof next.mobileSrc === "string") next.mobileSrc = bustOryzoAssetUrl(next.mobileSrc);
     return next;
-  }) as LusionProjectDetail["media"];
+  }) as JithinProjectDetail["media"];
 
   return {
     ...project,
@@ -124,12 +125,12 @@ function applyPromptForgeCaseStudy(project: LusionProjectDetail): LusionProjectD
     ],
     launchCta: {
       label: "Launch Project",
-      href: PROMPT_FORGE_README,
+      href: "https://prompt-forge-eta-six.vercel.app/",
       isVimeoOverlay: false,
       vimeoId: null,
     },
     media,
-  } as LusionProjectDetail;
+  } as JithinProjectDetail;
 }
 
 const XRAY_EXCELL_ASSET_BUST = "xray-excell-1";
@@ -178,7 +179,7 @@ function bustAtlasAssetUrl(src: string): string {
 
 /** Supplied artwork is shared by the Porsche archive and featured cards only.
  * A neutral depth map avoids applying the old artwork's geometry to this image. */
-function applyVenomArtwork<T extends LusionProjectCard>(project: T): T {
+function applyVenomArtwork<T extends JithinProjectCard>(project: T): T {
   if (project.id !== "porsche_dream_machine") return project;
   return {
     ...project,
@@ -192,7 +193,7 @@ function applyVenomArtwork<T extends LusionProjectCard>(project: T): T {
 }
 
 /** Featured/archive plate + subtitle for Xray:// Excell. */
-function applyXrayExcellCard<T extends LusionProjectCard>(project: T): T {
+function applyXrayExcellCard<T extends JithinProjectCard>(project: T): T {
   if (project.id !== "atlas_motion") return project;
   return {
     ...project,
@@ -209,7 +210,7 @@ function applyXrayExcellCard<T extends LusionProjectCard>(project: T): T {
 }
 
 /** Featured/archive plate + subtitle for Silent Fleet (replaces Devin AI). */
-function applySilentFleetCard<T extends LusionProjectCard>(project: T): T {
+function applySilentFleetCard<T extends JithinProjectCard>(project: T): T {
   if (project.id !== "devin_ai") return project;
   return {
     ...project,
@@ -226,7 +227,7 @@ function applySilentFleetCard<T extends LusionProjectCard>(project: T): T {
 }
 
 /** Featured/archive plate + subtitle for Luna (replaces Of The Oak). */
-function applyLunaCard<T extends LusionProjectCard>(project: T): T {
+function applyLunaCard<T extends JithinProjectCard>(project: T): T {
   if (project.id !== "of_the_oak") return project;
   return {
     ...project,
@@ -244,7 +245,7 @@ function applyLunaCard<T extends LusionProjectCard>(project: T): T {
 }
 
 /** Case-study media: bust URLs + force horizontal 1440×900 panels (Prompt Forge pattern). */
-function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+function applyXrayExcellCaseStudy(project: JithinProjectDetail): JithinProjectDetail {
   if (project.id !== "atlas_motion") return project;
   const media = project.media.map((item) => {
     const next = { ...item } as Record<string, unknown>;
@@ -261,7 +262,7 @@ function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDe
       next.fps = 30;
     }
     return next;
-  }) as LusionProjectDetail["media"];
+  }) as JithinProjectDetail["media"];
 
   const repo = "https://github.com/Jithin-J-Nair/Xray-Excell-Enterprise-Grade-Spreadsheet-Analysis-Auto-Fix-Engine";
   const readme = `${repo}#what-it-does`;
@@ -316,11 +317,11 @@ function applyXrayExcellCaseStudy(project: LusionProjectDetail): LusionProjectDe
       isVimeoOverlay: false,
       vimeoId: null,
     },
-  } as LusionProjectDetail;
+  } as JithinProjectDetail;
 }
 
 /** Case-study media + README copy for Silent Fleet (replaces Devin AI). */
-function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+function applySilentFleetCaseStudy(project: JithinProjectDetail): JithinProjectDetail {
   if (project.id !== "devin_ai") return project;
   const media = project.media.map((item) => {
     const next = { ...item } as Record<string, unknown>;
@@ -338,7 +339,7 @@ function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectD
       next.fullscreen = false;
     }
     return next;
-  }) as LusionProjectDetail["media"];
+  }) as JithinProjectDetail["media"];
 
   const overview = `${SILENT_FLEET_REPO}#-overview`;
   const features = `${SILENT_FLEET_REPO}#-features`;
@@ -402,11 +403,11 @@ function applySilentFleetCaseStudy(project: LusionProjectDetail): LusionProjectD
       isVimeoOverlay: false,
       vimeoId: null,
     },
-  } as LusionProjectDetail;
+  } as JithinProjectDetail;
 }
 
 /** Case-study media + README copy for LUNA v5 AI (replaces Of The Oak). */
-function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
+function applyLunaCaseStudy(project: JithinProjectDetail): JithinProjectDetail {
   if (project.id !== "of_the_oak") return project;
 
   const pipelineTextEn =
@@ -437,7 +438,7 @@ function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
       next.fullscreen = false;
     }
     return next;
-  }) as LusionProjectDetail["media"];
+  }) as JithinProjectDetail["media"];
 
   const overview = `${LUNA_REPO}#luna`;
   const architecture = `${LUNA_REPO}#system-architecture`;
@@ -496,12 +497,12 @@ function applyLunaCaseStudy(project: LusionProjectDetail): LusionProjectDetail {
       isVimeoOverlay: false,
       vimeoId: null,
     },
-  } as LusionProjectDetail;
+  } as JithinProjectDetail;
 }
 
 const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
   const project = cardsById.get(id);
-  if (!project) throw new Error(`Missing current Lusion archive card: ${id}`);
+  if (!project) throw new Error(`Missing current Jithin archive card: ${id}`);
   // Archive card for Oryzo keeps Prompt Forge stills (not the retired cork plate).
   if (id === "oryzo_ai") {
     return {
@@ -516,10 +517,21 @@ const archiveProjects = currentLiveProjects.archiveOrder.map((id) => {
     };
   }
   return applyVenomArtwork(applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project))));
-});
+}).map(project => ({
+  ...project,
+  ...(isComingSoonProjectId(project.id) ? {
+    title: "Coming Soon",
+    categoriesText: "Coming Soon",
+    categories: [],
+    thumbnail: "/sites/jithin/animated-login-coming-soon.png",
+    thumbnailWidth: 1536,
+    thumbnailHeight: 1024,
+  } : {}),
+  href: projectPathForId(project.id),
+}));
 const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
   const project = cardsById.get(id);
-  if (!project) throw new Error(`Missing current Lusion featured card: ${id}`);
+  if (!project) throw new Error(`Missing current Jithin featured card: ${id}`);
   // Home's first featured card uses the supplied image; the archive and
   // project detail keep their existing assets and all motion remains shared.
   if (id === "oryzo_ai") {
@@ -577,11 +589,14 @@ const featuredProjects = currentLiveProjects.featuredOrder.map((id) => {
     };
   }
   return applyVenomArtwork(applyLunaCard(applySilentFleetCard(applyXrayExcellCard(project))));
+}).map(project => {
+  const special = getFeaturedSpecialById(project.id);
+  return { ...project, href: special ? `/projects/${special.slug}` : projectPathForId(project.id) };
 });
 
 /** The Japanese LLM screenshots replace only the Everswap detail gallery.
  * Dimensions are the originals so each screenshot stays uncropped. */
-function applyJapaneseLlmGallery(project: LusionProjectDetail): LusionProjectDetail {
+function applyJapaneseLlmGallery(project: JithinProjectDetail): JithinProjectDetail {
   if (project.id !== "everswap") return project;
   const dimensions = [
     [2549, 1878], [2549, 1352], [2549, 1352], [2535, 1336],
@@ -620,7 +635,7 @@ function applyJapaneseLlmGallery(project: LusionProjectDetail): LusionProjectDet
     ],
     launchCta: { label: "Launch Project", href: "https://llm-jp-bench.vercel.app", isVimeoOverlay: false, vimeoId: null },
     media,
-  } as LusionProjectDetail;
+  } as JithinProjectDetail;
 }
 
 const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
@@ -628,21 +643,33 @@ const projectDetails = currentLiveProjects.archiveOrder.map((id, index) => {
   const nextId = currentLiveProjects.archiveOrder[(index + 1) % currentLiveProjects.archiveOrder.length];
   const nextProject = detailsById.get(nextId);
   if (!project || !nextProject) {
-    throw new Error(`Missing current Lusion project detail while assembling route: ${id}`);
+    throw new Error(`Missing current Jithin project detail while assembling route: ${id}`);
   }
   const resolved = applyJapaneseLlmGallery(applyLunaCaseStudy(
     applySilentFleetCaseStudy(applyXrayExcellCaseStudy(applyPromptForgeCaseStudy(project)))
   ));
-  return {
+  const safeProject: JithinProjectDetail = isComingSoonProjectId(id) ? {
     ...resolved,
+    title: "Coming Soon",
+    meta: { ...resolved.meta, title: "Jithin - Coming Soon", ogTitle: "Jithin - Coming Soon", description: "This project is coming soon.", ogDescription: "This project is coming soon.", ogImage: "/sites/jithin/animated-login-coming-soon.png" },
+    thumbnail: "/sites/jithin/animated-login-coming-soon.png",
+    paragraphs: [{ text: "This project is coming soon.", html: "This project is coming soon.", links: [] }],
+    categories: [], categoriesText: "Coming Soon", services: [], links: [], media: [],
+    launchCta: { label: "", href: "", isVimeoOverlay: false, vimeoId: null },
+  } : resolved;
+  return {
+    ...safeProject,
+    route: projectPathForId(id),
     archiveIndex: index + 1,
     isFeatured: featuredIndexById.has(id),
     featuredIndex: featuredIndexById.get(id) ?? null,
     nextProject: {
       id: nextProject.id,
-      href: nextProject.route,
+      href: projectPathForId(nextProject.id),
       title:
-        nextProject.id === "oryzo_ai"
+        isComingSoonProjectId(nextProject.id)
+          ? "Coming Soon"
+          : nextProject.id === "oryzo_ai"
           ? "Prompt Forge"
           : nextProject.id === "atlas_motion"
             ? "Xray:// Excell"
@@ -673,7 +700,7 @@ const routes = [
   ...projectRoutes
 ];
 
-// Rebrand only presentation copy. Keep route IDs, URLs, captured asset paths,
+// Rebrand only presentation copy. Keep internal IDs, captured asset paths,
 // email addresses and the immutable reference files intact.
 const brandedFields = new Set(["title", "ogTitle", "description", "ogDescription", "text", "html", "brandName", "copyright", "tagline", "mainReelTitle"]);
 function rebrandCopy<T>(value: T, key = ""): T {
@@ -686,7 +713,7 @@ function rebrandCopy<T>(value: T, key = ""): T {
   return value;
 }
 
-export const LUSION_GROUND_TRUTH = rebrandCopy({
+export const JITHIN_GROUND_TRUTH = rebrandCopy({
   ...groundTruthJson,
   globalChrome: {
     ...groundTruthJson.globalChrome,
@@ -724,16 +751,16 @@ export const LUSION_GROUND_TRUTH = rebrandCopy({
     projects: archiveProjects
   },
   projectDetails
-}) as LusionGroundTruth;
+}) as JithinGroundTruth;
 
-export const LUSION_ROUTES = LUSION_GROUND_TRUTH.routes;
-export const LUSION_TOKENS = LUSION_GROUND_TRUTH.tokens;
-export const LUSION_GLOBAL_CHROME = LUSION_GROUND_TRUTH.globalChrome;
-export const LUSION_HOME = LUSION_GROUND_TRUTH.home;
-export const LUSION_ABOUT = LUSION_GROUND_TRUTH.about;
-export const LUSION_PROJECTS_ARCHIVE = LUSION_GROUND_TRUTH.projectsArchive;
-export const LUSION_PROJECT_DETAILS = LUSION_GROUND_TRUTH.projectDetails;
+export const JITHIN_ROUTES = JITHIN_GROUND_TRUTH.routes;
+export const JITHIN_TOKENS = JITHIN_GROUND_TRUTH.tokens;
+export const JITHIN_GLOBAL_CHROME = JITHIN_GROUND_TRUTH.globalChrome;
+export const JITHIN_HOME = JITHIN_GROUND_TRUTH.home;
+export const JITHIN_ABOUT = JITHIN_GROUND_TRUTH.about;
+export const JITHIN_PROJECTS_ARCHIVE = JITHIN_GROUND_TRUTH.projectsArchive;
+export const JITHIN_PROJECT_DETAILS = JITHIN_GROUND_TRUTH.projectDetails;
 
-export function getLusionProjectBySlug(slug: string): LusionProjectDetail | undefined {
-  return LUSION_PROJECT_DETAILS.find((project) => project.id === slug);
+export function getJithinProjectBySlug(slug: string): JithinProjectDetail | undefined {
+  return JITHIN_PROJECT_DETAILS.find((project) => project.route === `/projects/${slug}`);
 }

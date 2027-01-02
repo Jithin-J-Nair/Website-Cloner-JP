@@ -167,7 +167,7 @@ async function run() {
     await page.waitForTimeout(1450);
     const preloaderGone = (await page.locator("#preloader").count()) === 0;
 
-    // Verify computed font family uses calibrated licensed font (`LusionSansCalibrated`)
+    // Verify computed font family uses calibrated licensed font (`JithinSansCalibrated`)
     const fontCheck = await page.evaluate(() => {
       const bodyFont = getComputedStyle(document.body).fontFamily;
       const rootVars = {
@@ -182,7 +182,7 @@ async function run() {
       check: "Preloader unmounts cleanly + Lusion CSS tokens & calibrated font active",
       passed:
         preloaderGone &&
-        fontCheck.bodyFont.includes("LusionSansCalibrated") &&
+        fontCheck.bodyFont.includes("JithinSansCalibrated") &&
         fontCheck.rootVars.offWhite === "#f0f1fa" &&
         fontCheck.rootVars.blue === "#1a2ffb",
       detail: JSON.stringify(fontCheck),

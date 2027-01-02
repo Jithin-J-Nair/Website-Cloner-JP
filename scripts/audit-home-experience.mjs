@@ -18,7 +18,7 @@ const browser = await launchMotionBrowser();
 const reduced = process.env.AUDIT_REDUCED === '1';
 const context = await browser.newContext({viewport:{width,height},hasTouch:width<1100,isMobile:width<820,reducedMotion:reduced?'reduce':'no-preference'});
 await context.addInitScript(()=>{
- sessionStorage.setItem('lusion_booted_v1','1');
+ sessionStorage.setItem('jithin_booted_v1','1');
  window.__auditMetrics={shifts:[],longTasks:[]};
  for(const type of ['layout-shift','longtask']) {
   try {new PerformanceObserver(list=>{for(const e of list.getEntries()) {
@@ -39,7 +39,7 @@ cdp.on('Page.screencastFrame',async event=>{
  await cdp.send('Page.screencastFrameAck',{sessionId:event.sessionId}).catch(()=>{});
 });
 const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-const seek=async y=>{await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y,true),Math.round(y));await frames()};
+const seek=async y=>{await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y,true),Math.round(y));await frames()};
 const capture=async name=>{
  await page.screenshot({path:path.join(out,`${name}.png`),timeout:120000});
  const state=await page.evaluate(()=>({y:scrollY,overflow:document.documentElement.scrollWidth-innerWidth,goal:window.__goalAstronautTelemetry,focus:document.activeElement?.id}));
@@ -72,7 +72,7 @@ try {
  }
  if(process.env.AUDIT_CINEMA!=='0'){
  recording=true;await cdp.send('Page.startScreencast',{format:'jpeg',quality:65,maxWidth:960,maxHeight:600,everyNthFrame:1});
- const ranges=await page.evaluate(()=>window.__lusionInspector.homeGoalSectionRanges.items);
+ const ranges=await page.evaluate(()=>window.__jithinInspector.homeGoalSectionRanges.items);
  for(const u of [.64,.72,.80,.72,.64]){const y=await page.evaluate(u=>window.__goalAstronautTelemetry.scrollForEmergence(u),u);await seek(y);await capture(`solar-${report.states.length}`)}
  const start=ranges.blackTunnel.pixelFrom,span=ranges.whiteTunnel.pixelTo-start;
  for(const u of [.16,.28,.42,.57,.88,.97]){await seek(start+span*u);await capture(`tunnel-${u}`)}

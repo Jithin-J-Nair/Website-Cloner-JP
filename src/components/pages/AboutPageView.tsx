@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { AboutExpertiseCards } from "@/components/pages/AboutExpertiseCards";
-import { LUSION_ABOUT } from "@/data/reference";
+import { JITHIN_ABOUT } from "@/data/reference";
 import { aboutScenePose, aboutWordmarkSweepPose, aboutLetteringPose } from "@/lib/about-scene-motion";
 import { createAboutScenePost } from "@/components/three/AboutScenePost";
 import { createAboutReferenceWorld } from "@/components/three/AboutReferenceWorld";
@@ -37,7 +37,7 @@ const smoothstep = (e0: number, e1: number, x: number) => {
  * Historical captures support the layout; current live fidelity is unverified.
  */
 const TEAM_LETTERS = "JITHIN";
-const TEAM_PORTRAITS = LUSION_ABOUT.who.team.slice(0, TEAM_LETTERS.length);
+const TEAM_PORTRAITS = JITHIN_ABOUT.who.team.slice(0, TEAM_LETTERS.length);
 const TEAM_DESCRIPTION = "I bring together multiple disciplines into a single creative process, transforming ideas into refined, impactful experiences. From concept to execution, I focus on clarity, craftsmanship, and thoughtful design, creating work that is visually distinctive, technically strong, and built to leave a lasting impression.";
 
 /** Block-pixel monograms, in JITHIN order. */
@@ -291,8 +291,8 @@ function AboutWhoExperience({
     let ownedInspector: unknown;
     const syncInspector = () => {
       const H = Math.max(1, window.innerHeight);
-      window.__lusionInspector = {
-        ...window.__lusionInspector,
+      window.__jithinInspector = {
+        ...window.__jithinInspector,
         properties: { hasStarted: true },
         scrollManager: {
           scrollPixel: window.scrollY,
@@ -310,7 +310,7 @@ function AboutWhoExperience({
           },
         },
       };
-      ownedInspector = window.__lusionInspector.scrollManager;
+      ownedInspector = window.__jithinInspector.scrollManager;
     };
 
     const resize = () => {
@@ -346,8 +346,8 @@ function AboutWhoExperience({
       const u = Math.max(0, (sy - secTop) / Math.max(1, unit));
       lastU = u;
 
-      if (window.__lusionInspector?.scrollManager) {
-        window.__lusionInspector.scrollManager.scrollPixel = sy;
+      if (window.__jithinInspector?.scrollManager) {
+        window.__jithinInspector.scrollManager.scrollPixel = sy;
       }
 
       // -----------------------------------------------------------------------
@@ -582,7 +582,7 @@ function AboutWhoExperience({
       if (sourceTeamRef.current === sourceTeam) sourceTeamRef.current = null;
       unsubscribeChrome();
       if (window.__aboutProbe === probe) delete window.__aboutProbe;
-      if (window.__lusionInspector?.scrollManager === ownedInspector && window.__lusionInspector) delete window.__lusionInspector.scrollManager;
+      if (window.__jithinInspector?.scrollManager === ownedInspector && window.__jithinInspector) delete window.__jithinInspector.scrollManager;
       glRenderer.domElement.removeEventListener("webglcontextlost", onLost);
       glRenderer.domElement.removeEventListener("webglcontextrestored", onRestored);
       window.removeEventListener("pointercancel", releasePointer);
@@ -678,11 +678,11 @@ function AboutWhoExperience({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-[var(--base-padding-x)] top-1/2 z-20 flex -translate-y-1/2 items-center justify-between text-white/55"
         >
-          <span className="lusion-plus-cross" />
-          <span className="lusion-plus-cross" />
-          <span className="lusion-plus-cross" />
-          <span className="lusion-plus-cross" />
-          <span className="lusion-plus-cross" />
+          <span className="jithin-plus-cross" />
+          <span className="jithin-plus-cross" />
+          <span className="jithin-plus-cross" />
+          <span className="jithin-plus-cross" />
+          <span className="jithin-plus-cross" />
         </div>
 
         {/* Layer 1: Monumental Solid `LUSION` Hero Wordmark (`about-01` & `about-02`) */}
@@ -703,7 +703,7 @@ function AboutWhoExperience({
               textLength="1454"
               lengthAdjust="spacingAndGlyphs"
               fill="#ffffff"
-              fontFamily="LusionSansCalibrated, system-ui, sans-serif"
+              fontFamily="JithinSansCalibrated, system-ui, sans-serif"
               fontSize="390"
               fontWeight="550"
             >
@@ -719,7 +719,7 @@ function AboutWhoExperience({
               id="about-who-title-main-scroll"
               className="font-sans text-[11px] font-medium uppercase tracking-[0.08em] text-white/95 min-[820px]:text-[1.65vw] min-[820px]:tracking-[-0.035em]"
             >
-              {LUSION_ABOUT.who.scrollPrompt}
+              {JITHIN_ABOUT.who.scrollPrompt}
             </span>
           </div>
         </div>
@@ -899,7 +899,7 @@ function AboutWhoExperience({
                 <span className="block">Head of Operation</span>
               </p>
               <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-white/55 min-[820px]:hidden">
-                {LUSION_ABOUT.who.mobileSwipeHint}
+                {JITHIN_ABOUT.who.mobileSwipeHint}
               </p>
               <div className="about-team-progress mt-3" aria-hidden="true">
                 <span key={activeMemberIdx} className="about-team-progress-fill" />
@@ -1142,12 +1142,12 @@ export function AboutPageView() {
           <div className="grid grid-cols-6 gap-x-[var(--grid-gap)] min-[813px]:grid-cols-12">
             <div className="col-span-6 min-[813px]:col-span-7">
               <h2 className="font-sans text-[10vw] leading-[0.98] font-normal tracking-[-0.025em] text-white min-[813px]:text-[3.6vw]">
-                {LUSION_ABOUT.clients.heading}
+                {JITHIN_ABOUT.clients.heading}
               </h2>
             </div>
             <div className="col-span-6 mt-5 flex items-center min-[813px]:col-start-9 min-[813px]:col-span-4 min-[813px]:mt-0">
               <p className="max-w-md font-sans text-xs leading-relaxed tracking-[0.05em] text-white/80 uppercase md:text-[13px]">
-                {LUSION_ABOUT.clients.description}
+                {JITHIN_ABOUT.clients.description}
               </p>
             </div>
           </div>
@@ -1200,7 +1200,7 @@ export function AboutPageView() {
           5, 6 & 7. END CTA, STUDIO FOOTER & SCROLL PORTAL (`Our Projects` -> `/projects`)
          ===================================================================== */}
       <AboutContactSection />
-      <StudioFooter nextHref="/projects" nextLabel={LUSION_ABOUT.scrollNav.targetTitle} />
+      <StudioFooter nextHref="/projects" nextLabel={JITHIN_ABOUT.scrollNav.targetTitle} />
     </main>
   );
 }

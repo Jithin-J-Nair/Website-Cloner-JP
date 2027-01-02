@@ -6,7 +6,7 @@ const colors=['#061dfb','#adff00','#f6000e','#7e09f5','#ffc000'];
 try{
  for(const width of [1300,390]){
   const p=await browser.newPage({viewport:{width,height:width===390?844:900},reducedMotion:'reduce',hasTouch:width===390}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));await p.goto(base,{waitUntil:'domcontentloaded',timeout:120000});
+  await p.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));await p.goto(base,{waitUntil:'domcontentloaded',timeout:120000});
   const stage=p.locator('#home-hero-visual-container');await p.waitForFunction(()=>document.querySelector('#home-hero-visual-container')?.dataset.webglStatus==='ready',null,{timeout:120000});
   const snap=async(name)=>{const buffer=await stage.screenshot({path:`temp/hero-colors/${width}-${name}.png`,timeout:120000});const {data,info}=await sharp(buffer).removeAlpha().raw().toBuffer({resolveWithObject:true});let green=0,blue=0;for(let i=0;i<data.length;i+=info.channels){const [r,g,b]=[data[i],data[i+1],data[i+2]];if(g>70&&g>r*1.2&&g>b*1.5)green++;if(b>70&&b>r*1.4&&b>g*1.2)blue++;}return {green,blue};};
   const start=await snap('blue');assert.equal(await stage.getAttribute('data-accent-color'),colors[0]);

@@ -7,10 +7,10 @@ import { getCanonicalProjectTitle } from "@/lib/clean-media-synthesizer";
 import { isHomeComingSoon } from "@/lib/home-coming-soon";
 import { VenomCardEffect } from "@/components/projects/VenomCardEffect";
 import { AnimatedLoginDialog } from "./animated-login/AnimatedLoginDialog";
-import type { LusionProjectCard } from "@/data/reference";
+import type { JithinProjectCard } from "@/data/reference";
 
 interface FeaturedProjectCardProps {
-  project: LusionProjectCard;
+  project: JithinProjectCard;
   index: number;
 }
 
@@ -24,7 +24,7 @@ export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps
   const isLoginDemo = isHomeComingSoon(project.id);
   const cardProps = {
     "data-id": project.id,
-    "data-project-slug": project.id,
+    "data-project-slug": project.href.slice("/projects/".length),
     "data-color-bg": project.colorBg,
     "data-color-text": project.colorText,
     "data-categories": project.categoriesText.toUpperCase(),
@@ -67,7 +67,7 @@ export function FeaturedProjectCard({ project, index }: FeaturedProjectCardProps
               className="project-item-image flex h-full w-full flex-col justify-between rounded-[15px] p-6"
             >
               <span className="font-mono text-xs tracking-[0.12em] uppercase opacity-70">
-                {String(index + 1).padStart(2, "0")} / LUSION ARCHIVE
+                {String(index + 1).padStart(2, "0")} / JITHIN ARCHIVE
               </span>
               <span className="font-sans text-2xl font-medium tracking-[-0.02em] md:text-3xl">
                 {displayTitle}

@@ -8,10 +8,10 @@ import { createScrollPortalMotion } from "@/components/foundation/ScrollPortalMo
 import { soundEngine } from "@/lib/audio";
 import { newsletterMailto } from "@/lib/contact-email";
 import {
-  LUSION_ABOUT,
-  LUSION_GLOBAL_CHROME,
-  LUSION_HOME,
-  LUSION_PROJECTS_ARCHIVE,
+  JITHIN_ABOUT,
+  JITHIN_GLOBAL_CHROME,
+  JITHIN_HOME,
+  JITHIN_PROJECTS_ARCHIVE,
 } from "@/data/reference";
 
 interface StudioFooterProps {
@@ -60,7 +60,7 @@ export function StudioFooter({
   const router = useRouter();
   const setActiveSurface = useStudioStore((s) => s.setActiveSurface);
   const reducedMotion = useStudioStore((s) => s.reducedMotion);
-  const footerCopyright = LUSION_GLOBAL_CHROME.footer.copyright;
+  const footerCopyright = JITHIN_GLOBAL_CHROME.footer.copyright;
 
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "error" | "saved">("idle");
@@ -90,19 +90,19 @@ export function StudioFooter({
     if (pathname === "/") {
       return {
         targetPath: "/about",
-        label: LUSION_HOME.scrollNav.targetTitle,
+        label: JITHIN_HOME.scrollNav.targetTitle,
       };
     }
     if (pathname === "/about") {
       return {
         targetPath: "/projects",
-        label: LUSION_ABOUT.scrollNav.targetTitle,
+        label: JITHIN_ABOUT.scrollNav.targetTitle,
       };
     }
     if (pathname === "/projects" || pathname === "/work") {
       return {
         targetPath: "/",
-        label: LUSION_PROJECTS_ARCHIVE.scrollNav.targetTitle,
+        label: JITHIN_PROJECTS_ARCHIVE.scrollNav.targetTitle,
       };
     }
     return { targetPath: nextHref, label: nextLabel };
@@ -167,12 +167,12 @@ export function StudioFooter({
             {/* Studio Address (`#footer-contact-address`) */}
             <a
               id="footer-contact-address"
-              href={LUSION_GLOBAL_CHROME.footer.addressHref}
+              href={JITHIN_GLOBAL_CHROME.footer.addressHref}
               target="_blank"
               rel="noopener noreferrer"
               className="group col-span-3 w-fit leading-[1.45] transition-opacity hover:opacity-70"
             >
-              {LUSION_GLOBAL_CHROME.footer.addressLines.map((line) => (
+              {JITHIN_GLOBAL_CHROME.footer.addressLines.map((line) => (
                 <div key={line} className="footer-address-line">
                   {line}
                 </div>
@@ -181,7 +181,7 @@ export function StudioFooter({
 
             {/* Social Links (`#footer-contact-socials`) */}
             <div id="footer-contact-socials" className="col-span-3 flex flex-col gap-1">
-              {LUSION_GLOBAL_CHROME.footer.socials.map((s, idx) => (
+              {JITHIN_GLOBAL_CHROME.footer.socials.map((s, idx) => (
                 <a
                   key={s.label}
                   href={s.href}
@@ -204,10 +204,10 @@ export function StudioFooter({
               id="footer-contact-enquires"
               className="col-span-3 min-[1001px]:col-start-4"
             >
-              <div className="mb-0.5 text-black">{LUSION_GLOBAL_CHROME.footer.enquiriesHeading}</div>
+              <div className="mb-0.5 text-black">{JITHIN_GLOBAL_CHROME.footer.enquiriesHeading}</div>
               <a
                 id="footer-enquires-link"
-                href={LUSION_GLOBAL_CHROME.footer.enquiriesHref}
+                href={JITHIN_GLOBAL_CHROME.footer.enquiriesHref}
                 className="group relative inline-block pb-1"
               >
                 <span>Email for enquiries</span>
@@ -223,10 +223,10 @@ export function StudioFooter({
               id="footer-contact-business"
               className="col-span-3 min-[1001px]:col-start-4"
             >
-              <div className="mb-0.5 text-black">{LUSION_GLOBAL_CHROME.footer.businessHeading}</div>
+              <div className="mb-0.5 text-black">{JITHIN_GLOBAL_CHROME.footer.businessHeading}</div>
               <a
                 id="footer-business-link"
-                href={LUSION_GLOBAL_CHROME.footer.businessHref}
+                href={JITHIN_GLOBAL_CHROME.footer.businessHref}
                 className="group relative inline-block pb-1"
               >
                 <span>Email for business</span>
@@ -471,11 +471,11 @@ export function StudioFooter({
             aria-hidden="true"
             className="flex items-center justify-between pt-2 text-white/60 max-[812px]:hidden"
           >
-            <span className="lusion-plus-cross" />
-            <span className="lusion-plus-cross" />
-            <span className="lusion-plus-cross" />
-            <span className="lusion-plus-cross" />
-            <span className="lusion-plus-cross" />
+            <span className="jithin-plus-cross" />
+            <span className="jithin-plus-cross" />
+            <span className="jithin-plus-cross" />
+            <span className="jithin-plus-cross" />
+            <span className="jithin-plus-cross" />
           </div>
         </div>
       </div>

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { launchMotionBrowser, startBrowserRecording } from './lib/browser-runtime.mjs';
 function installAudioCapture() {
-      sessionStorage.setItem('lusion_booted_v1','1');window.__enableJourneyAudioProbe=true;
+      sessionStorage.setItem('jithin_booted_v1','1');window.__enableJourneyAudioProbe=true;
       const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>raf(t=>{if(!window.__audioFreezeRaf)fn(t);});
       const Native=window.AudioContext;
       window.__audioGestures=[];
@@ -108,7 +108,7 @@ try {
       const points=[['solar',{e:.8}],['tesseract',{t:.36}],['white-transition',{t:.822}],['blue',{t:.94}],['glass',{s:.18}],['fracture',{s:.55}],['fracture',{s:.60}],['glass',{s:.18}],['fracture',{s:.55}],['contact',{s:1}],['blue',{t:.94}]];
       for(let i=0;i<points.length;i++){
         const [stage,point]=points[i];
-        await page.evaluate(p=>{const r=window.__lusionInspector.homeGoalSectionRanges.items,t=window.__goalAstronautTelemetry;const y=p.e!==undefined?t.scrollForEmergence(p.e):p.s!==undefined?r.astronautDrop.pixelFrom+r.astronautDrop.pixelCount*p.s:r.blackTunnel.pixelFrom+(r.whiteTunnel.pixelTo-r.blackTunnel.pixelFrom)*p.t;window.__lusionInspector.scrollManager.scrollToPixel(y,true);},point);
+        await page.evaluate(p=>{const r=window.__jithinInspector.homeGoalSectionRanges.items,t=window.__goalAstronautTelemetry;const y=p.e!==undefined?t.scrollForEmergence(p.e):p.s!==undefined?r.astronautDrop.pixelFrom+r.astronautDrop.pixelCount*p.s:r.blackTunnel.pixelFrom+(r.whiteTunnel.pixelTo-r.blackTunnel.pixelFrom)*p.t;window.__jithinInspector.scrollManager.scrollToPixel(y,true);},point);
         await page.waitForFunction(s=>window.__journeyAudioProbe().stage===s,stage);
         await page.waitForTimeout(650);
         const sample=await page.evaluate(()=>({at:performance.now(),audio:window.__journeyAudioProbe(),sourceId:window.__goalAstronautTelemetry.renderCount,scene:window.__goalAstronautTelemetry.sceneState,signal:window.__measureSound()}));
@@ -140,7 +140,7 @@ try {
   for(const failure of ['unsupported','resume','synthesis']){
     const context=await browser.newContext({viewport:{width:1440,height:900}});
     await context.addInitScript(mode=>{
-      sessionStorage.setItem('lusion_booted_v1','1');window.__enableJourneyAudioProbe=true;
+      sessionStorage.setItem('jithin_booted_v1','1');window.__enableJourneyAudioProbe=true;
       const Native=window.AudioContext,resume=Native?.prototype.resume,buffer=Native?.prototype.createBuffer;
       window.__restoreAudioFailure=()=>{Object.defineProperty(window,'AudioContext',{value:Native});if(Native){Native.prototype.resume=resume;Native.prototype.createBuffer=buffer;}};
       if(mode==='unsupported'){Object.defineProperty(window,'AudioContext',{value:undefined});Object.defineProperty(window,'webkitAudioContext',{value:undefined});}

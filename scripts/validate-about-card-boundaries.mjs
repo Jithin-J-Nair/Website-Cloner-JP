@@ -5,7 +5,7 @@ const out=process.env.CARD_BOUNDARY_OUT||'temp/reference-cards/boundaries';fs.mk
 const browser=await launchMotionBrowser();
 try {
  for(const [width,height] of [[1920,1080],[1000,650],[1440,640]]) {
-  const c=await browser.newContext({viewport:{width,height}});await c.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+  const c=await browser.newContext({viewport:{width,height}});await c.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
   const p=await c.newPage(),report={width,height,errors:[]};p.on('pageerror',e=>report.errors.push(e.message));
   try {
    await p.goto('http://127.0.0.1:3000/about',{waitUntil:'networkidle',timeout:120000});await p.waitForFunction(()=>!!document.querySelector('#about-capability').dataset.cardLayout);
@@ -17,7 +17,7 @@ try {
    await p.screenshot({path:`${out}/${width}x${height}.jpg`,type:'jpeg',quality:75,timeout:120000});assert.deepEqual(report.errors,[]);
   } finally {fs.writeFileSync(`${out}/${width}x${height}.json`,JSON.stringify(report,null,2));await c.close();}
  }
- const c=await browser.newContext({viewport:{width:1440,height:900}});await c.addInitScript(()=>{sessionStorage.setItem('lusion_booted_v1','1');window.__enableAboutProbe=true;});const p=await c.newPage(),report={checks:[]};
+ const c=await browser.newContext({viewport:{width:1440,height:900}});await c.addInitScript(()=>{sessionStorage.setItem('jithin_booted_v1','1');window.__enableAboutProbe=true;});const p=await c.newPage(),report={checks:[]};
  try {
   await p.goto('http://127.0.0.1:3000/about',{waitUntil:'networkidle',timeout:120000});await p.waitForFunction(()=>window.__aboutProbe?.().state==='ready');
   await p.locator('#about-capability').evaluate(e=>{const y=e.getBoundingClientRect().top+scrollY+(e.offsetHeight-innerHeight)*.5;window.__lenis?.scrollTo(y,{immediate:true});window.scrollTo({top:y,behavior:'instant'});});await p.waitForTimeout(500);

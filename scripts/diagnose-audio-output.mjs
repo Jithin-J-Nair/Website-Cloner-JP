@@ -12,7 +12,7 @@ try{
  for(const width of [1440,390]){
   const context=await browser.newContext({viewport:{width,height:width===390?844:900},isMobile:width===390,hasTouch:width===390});
   await context.addInitScript(()=>{
-   sessionStorage.setItem('lusion_booted_v1','1');window.__enableJourneyAudioProbe=true;
+   sessionStorage.setItem('jithin_booted_v1','1');window.__enableJourneyAudioProbe=true;
    window.__contexts=[];window.__audioEdges=[];const Native=window.AudioContext;
    window.AudioContext=class extends Native{constructor(...args){super(...args);window.__contexts.push({ctx:this,userGesture:navigator.userActivation.isActive});}};
    const connect=AudioNode.prototype.connect;

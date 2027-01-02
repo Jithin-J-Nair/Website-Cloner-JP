@@ -12,8 +12,8 @@ export const DESIGN_TOKENS = {
   brand: {
     name: "Jithin",
     mark: "JITHIN",
-    domain: "lusion.co",
-    labsDomain: "labs.lusion.co",
+    domain: "jithinrp.com",
+    labsDomain: "github.com",
     emailGeneral: CONTACT_EMAIL,
     emailBusiness: CONTACT_EMAIL,
     emailCareers: CONTACT_EMAIL,
@@ -39,8 +39,8 @@ export const DESIGN_TOKENS = {
   typography: {
     fonts: {
       display:
-        '"LusionSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
-      sans: '"LusionSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
+        '"JithinSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
+      sans: '"JithinSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
       mono: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
     },
     scale: [
@@ -128,8 +128,8 @@ export const DESIGN_TOKENS = {
   ],
   easings: [
     {
-      name: "Lusion UI Curve",
-      token: "--ease-lusion",
+      name: "Jithin UI Curve",
+      token: "--ease-jithin",
       css: "cubic-bezier(0.4, 0, 0.1, 1)",
       gsap: "power2.inOut",
       bezier: [0.4, 0, 0.1, 1] as const,

@@ -1,9 +1,9 @@
 {
-  "name": "lusion-studio-reconstruction",
+  "name": "jithin-portfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "Lusion (https://lusion.co/) \u2014 Reference-Faithful Interactive 3D & WebGL Studio Reconstruction (Next.js App Router, Three.js / R3F, Custom GLSL Shaders, Clean-Room Asset Pipeline)",
-  "author": "Lusion Reconstruction Engineering",
+  "description": "Jithin interactive portfolio and project archive",
+  "author": "Jithin",
   "license": "MIT",
   "engines": {
     "node": ">=20.9.0"

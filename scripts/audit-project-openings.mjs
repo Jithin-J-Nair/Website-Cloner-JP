@@ -20,7 +20,7 @@ try{
   const dir=path.join(out,scenario.name);fs.mkdirSync(dir,{recursive:true});
   browser=await launchMotionBrowser();
   const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},hasTouch:scenario.width<813,isMobile:scenario.width<813});
-  await context.addInitScript(()=>{try{sessionStorage.setItem('lusion_booted_v1','1');}catch{}});
+  await context.addInitScript(()=>{try{sessionStorage.setItem('jithin_booted_v1','1');}catch{}});
   const page=await context.newPage();const errors=[],failedResponses=[];
   page.on('pageerror',error=>errors.push(error.message));page.on('response',response=>{if(response.status()>=400)failedResponses.push({url:response.url(),status:response.status()});});
   await page.goto(base+scenario.route,{waitUntil:'networkidle',timeout:90000});

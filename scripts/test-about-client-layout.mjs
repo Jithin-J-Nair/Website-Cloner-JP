@@ -9,7 +9,7 @@ try{
   const browser=await launchMotionBrowser();
   try{
    const context=await browser.newContext({viewport:{width,height:width<820?844:900},reducedMotion:'no-preference'});
-   await context.addInitScript(()=>{if(location.protocol==='http:')sessionStorage.setItem('lusion_booted_v1','1')});
+   await context.addInitScript(()=>{if(location.protocol==='http:')sessionStorage.setItem('jithin_booted_v1','1')});
    const page=await context.newPage();await page.goto('http://127.0.0.1:3000/about',{waitUntil:'domcontentloaded'});await page.locator('#preloader').waitFor({state:'hidden'});
    const measure=()=>page.locator('#about-clients').evaluate(el=>{
     const rows=[...el.querySelectorAll('.about-client-marquee')];

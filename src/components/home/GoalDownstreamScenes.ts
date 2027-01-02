@@ -1087,12 +1087,12 @@ export function buildArchitecturalTrussTunnel(
     texture.anisotropy = isMobile ? 2 : 4;
     return texture;
   };
-  void import("@/lib/lusion-buf-loader")
-    .then(async ({ loadLusionBuf }) => Promise.all([
-      loadLusionBuf("/assets/models/tunnels/grid_base_hd.buf"),
-      loadLusionBuf("/assets/models/tunnels/grid_base_ld.buf"),
-      loadLusionBuf("/assets/models/tunnels/grid_structure_hd.buf"),
-      loadLusionBuf("/assets/models/tunnels/grid_structure_ld.buf"),
+  void import("@/lib/jithin-buf-loader")
+    .then(async ({ loadJithinBuf }) => Promise.all([
+      loadJithinBuf("/assets/models/tunnels/grid_base_hd.buf"),
+      loadJithinBuf("/assets/models/tunnels/grid_base_ld.buf"),
+      loadJithinBuf("/assets/models/tunnels/grid_structure_hd.buf"),
+      loadJithinBuf("/assets/models/tunnels/grid_structure_ld.buf"),
       loadMap("base", THREE.SRGBColorSpace), loadMap("arm", THREE.NoColorSpace), loadMap("nor", THREE.NoColorSpace),
     ]))
     .then(([hd, ld, inner, outer, base, arm, normal]) => {
@@ -1374,10 +1374,10 @@ export function buildBlueArchCorridor(
   const capturedCorridor = new THREE.Group();
   capturedCorridor.name = "CapturedBlueCorridor";
   const loader = new THREE.TextureLoader();
-  void import("@/lib/lusion-buf-loader")
-    .then(async ({ loadLusionBuf }) => Promise.all([
-      loadLusionBuf("/assets/models/tunnels/tunnel_block_base.buf"),
-      loadLusionBuf("/assets/models/tunnels/tunnel_block_wall.buf"),
+  void import("@/lib/jithin-buf-loader")
+    .then(async ({ loadJithinBuf }) => Promise.all([
+      loadJithinBuf("/assets/models/tunnels/tunnel_block_base.buf"),
+      loadJithinBuf("/assets/models/tunnels/tunnel_block_wall.buf"),
       loader.loadAsync("/assets/textures/tunnels/white_block.webp").then(track),
     ]))
     .then(([base, wall, atlas]) => {

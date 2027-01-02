@@ -19,7 +19,7 @@ assert.match(page, /function ClientLogoTile\(\{ name, src, id \}: \{ name: strin
 assert.match(page, /const label = id === "cocacola" \? "Coca-Cola European Partners" : name/, "the label reflects the source brand identification");
 assert.match(page, /<img src=\{src\} alt=\{label\} width=\{240\} height=\{240\} loading="lazy" decoding="async" className="about-client-logo-art" \/>/, "brand artwork is lazily loaded with an explicit accessible label");
 assert.doesNotMatch(page, /about-client-wordmark/, "the retired text-only fallback is not rendered");
-assert.match(page, /LUSION_ABOUT\.clients\.carouselRows\.map/);
+assert.match(page, /JITHIN_ABOUT\.clients\.carouselRows\.map/);
 assert.match(page, /about-client-marquee-track/);
 assert.match(page, /new IntersectionObserver/, "marquee work is observed on entry and exit");
 assert.match(page, /classList\.toggle\("is-in-view", entry\.isIntersecting\)/, "visibility controls play state");

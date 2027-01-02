@@ -6,7 +6,7 @@ try {
  for(const [width,height] of [[1440,900],[390,844]]) {
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>{try{sessionStorage.setItem('lusion_booted_v1','1')}catch{};window.__ctaClick=null;window.addEventListener('click',e=>{const a=e.target instanceof Element?e.target.closest('#end-section-title-link'):null;if(a){window.__ctaClick={href:a.getAttribute('href'),alreadyPrevented:e.defaultPrevented};e.preventDefault()} });});
+  await page.addInitScript(()=>{try{sessionStorage.setItem('jithin_booted_v1','1')}catch{};window.__ctaClick=null;window.addEventListener('click',e=>{const a=e.target instanceof Element?e.target.closest('#end-section-title-link'):null;if(a){window.__ctaClick={href:a.getAttribute('href'),alreadyPrevented:e.defaultPrevented};e.preventDefault()} });});
   await page.goto(base+'/about',{waitUntil:'domcontentloaded',timeout:120000});
   const section=page.locator('#end-section'),link=section.getByRole('link',{name:"Let's work together!"});
   assert.equal(await link.getAttribute('href'),'mailto:jithinnair529@gmail.com');

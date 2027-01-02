@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { loadLusionBuf, type ParsedBufData } from "@/lib/lusion-buf-loader";
+import { loadJithinBuf, type ParsedBufData } from "@/lib/jithin-buf-loader";
 import { GOAL_WORLD_SCALE } from "./GoalReferenceWorlds";
 import { endDiamondVertex, endDiamondFragment, endStickerVertex, endStickerFragment, GOAL_DIAMOND_PLANES, GOAL_STICKER_RECTS } from "./GoalReferenceEndShaders";
 
@@ -93,7 +93,7 @@ export function createGoalReferenceEnd(track: <T extends { dispose: () => void }
   }));
   const stickers = new THREE.Mesh(track(createGoalStickerGeometry()), stickerMaterial);
   stickers.frustumCulled = false; stickers.renderOrder = 6; group.add(stickers);
-  const ready = Promise.all([loadLusionBuf("/assets/models/tunnels/diamond.buf"), atlasLoaded]).then(([source]) => {
+  const ready = Promise.all([loadJithinBuf("/assets/models/tunnels/diamond.buf"), atlasLoaded]).then(([source]) => {
     if (disposed) return;
     diamonds = new THREE.Mesh(track(createGoalDiamondGeometry(source)), diamondMaterial);
     diamonds.frustumCulled = false; diamonds.renderOrder = 5; group.add(diamonds);

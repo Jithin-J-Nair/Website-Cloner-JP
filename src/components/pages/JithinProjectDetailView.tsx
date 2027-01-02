@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import React, { useEffect, useRef, useState } from "react";
-import type { LusionProjectDetail } from "@/data/reference";
+import type { JithinProjectDetail } from "@/data/reference";
 import { TransitionLink } from "@/components/studio/TransitionLink";
 import { getCanonicalProjectTitle } from "@/lib/clean-media-synthesizer";
 import { soundEngine } from "@/lib/audio";
@@ -12,8 +12,8 @@ import { createCaseStudyMotion } from "@/components/case-study/CaseStudyMotion";
 import "@/components/case-study/case-study.css";
 import { ProjectPreviewVideo } from "@/components/studio/ProjectPreviewVideo";
 
-interface LusionProjectDetailViewProps {
-  project: LusionProjectDetail;
+interface JithinProjectDetailViewProps {
+  project: JithinProjectDetail;
 }
 
 /**
@@ -86,7 +86,7 @@ function ProjectMediaCard({
   canonicalTitle,
   onOpenModal,
 }: {
-  item: LusionProjectDetail["media"][number];
+  item: JithinProjectDetail["media"][number];
   projectId: string;
   canonicalTitle: string;
   onOpenModal: (label: string, desktopSrc: string, mobileSrc: string) => void;
@@ -197,7 +197,7 @@ function ProjectMediaCard({
 }
 
 /** Native case-study presentation shared by all nineteen canonical projects. */
-export function LusionProjectDetailView({ project }: LusionProjectDetailViewProps) {
+export function JithinProjectDetailView({ project }: JithinProjectDetailViewProps) {
   const rootRef = useRef<HTMLElement>(null);
   const reduced = useStudioStore(s => s.reducedMotion);
   const router = useRouter();

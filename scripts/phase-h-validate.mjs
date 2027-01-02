@@ -424,8 +424,8 @@ async function captureSiteStates(launchFn, baseUrl, outRoot, vp, trailingSlash, 
         if (window.__refScrollManager) {
           window.__refScrollManager.scrollToPixel(y, true);
           window.__refScrollManager.skipAutoScroll = true;
-        } else if (window.__lusionInspector?.scrollManager?.scrollToPixel) {
-          window.__lusionInspector.scrollManager.scrollToPixel(y);
+        } else if (window.__jithinInspector?.scrollManager?.scrollToPixel) {
+          window.__jithinInspector.scrollManager.scrollToPixel(y);
         } else {
           window.scrollTo(0, y);
         }
@@ -509,8 +509,8 @@ async function captureSiteStates(launchFn, baseUrl, outRoot, vp, trailingSlash, 
           if (window.__refScrollManager) {
             window.__refScrollManager.scrollToPixel(y, true);
             window.__refScrollManager.skipAutoScroll = true;
-          } else if (window.__lusionInspector?.scrollManager?.scrollToPixel) {
-            window.__lusionInspector.scrollManager.scrollToPixel(y);
+          } else if (window.__jithinInspector?.scrollManager?.scrollToPixel) {
+            window.__jithinInspector.scrollManager.scrollToPixel(y);
           } else {
             window.scrollTo(0, y);
           }

@@ -18,7 +18,7 @@ const browser = await launchMotionBrowser();
 try {
   for (const [width, height] of cases) {
     const context = await browser.newContext({ viewport: {width,height}, isMobile:width<820, hasTouch:width<820 });
-    await context.addInitScript(() => { sessionStorage.setItem('lusion_booted_v1','1'); window.__enableAboutProbe=true; });
+    await context.addInitScript(() => { sessionStorage.setItem('jithin_booted_v1','1'); window.__enableAboutProbe=true; });
     const page = await context.newPage();
     const report = {width,height,renderer:'Chromium/SwiftShader in sandbox; no hardware FPS certification',states:[],reverse:[],errors:[],restrictedRequests:[]};
     const persist = () => fs.writeFileSync(`${out}/${width}.json`, JSON.stringify(report,null,2));
@@ -31,7 +31,7 @@ try {
       await page.locator('#preloader').waitFor({state:'detached',timeout:30000});
       const unit = width<820?height:width;
       const seek = async u => {
-        await page.evaluate(y => window.__lusionInspector.scrollManager.scrollToPixel(y), u*unit);
+        await page.evaluate(y => window.__jithinInspector.scrollManager.scrollToPixel(y), u*unit);
         await page.waitForFunction(u => Math.abs(window.__aboutProbe().u-u)<.01,u,{timeout:20000});
       };
       const inspect = () => page.evaluate(() => {

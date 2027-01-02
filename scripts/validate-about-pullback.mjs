@@ -23,7 +23,7 @@ try {
   const sequence=reduced?[.8,1.3,1.574,1.575,1.576,2.3,3.2,3.674,3.675,3.676,3.2,1.3,.8]:[1.3,1.6,3.2,1.3];
   let lastU=-1, lastDepth=-Infinity;
   for(const u of sequence) {
-   await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y),u*1000);
+   await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y),u*1000);
    await page.waitForFunction(u=>Math.abs(window.__aboutProbe().u-u)<.002,u,{timeout:60000});
    const state=await page.evaluate(()=>window.__aboutProbe());
    assert.ok(state.camera.every(Number.isFinite));

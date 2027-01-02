@@ -10,11 +10,11 @@ import { StudioFooter } from "@/components/sections/StudioFooter";
 import { TransitionLink } from "@/components/studio/TransitionLink";
 import { HomeReelSection } from "@/components/home/HomeReelSection";
 import { createHomeEditorialMotion } from "@/components/home/HomeEditorialMotion";
-import { LUSION_HOME } from "@/data/reference";
+import { JITHIN_HOME } from "@/data/reference";
 import { soundEngine } from "@/lib/audio";
 import { useStudioStore } from "@/lib/store";
 
-function LusionExpandingCta({
+function JithinExpandingCta({
   id,
   dotId,
   textId,
@@ -71,7 +71,7 @@ function LusionExpandingCta({
 /**
  * Verified Lusion Homepage (`/`)
  *
- * Strictly implements the canonical 7-band reference hierarchy from `LUSION_HOME`:
+ * Strictly implements the canonical 7-band reference hierarchy from `JITHIN_HOME`:
  *   1. `#home-hero` (headline + dark rounded 3D hollow cross physics stage + scroll crosshair bar)
  *   2. `#home-reel` (`Bold Ideas, / Brought to Life`, copy + `Our Approach` CTA + scroll-driven showreel stage)
  *   3. `#home-featured` (`Featured Work`, disclaimer, 12 verified client & self-initiated projects -> `/projects/<slug>`, `See all projects` CTA)
@@ -196,16 +196,16 @@ export function HomePageView() {
             aria-hidden="true"
             className="flex w-full items-center justify-between text-black"
           >
-            <span className="home-hero-scroll-container-cross lusion-plus-cross" />
-            <span className="home-hero-scroll-container-cross lusion-plus-cross max-[812px]:hidden" />
-            <span className="home-hero-scroll-container-cross lusion-plus-cross max-[812px]:hidden" />
-            <span className="home-hero-scroll-container-cross lusion-plus-cross" />
+            <span className="home-hero-scroll-container-cross jithin-plus-cross" />
+            <span className="home-hero-scroll-container-cross jithin-plus-cross max-[812px]:hidden" />
+            <span className="home-hero-scroll-container-cross jithin-plus-cross max-[812px]:hidden" />
+            <span className="home-hero-scroll-container-cross jithin-plus-cross" />
           </div>
           <div
             id="home-hero-scroll"
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-sans text-[11px] font-medium tracking-[0.06em] whitespace-nowrap text-[#000000] uppercase"
           >
-            {LUSION_HOME.hero.scrollPrompt}
+            {JITHIN_HOME.hero.scrollPrompt}
           </div>
         </div>
       </section>
@@ -230,10 +230,10 @@ export function HomePageView() {
           >
             <h2
               id="home-featured-title"
-              aria-label={LUSION_HOME.featured.heading}
+              aria-label={JITHIN_HOME.featured.heading}
               className="m-0 -ml-[0.06em] inline-block pt-[0.2em] leading-[0.92] font-normal text-[#000000]"
             >
-              {LUSION_HOME.featured.heading.split(" ").map((word, i) => <React.Fragment key={word}><span className="inline-block whitespace-nowrap" aria-hidden="true">{[...word].map((char, j) => <span data-featured-char key={j}>{char}</span>)}</span>{i === 0 ? " " : ""}</React.Fragment>)}
+              {JITHIN_HOME.featured.heading.split(" ").map((word, i) => <React.Fragment key={word}><span className="inline-block whitespace-nowrap" aria-hidden="true">{[...word].map((char, j) => <span data-featured-char key={j}>{char}</span>)}</span>{i === 0 ? " " : ""}</React.Fragment>)}
             </h2>
           </div>
 
@@ -257,7 +257,7 @@ export function HomePageView() {
 
         {/* 10 Current Lusion Featured Projects Grid (`.project-list`) */}
         <div className="project-list relative col-span-6 grid grid-cols-6 gap-x-[var(--grid-gap)] min-[813px]:col-span-12 min-[813px]:mt-[calc(var(--vh,1vh)*8)] min-[813px]:grid-cols-12">
-          {LUSION_HOME.featured.projects.map((project, idx) => (
+          {JITHIN_HOME.featured.projects.map((project, idx) => (
             <FeaturedProjectCard key={project.id} project={project} index={idx} />
           ))}
         </div>
@@ -265,13 +265,13 @@ export function HomePageView() {
       {/* Centered Archive CTA (`#home-featured-cta` -> `/projects`) */}
         <div className="relative col-span-6 mt-12 mb-4 flex justify-center min-[813px]:col-span-12 min-[813px]:mt-20 min-[813px]:mb-8">
           <div className="relative z-10">
-            <LusionExpandingCta
+            <JithinExpandingCta
               id="home-featured-cta"
               dotId="home-featured-cta-dot"
               textId="home-featured-cta-text"
               arrowId="home-featured-cta-arrow"
-              href={LUSION_HOME.featured.ctaHref}
-              label={LUSION_HOME.featured.ctaLabel}
+              href={JITHIN_HOME.featured.ctaHref}
+              label={JITHIN_HOME.featured.ctaLabel}
             />
           </div>
         </div>

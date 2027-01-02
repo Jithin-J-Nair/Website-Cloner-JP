@@ -57,7 +57,7 @@
 }
 
 @font-face {
-  font-family: "LusionSansCalibrated";
+  font-family: "JithinSansCalibrated";
   src: url("/assets/fonts/InstrumentSans-Variable.woff2") format("woff2");
   font-weight: 400 700;
   font-style: normal;
@@ -68,7 +68,7 @@
 }
 
 @font-face {
-  font-family: "LusionSansCalibrated";
+  font-family: "JithinSansCalibrated";
   src: url("/assets/fonts/InstrumentSans-VariableItalic.woff2") format("woff2");
   font-weight: 400 700;
   font-style: italic;
@@ -140,8 +140,8 @@
   --project-details-btn-text-hover: #ffffff;
 
   /* Calibrated Font Families */
-  --font-lusion-sans: "LusionSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-lusion-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-jithin-sans: "JithinSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-jithin-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Semantic Studio Bridge Tokens (mapped strictly to Lusion palette) */
   --surface-ice: #f0f1fa;
@@ -165,7 +165,7 @@
 
   /* Motion Timing Curves */
   --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-lusion: cubic-bezier(0.4, 0, 0.1, 1);
+  --ease-jithin: cubic-bezier(0.4, 0, 0.1, 1);
   --ease-architectural: cubic-bezier(0.35, 0, 0, 1);
   --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
 
@@ -213,8 +213,8 @@
 }
 
 @theme inline {
-  --font-display: "LusionSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-sans: "LusionSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "JithinSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "JithinSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-ice: var(--surface-ice);
@@ -247,7 +247,7 @@ html.is-black-bg {
 body {
   min-height: 100dvh;
   overflow-x: clip;
-  font-family: var(--font-lusion-sans);
+  font-family: var(--font-jithin-sans);
 }
 
 :focus-visible {
@@ -265,7 +265,7 @@ body {
   border-radius: 9999px;
   background: var(--color-blue);
   color: #ffffff;
-  font-family: var(--font-lusion-mono);
+  font-family: var(--font-jithin-mono);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -282,27 +282,27 @@ body {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .kn-container,
-.lusion-container {
+.jithin-container {
   width: 100%;
   max-width: 1760px;
   margin-inline: auto;
   padding-inline: var(--base-padding-x);
 }
 
-.lusion-grid-12 {
+.jithin-grid-12 {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--grid-gap);
 }
 
 @media (max-width: 1000px) {
-  .lusion-grid-12 {
+  .jithin-grid-12 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
 .kn-display-hero {
-  font-family: var(--font-lusion-sans);
+  font-family: var(--font-jithin-sans);
   font-size: clamp(2.85rem, 8.2vw, 8.2rem);
   font-weight: 500;
   line-height: 0.96;
@@ -310,7 +310,7 @@ body {
 }
 
 .kn-display-section {
-  font-family: var(--font-lusion-sans);
+  font-family: var(--font-jithin-sans);
   font-size: clamp(2.2rem, 5.2vw, 5.1rem);
   font-weight: 500;
   line-height: 1;
@@ -318,7 +318,7 @@ body {
 }
 
 .kn-statement {
-  font-family: var(--font-lusion-sans);
+  font-family: var(--font-jithin-sans);
   font-size: clamp(1.5rem, 3.1vw, 3.1rem);
   font-weight: 400;
   line-height: 1.15;
@@ -326,7 +326,7 @@ body {
 }
 
 .kn-eyebrow {
-  font-family: var(--font-lusion-mono);
+  font-family: var(--font-jithin-mono);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1;
@@ -336,7 +336,7 @@ body {
 
 @layer components {
   /* Architectural '+' Crosshair Mark used across hero, reel, end-section & scroll-nav */
-  .lusion-plus-cross {
+  .jithin-plus-cross {
     position: relative;
     width: 11px;
     height: 11px;
@@ -344,22 +344,22 @@ body {
     flex-shrink: 0;
   }
 
-  .lusion-plus-cross::before,
-  .lusion-plus-cross::after {
+  .jithin-plus-cross::before,
+  .jithin-plus-cross::after {
     content: "";
     position: absolute;
     background-color: currentColor;
     border-radius: 1px;
   }
 
-  .lusion-plus-cross::before {
+  .jithin-plus-cross::before {
     left: 5px;
     top: 0;
     width: 1.5px;
     height: 11px;
   }
 
-  .lusion-plus-cross::after {
+  .jithin-plus-cross::after {
     left: 0;
     top: 5px;
     width: 11px;
@@ -367,7 +367,7 @@ body {
   }
 }
 
-@keyframes lusion-ticker-up {
+@keyframes jithin-ticker-up {
   0%,
   25% {
     transform: translate3d(0, 0, 0);
@@ -381,8 +381,8 @@ body {
   }
 }
 
-.lusion-ticker-line {
-  animation: lusion-ticker-up 3.2s cubic-bezier(0.4, 0, 0.1, 1) infinite;
+.jithin-ticker-line {
+  animation: jithin-ticker-up 3.2s cubic-bezier(0.4, 0, 0.1, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -395,7 +395,7 @@ body {
     scroll-behavior: auto !important;
   }
 
-  .lusion-ticker-line {
+  .jithin-ticker-line {
     animation: none !important;
   }
 

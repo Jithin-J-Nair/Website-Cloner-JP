@@ -10,7 +10,7 @@ const manifest=loadCurrentLiveGroundTruth(),browser=await launchMotionBrowser(),
 try {
  for(const width of [1440,390]) {
   const context=await browser.newContext({viewport:{width,height:width===390?844:900},hasTouch:width===390,reducedMotion:'reduce'});
-  await context.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+  await context.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
   const page=await context.newPage();
   for(const route of ['/', '/about','/projects',...manifest.projectDetails.map(p=>p.route)]) {
    const row={route,width,errors:[],shots:[]};report.push(row);

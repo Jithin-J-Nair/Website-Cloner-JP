@@ -3,11 +3,12 @@ import { soundEngine } from "@/lib/audio";
 import { useStudioStore } from "@/lib/store";
 import { registerProjectListSource } from "@/lib/project-transition";
 import * as THREE from "three";
-import { loadLusionBuf } from "@/lib/lusion-buf-loader";
-import { LUSION_HOME } from "@/data/reference";
+import { loadJithinBuf } from "@/lib/jithin-buf-loader";
+import { JITHIN_HOME } from "@/data/reference";
+import { isHomeComingSoon } from "@/lib/home-coming-soon";
 import { homeRenderDpr, motionEase } from "@/lib/home-motion";
 import { editorialClamp as clamp, editorialFit as fit, editorialEase as ease, editorialExpoOut as expoOut, editorialExpoInOut as expoInOut, reelMorphProgress, reelPinOffset, reelLineProgress, createEditorialSpring, stepEditorialSpring } from "@/lib/home-editorial-motion";
-import { editorialVideoVertex, editorialVideoFragment, editorialLineVertex, editorialLineFragment, editorialLineTipVertex, editorialLineTipFragment, editorialProjectVertex, editorialProjectFragment } from "./HomeEditorialShaders";
+import { editorialVideoVertex, editorialVideoFragment, editorialLineVertex, editorialLineFragment, editorialLineTipVertex, editorialLineTipFragment, editorialProjectVertex, editorialProjectFragment, flatDepthProjectFragment } from "./HomeEditorialShaders";
 
 /** One upper-Home owner: no per-card RAF, no second scroll engine, no writes to the goal/CTA. */
 export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, reelOpen: boolean) {
@@ -31,7 +32,7 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
     time:0, hover:0, metaHover:0, focusX:createEditorialSpring(0), focusY:createEditorialSpring(0), focusZ:createEditorialSpring(-1), zoom:createEditorialSpring(1), dof:0,
     shiftX:0, shiftY:0, shiftTargetX:0, shiftTargetY:0, hoverBand:0,
     loading:false, failed:false, mesh:null as THREE.Mesh<THREE.PlaneGeometry,THREE.ShaderMaterial>|null,
-    width:1,height:1,
+    width:1,height:1, radius:0,
   }));
   const canvas = document.createElement("canvas"); canvas.id="home-editorial-canvas"; canvas.setAttribute("aria-hidden","true"); root.append(canvas);
   const unregisterProjectSource = registerProjectListSource(root,canvas,cardStates);
@@ -53,7 +54,20 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
   const rect = (el: HTMLElement): Box => boxes.get(el) ?? {left:0,top:0,width:1,height:1};
   const visible = (el: HTMLElement,y:number,vh:number,extra=0) => {const r=rect(el);return r.top-y<vh+extra && r.top+r.height-y>-extra;};
   const schedule = () => { if (!disposed && !raf && !document.hidden) raf=requestAnimationFrame(frame); };
-  const loadTexture = (url:string) => new Promise<THREE.Texture>((resolve,reject)=>new THREE.TextureLoader().load(url,t=>{ if(disposed){t.dispose();reject(new Error("Disposed"));return;}textures.add(t);t.colorSpace=THREE.NoColorSpace;resolve(t);},undefined,reject));
+  // Multiple cards reuse the same placeholder and flat depth map. Share the
+  // in-flight load and GPU texture instead of decoding/uploading one per card.
+  const textureLoads = new Map<string, Promise<THREE.Texture>>();
+  const loadTexture = (url: string): Promise<THREE.Texture> => {
+    const existing = textureLoads.get(url);
+    if (existing) return existing;
+    const load = new Promise<THREE.Texture>((resolve, reject) => new THREE.TextureLoader().load(url, texture => {
+      if (disposed) { texture.dispose(); reject(new Error("Disposed")); return; }
+      textures.add(texture); texture.colorSpace = THREE.NoColorSpace; resolve(texture);
+    }, undefined, reject));
+    textureLoads.set(url, load);
+    void load.catch(() => { if (textureLoads.get(url) === load) textureLoads.delete(url); });
+    return load;
+  };
   const resetFallback = () => { delete root.dataset.editorialWebgl; for(const c of cardStates) delete c.stage.dataset.depthReady; };
   const initRenderer = () => {
     if(renderer || failed) return;
@@ -67,7 +81,7 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
         u_texture:{value:texture},u_textureSize:{value:new THREE.Vector2()},u_resolution:{value:new THREE.Vector2()},u_radialCenter:{value:new THREE.Vector2(.5,.5)},u_color:{value:new THREE.Color().setRGB(26/255,47/255,251/255)},u_time:{value:0},u_globalRadius:{value:12},u_screenPaintTexture:{value:null},
       }));reelMesh.frustumCulled=false;reelMesh.renderOrder=2;scene.add(reelMesh);
     }
-    void loadLusionBuf(LUSION_HOME.reel.connectorSpline).then(data=>{
+    void loadJithinBuf(JITHIN_HOME.reel.connectorSpline).then(data=>{
       if(disposed)return;
       const geometry=data.geometry.clone();geometries.add(geometry);
       lineData={cp:geometry.getAttribute("CP") as THREE.BufferAttribute,pos:geometry.getAttribute("position") as THREE.BufferAttribute,shade:geometry.getAttribute("Cd") as THREE.BufferAttribute};
@@ -82,14 +96,16 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
   };
   const loadCard = (c:typeof cardStates[number]) => {
     if(c.loading || c.failed || !renderer || failed)return;c.loading=true;
-    const project=LUSION_HOME.featured.projects[c.index];
+    const project=JITHIN_HOME.featured.projects[c.index];
     void Promise.all([loadTexture(project.thumbnail),loadTexture(project.depthMap)]).then(([image,depth])=>{
       if(disposed)return;
       // Venom's strands attach to its DOM perimeter, so its visual mask must
       // remain fixed to the same perimeter even while the image ripples.
-      const fragment = c.el.dataset.nonNavigable === "true"
-        ? editorialProjectFragment.replace("getRoundedCornerMask(baseUv,", "getRoundedCornerMask(v_uv,")
-        : editorialProjectFragment;
+      const isPlaceholder = isHomeComingSoon(project.id);
+      const sourceFragment = isPlaceholder ? flatDepthProjectFragment : editorialProjectFragment;
+      const fragment = c.el.dataset.nonNavigable === "true" || isPlaceholder
+        ? sourceFragment.replace("getRoundedCornerMask(baseUv,", "getRoundedCornerMask(v_uv,")
+        : sourceFragment;
       c.mesh=new THREE.Mesh(plane(),material(editorialProjectVertex,fragment,{
         u_domXY:{value:new THREE.Vector2()},u_domWH:{value:new THREE.Vector2()},u_rotation:{value:0},u_padding:{value:new THREE.Vector2(c.index%2?0:1000,c.index%2?1000:0)},u_texture:{value:image},u_depthTexture:{value:depth},u_textureSize:{value:new THREE.Vector2(project.thumbnailWidth,project.thumbnailHeight)},u_colorBg:{value:new THREE.Color(project.colorBg)},u_showRatio:{value:0},u_activeRatio:{value:0},u_shiftXY:{value:new THREE.Vector2()},u_focusPos:{value:new THREE.Vector3(0,0,-1)},u_time:{value:0},u_zoomRatio:{value:1},u_dofRangeOffset:{value:0},u_saturation:{value:0},u_brightness:{value:0},u_borderRatio:{value:0},u_rippleStrength:{value:0},u_resolution:{value:new THREE.Vector2()},u_globalRadius:{value:12},
       },{PARALLAX_SAMPLES:12,BLUR_SAMPLES:6}));c.mesh.frustumCulled=false;c.mesh.renderOrder=3;scene.add(c.mesh);schedule();
@@ -114,17 +130,19 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
     for(const el of [hero,heroHeading,heroStage,heroCue,reel,title,content,thumb,outer,stage,featured,featuredTitle,disclaimer,archiveCta,...cardStates.flatMap(c=>[c.el,c.stage])]) {
       if(!el)continue;const r=el.getBoundingClientRect();boxes.set(el,{left:r.left,top:r.top+scrollY,width:r.width,height:r.height});
     }
+    for (const card of cardStates) card.radius = parseFloat(getComputedStyle(card.stage).borderTopLeftRadius) || 0;
     if(renderer){renderer.setPixelRatio(homeRenderDpr(vw,vh,devicePixelRatio));renderer.setSize(vw,vh,true);}
     camera.right=vw;camera.bottom=-vh;camera.updateProjectionMatrix();dirty=false;
   };
   let lastY=scrollY, scrollStrength=0;
   function frame(now:number) {
     raf=0;if(disposed || document.hidden || useStudioStore.getState().isTransitioning){last=0;return;}
-    const dt=last?Math.max(0,(now-last)/1000):0;last=now;
+    const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;
     if(dirty)measure();
     const vw=innerWidth,vh=innerHeight,y=scrollY,narrow=vw<=812;
     noiseUniforms.u_blueNoiseCoordOffset.value.set(reduced?0:(frames*.754877666)%1,reduced?0:(frames*.569840296)%1);
     const active=visible(reel,y,vh) || visible(featured,y,vh);
+    const reelNearby=visible(reel,y,vh,vh);
     scrollStrength=Math.min(1,(scrollStrength+Math.abs(y-lastY)/Math.max(1,vh))*Math.exp(-10*dt));lastY=y;
     if(active && !renderer && !failed){initRenderer();if(dirty)measure();}
     // Preserve the approved hero's original exit equations, within this same upper owner.
@@ -139,10 +157,10 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
     const titleParallax=reduced?0:clamp((vh-(rect(title).top-y))/vh)*-vh*.05;
     titleInner.style.transform=`translate3d(0,${titleParallax}px,0)`;
     const indent=titleIndent;
-    titleWords.forEach((word,i)=>{const x=reduced||narrow?0:i<2?-indent*(1-ease(fit(titleTime-Math.abs(2-i)/10,.5,1.2))):0;const dy=reduced||narrow?0:(i<2?100:-100)*(1-ease(fit(titleTime-i/10,0,1)));word.style.transform=`translate3d(${x}px,${dy}%,0)`;});
+    if(reelNearby) titleWords.forEach((word,i)=>{const x=reduced||narrow?0:i<2?-indent*(1-ease(fit(titleTime-Math.abs(2-i)/10,.5,1.2))):0;const dy=reduced||narrow?0:(i<2?100:-100)*(1-ease(fit(titleTime-i/10,0,1)));word.style.transform=`translate3d(${x}px,${dy}%,0)`;});
     const contentProgress=clamp((vh-(rect(content).top-y))/vh), contentParallax=reduced?0:-contentProgress*vh*.15;
     desc.style.transform=`translate3d(0,${contentParallax}px,0)`;
-    descWords.forEach((word,i)=>{const p=reduced||narrow?1:expoOut(fit(descTime-i/100,0,1));word.style.opacity=String(.1+.9*p);word.style.transform=`translate3d(0,${100*(1-p)}%,0)`;});
+    if(reelNearby) descWords.forEach((word,i)=>{const p=reduced||narrow?1:expoOut(fit(descTime-i/100,0,1));word.style.opacity=String(.1+.9*p);word.style.transform=`translate3d(0,${100*(1-p)}%,0)`;});
     const btnEntry=reduced||narrow?1:ease(clamp(descTime));cta.style.transform=`translate3d(0,${reduced?0:-contentProgress*vh*.125}px,0) translateY(${150*(1-btnEntry)}%) rotate(${10*(1-btnEntry)}deg)`;cta.style.opacity=String(btnEntry);
     const from=rect(thumb), target=rect(stage), outerBox=rect(outer);
     const morph=narrow||reduced?1:reelMorphProgress(y,from.top,from.height,outerBox.top,outerBox.height,vh);
@@ -168,8 +186,9 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
     const buttonHover=button.matches(":hover,:focus-visible")&&canPlay;
     hoverRatio=reduced?(buttonHover?1:0):clamp(hoverRatio+(buttonHover?1:-1)*dt*1.5);if(buttonHover)hoverTime+=dt*2;
     if(reelVisible&&morph===1&&!reelOpen){playTime+=reduced?0:dt;decorationTime=Math.min(1.4,decorationTime+dt);}else{decorationTime=Math.max(0,decorationTime-dt*2);}
-    rails.forEach((rail,ri)=>{rail.querySelectorAll<HTMLElement>(".reel-cross").forEach((cross,i)=>{const p=reduced?1:ease(fit(decorationTime-i/10,0,.6));cross.style.transform=`translateY(${expoInOut(fit(hoverRatio-i/10,0,.7))}em) scale(${p}) rotate(${180*p}deg)`;});const marquee=rail.querySelector<HTMLElement>(".reel-marquee")!;const phase=(narrow?playTime:hoverTime)%15/15;marquee.style.transform=`translate3d(${(ri===0?-phase:phase-1)*railWidths[ri]*.5}px,0,0)`;marquee.querySelectorAll<HTMLElement>("span").forEach((el,i)=>{el.style.transform=`translateY(${narrow?0:reduced?(buttonHover?0:1.2):1.2*(1-expoInOut(fit(hoverRatio-i/25,.2,1)))}em)`;});});
-    if(lineMesh&&lineData&&tip){
+    if(reelNearby) rails.forEach((rail,ri)=>{rail.querySelectorAll<HTMLElement>(".reel-cross").forEach((cross,i)=>{const p=reduced?1:ease(fit(decorationTime-i/10,0,.6));cross.style.transform=`translateY(${expoInOut(fit(hoverRatio-i/10,0,.7))}em) scale(${p}) rotate(${180*p}deg)`;});const marquee=rail.querySelector<HTMLElement>(".reel-marquee")!;const phase=(narrow?playTime:hoverTime)%15/15;marquee.style.transform=`translate3d(${(ri===0?-phase:phase-1)*railWidths[ri]*.5}px,0,0)`;marquee.querySelectorAll<HTMLElement>("span").forEach((el,i)=>{el.style.transform=`translateY(${narrow?0:reduced?(buttonHover?0:1.2):1.2*(1-expoInOut(fit(hoverRatio-i/25,.2,1)))}em)`;});});
+    if (!reelNearby) lineGroup.visible = false;
+    if(reelNearby&&lineMesh&&lineData&&tip){
       const diagonal=Math.hypot(vw,vh),radius=.008*(2-fit(vw,540,1920)),p=reduced?1:reelLineProgress(rect(reel).top-y,vh);
       lineGroup.position.set(-.05*diagonal,-.8*diagonal-(rect(reel).top-y),0);lineGroup.scale.set(diagonal,diagonal,1);lineGroup.visible=visible(reel,y,vh,diagonal)&&!reelOpen;
       lineMesh.material.uniforms.u_radius.value=radius;lineMesh.material.uniforms.u_showRatio.value=p;
@@ -211,7 +230,7 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
       const tx=hovered?-(pointerX-r.left-r.width*.5+Math.cos(now*.02)*burst)/r.width*r.height:0,ty=hovered?(pointerY-(r.top-y)-r.height*.5-Math.sin(now*.03)*burst):0;
       if(reduced){for(const s of [c.focusX,c.focusY,c.focusZ,c.zoom]){s.velocity=0;}c.focusX.value=0;c.focusY.value=0;c.focusZ.value=-1;c.zoom.value=0;}
       else{stepEditorialSpring(c.focusX,tx,dt,1,.6,2);stepEditorialSpring(c.focusY,ty,dt,1,.6,2);stepEditorialSpring(c.focusZ,hovered?.5:-1,dt,1,.6,2);stepEditorialSpring(c.zoom,hovered?1:0,dt,2.2,.7,3);}
-      (u.u_shiftXY.value as THREE.Vector2).set(reduced?0:c.shiftX,reduced?0:c.shiftY);(u.u_focusPos.value as THREE.Vector3).set(c.focusX.value,c.focusY.value,c.focusZ.value);u.u_globalRadius.value=alignedVenom?(parseFloat(getComputedStyle(c.stage).borderTopLeftRadius)||0):borderRadius;u.u_zoomRatio.value=c.zoom.value;u.u_dofRangeOffset.value=-.5*c.dof;u.u_showRatio.value=progress;u.u_rippleStrength.value=reduced?0:Math.min(.15,scrollStrength*.5);(u.u_resolution.value as THREE.Vector2).set(vw*(renderer?.getPixelRatio()||1),vh*(renderer?.getPixelRatio()||1));
+      (u.u_shiftXY.value as THREE.Vector2).set(reduced?0:c.shiftX,reduced?0:c.shiftY);(u.u_focusPos.value as THREE.Vector3).set(c.focusX.value,c.focusY.value,c.focusZ.value);u.u_globalRadius.value=alignedVenom?c.radius:borderRadius;u.u_zoomRatio.value=c.zoom.value;u.u_dofRangeOffset.value=-.5*c.dof;u.u_showRatio.value=progress;u.u_rippleStrength.value=reduced?0:Math.min(.15,scrollStrength*.5);(u.u_resolution.value as THREE.Vector2).set(vw*(renderer?.getPixelRatio()||1),vh*(renderer?.getPixelRatio()||1));
       u.u_rotation.value=reduced?0:(1-entrance)*((c.index%2)-.5)*.1;
       c.stage.dataset.depthReady="true";c.stage.dataset.focus=`${c.focusX.value.toFixed(3)},${c.focusY.value.toFixed(3)},${c.zoom.value.toFixed(4)}`;drawn++;
     }

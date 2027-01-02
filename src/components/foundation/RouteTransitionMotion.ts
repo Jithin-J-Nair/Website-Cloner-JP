@@ -3,7 +3,7 @@ import { registerRouteNavigation, type RouteNavigationRequest } from "@/lib/rout
 import { drawRouteAperture } from "@/lib/route-transition-motion";
 import { projectDomOpacity, projectZoomProgress } from "@/lib/project-zoom-motion";
 import { captureProjectListSource, rememberProjectOrigin, setProjectDisclosure } from "@/lib/project-transition";
-import { LUSION_HOME, LUSION_PROJECTS_ARCHIVE, LUSION_PROJECT_DETAILS } from "@/data/reference";
+import { JITHIN_HOME, JITHIN_PROJECTS_ARCHIVE, JITHIN_PROJECT_DETAILS } from "@/data/reference";
 import { createProjectZoomSurface, type ProjectZoomSelection } from "./ProjectZoomSurface";
 
 interface Transaction extends RouteNavigationRequest {
@@ -153,13 +153,13 @@ export function createRouteTransitionMotion(root: HTMLElement, canvas: HTMLCanva
     oldFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     oldOpacity = content()?.style.opacity ?? "";
     const project = request.project;
-    const card = project && LUSION_PROJECTS_ARCHIVE.projects.find(card => card.id === project.id);
-    const eligibleReturn = project?.direction === "return" && (target.pathname === "/projects" || target.pathname === "/work" || (target.pathname === "/" && LUSION_HOME.featured.projects.some(card => card.id === project.id)));
+    const card = project && JITHIN_PROJECTS_ARCHIVE.projects.find(card => card.id === project.id);
+    const eligibleReturn = project?.direction === "return" && (target.pathname === "/projects" || target.pathname === "/work" || (target.pathname === "/" && JITHIN_HOME.featured.projects.some(card => card.id === project.id)));
     if (eligibleReturn) job.returnId = project.id;
     if (!job.reduced && card && project && (project.anchor?.isConnected || eligibleReturn)) {
       const stage = project.anchor?.querySelector<HTMLElement>(".project-item-main"), rect = stage?.getBoundingClientRect();
       const w = innerWidth * (innerWidth <= 812 ? .9 : .44);
-      const background = LUSION_PROJECT_DETAILS.find(detail => detail.id === card.id)?.theme.colorBg ?? card.colorBg;
+      const background = JITHIN_PROJECT_DETAILS.find(detail => detail.id === card.id)?.theme.colorBg ?? card.colorBg;
       const selection: ProjectZoomSelection = { id:card.id,background,settled:project.direction === "return",box:rect ? {x:rect.x,y:rect.y,width:rect.width,height:rect.height} : {x:innerWidth*.05,y:innerHeight*.25,width:w,height:w*.65},snapshot:project.anchor ? captureProjectListSource(project.anchor) : null };
       try {
         job.zoom = { selection,surface:createProjectZoomSurface(root,selection),reverse:project.direction === "return",restored:false };

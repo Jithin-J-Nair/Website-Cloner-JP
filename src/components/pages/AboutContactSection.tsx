@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AboutContactField } from "@/components/pages/AboutContactField";
 import { SurfaceSection } from "@/components/studio/SurfaceSection";
 import { soundEngine } from "@/lib/audio";
-import { LUSION_GLOBAL_CHROME } from "@/data/reference";
+import { JITHIN_GLOBAL_CHROME } from "@/data/reference";
 
 
 function SplitLetters({ text }: { text: string }) {
@@ -33,7 +33,7 @@ export function AboutContactSection() {
     soundEngine.playClick();
     try {
       if (!navigator.clipboard?.writeText) return;
-      await navigator.clipboard.writeText(LUSION_GLOBAL_CHROME.footer.businessEmail);
+      await navigator.clipboard.writeText(JITHIN_GLOBAL_CHROME.footer.businessEmail);
       setCopiedNotice(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => {
@@ -63,11 +63,11 @@ export function AboutContactSection() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-20"
           >
-            <span className="lusion-plus-cross end-section-content-cross" />
-            <span className="lusion-plus-cross end-section-content-cross" />
-            <span className="lusion-plus-cross end-section-content-cross" />
-            <span className="lusion-plus-cross end-section-content-cross" />
-            <span className="lusion-plus-cross end-section-content-cross" />
+            <span className="jithin-plus-cross end-section-content-cross" />
+            <span className="jithin-plus-cross end-section-content-cross" />
+            <span className="jithin-plus-cross end-section-content-cross" />
+            <span className="jithin-plus-cross end-section-content-cross" />
+            <span className="jithin-plus-cross end-section-content-cross" />
           </div>
 
           {/* Center Editorial CTA (`#end-section-content`) */}
@@ -77,14 +77,14 @@ export function AboutContactSection() {
                 id="end-section-subtitle-text"
                 className="mx-auto max-w-[18ch] font-sans text-[clamp(0.72rem,0.85vw,0.9rem)] font-normal uppercase leading-[1.35] tracking-[0.04em] text-white/95 sm:max-w-none sm:whitespace-nowrap"
               >
-                {LUSION_GLOBAL_CHROME.endSection.subtitle.split(" ").map((word, index) => <React.Fragment key={index}><span data-cta-subtitle-word className="inline-block">{word}</span>{" "}</React.Fragment>)}
+                {JITHIN_GLOBAL_CHROME.endSection.subtitle.split(" ").map((word, index) => <React.Fragment key={index}><span data-cta-subtitle-word className="inline-block">{word}</span>{" "}</React.Fragment>)}
               </p>
             </div>
 
             <div id="end-section-title" className="group relative mx-auto mt-[5.1vh] w-fit">
               <a
                 id="end-section-title-link"
-                href={`mailto:${LUSION_GLOBAL_CHROME.footer.businessEmail}`}
+                href={`mailto:${JITHIN_GLOBAL_CHROME.footer.businessEmail}`}
                 draggable={false}
                 onClick={handleEmailTrigger}
                 onMouseEnter={() => soundEngine.playHover()}
@@ -137,7 +137,7 @@ export function AboutContactSection() {
               id="end-bottom-text-container"
               className="relative h-[1.1rem] overflow-hidden whitespace-nowrap font-sans text-[0.74rem] font-medium uppercase leading-[1.1rem] tracking-[0.06em]"
             >
-              <span className="about-cta-pill-label"><span>{LUSION_GLOBAL_CHROME.endSection.bottomTickerText}</span><span aria-hidden="true">{LUSION_GLOBAL_CHROME.endSection.bottomTickerText}</span></span>
+              <span className="about-cta-pill-label"><span>{JITHIN_GLOBAL_CHROME.endSection.bottomTickerText}</span><span aria-hidden="true">{JITHIN_GLOBAL_CHROME.endSection.bottomTickerText}</span></span>
             </span>
             <span aria-hidden="true" className="about-cta-pill-arrow text-xs leading-none text-black/80">
               <span>↓</span><span>↓</span>

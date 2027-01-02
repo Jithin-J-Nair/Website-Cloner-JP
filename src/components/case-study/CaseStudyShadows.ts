@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { loadLusionBuf } from "@/lib/lusion-buf-loader";
+import { loadJithinBuf } from "@/lib/jithin-buf-loader";
 import { casePlantVertex, casePlantFragment } from "./CaseStudyShaders";
 
 const vertex = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
@@ -28,7 +28,7 @@ export function createCaseStudyShadows(renderer: THREE.WebGLRenderer, wake: () =
   const plants: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   let disposed = false, geometry: THREE.BufferGeometry | null = null, angle = 0, angleEased = 0;
   const follow = new THREE.Vector3();
-  void loadLusionBuf("/assets/models/plant.buf").then(data => {
+  void loadJithinBuf("/assets/models/plant.buf").then(data => {
     if (disposed) return;
     geometry = data.geometry.clone(); geometry.computeBoundingBox(); const box = geometry.boundingBox!;
     const positions = [[-.55, -.8, -5], [-.75, -.8, 0], [-.45, -.8, 5]], rotations = [[0, -.2, -.2], [0, .2, -.5], [.3, .3, .1]];

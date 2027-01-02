@@ -10,7 +10,7 @@ try {
   const height=width===390?844:900;
   const page=await browser.newPage({viewport:{width,height},hasTouch:width===390});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+  await page.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
   await page.goto(base,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>document.getElementById('home-reel-video'));
   const seek=y=>page.evaluate(y=>{if(window.__lenis)window.__lenis.scrollTo(y,{immediate:true,force:true});else window.scrollTo(0,y);},y);
