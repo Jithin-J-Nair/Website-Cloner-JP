@@ -6,8 +6,7 @@ import { soundEngine } from "@/lib/audio";
 import { useStudioStore } from "@/lib/store";
 import { heroTiltFromOrientation, smoothHeroTilt } from "@/lib/home-hero-tilt";
 
-// Click cycle recorded in the earlier Home validation notes; initial blue
-// remains the palette visible in the currently bundled Home recording.
+// Preserve the existing click cycle, starting on the reference's red lighting.
 export const HERO_ACCENT_PALETTE = ["#061dfb", "#adff00", "#f6000e", "#7e09f5", "#ffc000"] as const;
 
 class StageErrorBoundary extends Component<
@@ -62,9 +61,8 @@ function StaticSculpturalFallback({ accentHex }: { accentHex: string }) {
             key={idx}
             transform={`translate(${item.x} ${item.y}) rotate(${item.rot}) scale(${item.scale})`}
           >
-            <rect x="-105" y="-36" width="210" height="72" rx="14" fill={item.fill} />
-            <rect x="-36" y="-105" width="72" height="210" rx="14" fill={item.fill} />
-            <circle cx="0" cy="0" r="14" fill="#07080c" />
+            <path d="M-70 -48 Q-70 -57 -62 -61 L0 -90 Q4 -92 10 -89 L73 -56 Q78 -53 78 -45 L78 40 Q78 47 71 51 L10 86 Q3 90 -4 86 L-65 51 Q-70 48 -70 40 Z" fill="#080a10" stroke={accentHex} strokeWidth="2" />
+            <path d="M-65 -56 L3 -21 L72 -53 M3 -21 L3 82 M-60 -47 L-60 38 L-3 71 M13 -20 L69 -46 L69 37 L13 70" fill="none" stroke={item.fill} strokeWidth="5" strokeLinejoin="round" opacity=".8" />
           </g>
         ))}
       </svg>
@@ -82,8 +80,8 @@ export function HeroCrossesStage() {
   const wakeRef = useRef<() => void>(() => {}), resizeRef = useRef<() => void>(() => {});
   const pointer = useRef({ x: 0, y: 0, active: false });
   const reported = useRef(false);
-  const colorIndex = useRef(0);
-  const [colorIdx, setColorIdx] = useState(0);
+  const colorIndex = useRef(2);
+  const [colorIdx, setColorIdx] = useState(2);
   const tilt = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 });
   const [motionState, setMotionState] = useState<"off" | "requesting" | "on" | "denied" | "unavailable">("off");
   const [motionSupported, setMotionSupported] = useState(false);
@@ -175,7 +173,7 @@ export function HeroCrossesStage() {
         root!.dataset.physicsActive = String(!isStatic); root!.dataset.clusterPieces = String(api.physics.bodies.length);
         root!.dataset.renderCount = String(++frames); root!.dataset.renderPixels = `${canvas.width}x${canvas.height}`;
         root!.dataset.drawCalls = String(api.renderer.info.render.calls); root!.dataset.frameCpuMs = (performance.now() - start).toFixed(2);
-        root!.dataset.nativeTime = time.toFixed(4); root!.dataset.materialModel = "native-matcap-neighbour";
+        root!.dataset.nativeTime = time.toFixed(4); root!.dataset.materialModel = "refractive-glass-cube";
         if (stats.influencedPieces > 0 && !reported.current) { reported.current = true; setHits(h => h + 1); }
         if (canvas.dataset.nativeSettled === "true") { canvas.style.opacity = "1"; setStatus("ready"); }
       } catch { fallback(); return; }
