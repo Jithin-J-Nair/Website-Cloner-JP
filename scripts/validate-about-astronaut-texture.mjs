@@ -19,7 +19,7 @@ try {
   }
   await page.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+'/about',{waitUntil:'networkidle',timeout:120000});
   await page.waitForFunction(()=>window.__aboutProbe?.().explorer==='source-rig',null,{timeout:90000});
-  await page.evaluate(()=>window.__lusionInspector.scrollManager.scrollToPixel(1200*.8));
+  await page.evaluate(()=>window.__jithinInspector.scrollManager.scrollToPixel(1200*.8));
   await page.waitForFunction(()=>Math.abs(window.__aboutProbe().u-.8)<.01,null,{timeout:60000});
   await page.waitForTimeout(500);
   images.push(await sharp(await page.screenshot({timeout:120000})).removeAlpha().raw().toBuffer());

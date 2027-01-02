@@ -17,7 +17,7 @@ const browser = await launchMotionBrowser();
 
 
 const context=await browser.newContext({viewport:{width,height}});
-await context.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+await context.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
 if(failure==='webgl')await context.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^webgl/.test(type)?null:Reflect.apply(get,this,[type,...args])}});
 const page=await context.newPage(),report={scenario:failure,errors:[],warnings:[],issues:[]};
 page.on('pageerror',e=>report.errors.push(e.message));

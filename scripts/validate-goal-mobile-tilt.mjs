@@ -9,7 +9,7 @@ try {
   const mobile = scenario !== 'desktop';
   const context = await browser.newContext({ viewport: { width: mobile ? 390 : 1440, height: mobile ? 844 : 900 }, isMobile: mobile, hasTouch: mobile, reducedMotion: scenario === 'reduced' ? 'reduce' : 'no-preference' });
   await context.addInitScript(({denied,auto}) => {
-   sessionStorage.setItem('lusion_booted_v1','1');
+   sessionStorage.setItem('jithin_booted_v1','1');
    if (auto) delete DeviceOrientationEvent.requestPermission;
    else Object.defineProperty(DeviceOrientationEvent, 'requestPermission', { configurable: true, value: () => Promise.resolve(denied ? 'denied' : 'granted') });
   }, { denied: scenario === 'denied', auto: scenario === 'auto' });
@@ -19,7 +19,7 @@ try {
   await page.goto(base, { waitUntil:'networkidle', timeout:120000 });
   await page.waitForFunction(() => window.__goalAstronautTelemetry?.glbLoaded && window.__goalAstronautTelemetry.pipelineReady && window.__goalAstronautTelemetry.sceneState.nativeWorldsReady, null, {timeout:120000});
   const seek = async (name, fraction) => {
-   await page.evaluate(({name,fraction}) => { const r = window.__lusionInspector.homeGoalSectionRanges.items[name]; window.__lusionInspector.scrollManager.scrollToPixel(r.pixelFrom+r.pixelCount*fraction,true); }, {name,fraction});
+   await page.evaluate(({name,fraction}) => { const r = window.__jithinInspector.homeGoalSectionRanges.items[name]; window.__jithinInspector.scrollManager.scrollToPixel(r.pixelFrom+r.pixelCount*fraction,true); }, {name,fraction});
    await page.waitForTimeout(300);
   };
   const emit = (beta,gamma) => page.evaluate(({beta,gamma}) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta,gamma})),{beta,gamma});

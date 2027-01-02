@@ -13,7 +13,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error' && /THREE|GLSL|Shader Error/.test(message.text())) errors.push(message.text()); });
     await page.addInitScript(() => {
-      sessionStorage.setItem('lusion_booted_v1', '1');
+      sessionStorage.setItem('jithin_booted_v1', '1');
       const raf = requestAnimationFrame.bind(window);
       window.requestAnimationFrame = callback => raf(time => { if (!window.__portalTestFrozen) callback(time); });
     });
@@ -23,7 +23,7 @@ try {
     for (const ratio of [.1, .3, .7, .78, .8, .9]) {
       const actual = await page.evaluate(ratio => {
         const telemetry = window.__goalAstronautTelemetry, pixel = telemetry.scrollForTunnel(ratio);
-        for (let i = 0; i < 8; i++) window.__lusionInspector.scrollManager.scrollToPixel(pixel, true);
+        for (let i = 0; i < 8; i++) window.__jithinInspector.scrollManager.scrollToPixel(pixel, true);
         return { progress: telemetry.sceneState.tunnelProgress, format: telemetry.sceneState.sceneTargetFormat, clones: telemetry.sceneState.cloneReflections };
       }, ratio);
       assert.ok(Math.abs(actual.progress - ratio) < 1e-6);
@@ -49,7 +49,7 @@ try {
       const observation = await page.evaluate(({ phase, ratio }) => {
         const t = window.__goalAstronautTelemetry;
         const pixel = phase === 'emergence' ? t.scrollForEmergence(ratio) : t.scrollForTunnel(ratio);
-        window.__lusionInspector.scrollManager.scrollToPixel(pixel, true);
+        window.__jithinInspector.scrollManager.scrollToPixel(pixel, true);
         return { format: t.sceneState.sceneTargetFormat, error: window.__portalGlError };
       }, { phase, ratio });
       assert.equal(observation.format, format); assert.equal(observation.error, 0);

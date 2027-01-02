@@ -4,7 +4,7 @@ import fs from 'node:fs';import assert from 'node:assert/strict';import {launchM
 const out='temp/about-audit/portals';fs.mkdirSync(out,{recursive:true});const browser=await launchMotionBrowser();
 try{
  for(const width of [1440,390]){
-  const context=await browser.newContext({viewport:{width,height:width===390?844:900},isMobile:width===390,hasTouch:width===390});await context.addInitScript(()=>{sessionStorage.setItem('lusion_booted_v1','1');window.__enableAboutProbe=true;});const page=await context.newPage(),report={width,routes:[],errors:[]};page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
+  const context=await browser.newContext({viewport:{width,height:width===390?844:900},isMobile:width===390,hasTouch:width===390});await context.addInitScript(()=>{sessionStorage.setItem('jithin_booted_v1','1');window.__enableAboutProbe=true;});const page=await context.newPage(),report={width,routes:[],errors:[]};page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
   try{
    await page.goto('http://127.0.0.1:3000/',{waitUntil:'networkidle',timeout:120000});
    for(const target of ['/about','/projects','/']){

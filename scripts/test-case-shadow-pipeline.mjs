@@ -3,7 +3,7 @@
 import assert from'node:assert/strict';import fs from'node:fs';import path from'node:path';import{pathToFileURL}from'node:url';import ts from'typescript';import * as THREE from'three';
 fs.mkdirSync('temp',{recursive:true});const dir=fs.mkdtempSync(path.resolve('temp/case-shadow-'));
 try{
- const source=fs.readFileSync('src/components/case-study/CaseStudyShadows.ts','utf8').replace('import { loadLusionBuf } from "@/lib/lusion-buf-loader";','const loadLusionBuf = async () => ({geometry:new THREE.BoxGeometry()});').replace('import { casePlantVertex, casePlantFragment } from "./CaseStudyShaders";','const casePlantVertex="",casePlantFragment="";');
+ const source=fs.readFileSync('src/components/case-study/CaseStudyShadows.ts','utf8').replace('import { loadJithinBuf } from "@/lib/jithin-buf-loader";','const loadJithinBuf = async () => ({geometry:new THREE.BoxGeometry()});').replace('import { casePlantVertex, casePlantFragment } from "./CaseStudyShaders";','const casePlantVertex="",casePlantFragment="";');
  fs.writeFileSync(`${dir}/shadow.mjs`,ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
  const{createCaseStudyShadows}=await import(pathToFileURL(`${dir}/shadow.mjs`));
  let target=null,mask=[true,true,true,true],wakes=0;const calls=[],clears=[],targets=new Set();let inject=false;

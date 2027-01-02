@@ -20,7 +20,7 @@ const browser=await launchMotionBrowser();
 try {
   const context=await browser.newContext({viewport:{width,height},reducedMotion:'no-preference'});
   await context.addInitScript(({target,noMsaa,captureControl})=>{
-    sessionStorage.setItem('lusion_booted_v1','1');
+    sessionStorage.setItem('jithin_booted_v1','1');
     if(noMsaa){
       const get=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,attrs){
@@ -135,12 +135,12 @@ try {
       d.installed=true;
     };
     window.__isolateMeasure=async(point,variant,sample)=>{
-      const ranges=window.__lusionInspector.homeGoalSectionRanges.items;
+      const ranges=window.__jithinInspector.homeGoalSectionRanges.items;
       const t=window.__goalAstronautTelemetry;
       const y=point.s!==undefined?ranges.astronautDrop.pixelFrom+ranges.astronautDrop.pixelCount*point.s:point.t!==undefined?ranges.blackTunnel.pixelFrom+(ranges.whiteTunnel.pixelTo-ranges.blackTunnel.pixelFrom)*point.t:t.scrollForEmergence(point.e);
       d.variant=variant;
       const frame={point,variant,sample,start:performance.now(),calls:[],draws:[],renderPasses:[]};d.current=frame;
-      window.__lusionInspector.scrollManager.scrollToPixel(y,true);
+      window.__jithinInspector.scrollManager.scrollToPixel(y,true);
       frame.callbackEnd=performance.now();frame.sourceId=d.sourceFrames.at(-1)?.id;d.current=null;
       const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();frame.fenceInsertedAt=performance.now();
       await new Promise((resolve,reject)=>{
@@ -167,9 +167,9 @@ try {
       d.frames.push(frame);return frame;
     };
     window.__isolateReadback=(point,variant)=>{
-      d.variant=variant;const r=window.__lusionInspector.homeGoalSectionRanges.items;
+      d.variant=variant;const r=window.__jithinInspector.homeGoalSectionRanges.items;
       const y=point.s!==undefined?r.astronautDrop.pixelFrom+r.astronautDrop.pixelCount*point.s:r.blackTunnel.pixelFrom+(r.whiteTunnel.pixelTo-r.blackTunnel.pixelFrom)*point.t;
-      window.__lusionInspector.scrollManager.scrollToPixel(y,true);
+      window.__jithinInspector.scrollManager.scrollToPixel(y,true);
       const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,bytes=new Uint8Array(w*h*4);
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
       let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
@@ -181,7 +181,7 @@ try {
   const sys=await browser.newBrowserCDPSession();
   await page.goto(process.env.BASE_URL||'http://127.0.0.1:3000',{waitUntil:'networkidle',timeout:120000});
   await page.waitForFunction(()=>window.__goalAstronautTelemetry?.glbLoaded,null,{timeout:90000});
-  await page.evaluate(()=>window.__lusionInspector.scrollManager.scrollToPixel(window.__goalAstronautTelemetry.scrollForEmergence(.2),true));
+  await page.evaluate(()=>window.__jithinInspector.scrollManager.scrollToPixel(window.__goalAstronautTelemetry.scrollForEmergence(.2),true));
   await page.waitForFunction(()=>window.__isolate.installed);
   const device=await page.evaluate(()=>{
     const gl=document.querySelector('#home-goal canvas').getContext('webgl2'),e=gl.getExtension('WEBGL_debug_renderer_info');

@@ -6,7 +6,7 @@ const out=process.env.NAV_CAPTURES||'temp/motion-fidelity-round4/navigation';fs.
 const browser=await launchMotionBrowser();const contexts=[];const errors=[];const report={base,scenarios:[]};
 async function setup(options={}){
  const c=await browser.newContext({viewport:{width:1440,height:764},...options});contexts.push(c);
- await c.addInitScript(()=>{sessionStorage.setItem('lusion_booted_v1','1');window.__motionHidden=false;Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.__motionHidden});});
+ await c.addInitScript(()=>{sessionStorage.setItem('jithin_booted_v1','1');window.__motionHidden=false;Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.__motionHidden});});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));return{c,p};
 }
 const phase=async(p,want)=>p.waitForFunction(want=>document.querySelector('#route-transition')?.dataset.routePhase===want,want,{timeout:30000});

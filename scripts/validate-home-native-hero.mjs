@@ -30,7 +30,7 @@ async function frozen(p) {
 try {
   for (const width of [1440, 390]) {
     const context = await browser.newContext({viewport: {width, height: width === 390 ? 844 : 900}, reducedMotion: 'reduce', hasTouch: width === 390, isMobile: width === 390});
-    await context.addInitScript(() => sessionStorage.setItem('lusion_booted_v1', '1'));
+    await context.addInitScript(() => sessionStorage.setItem('jithin_booted_v1', '1'));
     const p = await context.newPage();
     p.on('pageerror', e => report.errors.push(e.message));
     p.on('console', m => {if (m.type() === 'error') report.errors.push(m.text());});

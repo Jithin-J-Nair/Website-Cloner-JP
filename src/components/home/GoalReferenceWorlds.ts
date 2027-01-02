@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import { loadLusionBuf, type ParsedBufData } from "@/lib/lusion-buf-loader";
+import { loadJithinBuf, type ParsedBufData } from "@/lib/jithin-buf-loader";
 import { blackVertex, blackFragment, whiteVertex, whiteFragment } from "./GoalReferenceShaders";
 
 export const GOAL_WORLD_SCALE = .208;
@@ -158,7 +158,7 @@ export function createGoalReferenceWorlds(track: <T extends { dispose: () => voi
     const t = track(await loader.loadAsync(`/assets/textures/tunnels/${path}`));
     t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
   };
-  const geometry = (name: string) => loadLusionBuf(`/assets/models/tunnels/${name}.buf`);
+  const geometry = (name: string) => loadJithinBuf(`/assets/models/tunnels/${name}.buf`);
   let blackReady = false, whiteReady = false, error: string | null = null;
   const ready = Promise.allSettled([
     Promise.all([geometry("grid_base_hd"), geometry("grid_structure_hd"), geometry("grid_base_ld"), geometry("grid_structure_ld"),

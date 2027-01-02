@@ -10,13 +10,13 @@ assert.match(shader,/p\.x-=clamp\(\(uScrollRatio-row\*\.4\)\/\.56,0\.,1\.\)\*\.5
 const browser=await launchMotionBrowser();
 try {
  const page=await browser.newPage({viewport:{width:1000,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>{try { sessionStorage.setItem('lusion_booted_v1','1'); } catch {} window.__enableRecognitionProbe=true});
+ await page.addInitScript(()=>{try { sessionStorage.setItem('jithin_booted_v1','1'); } catch {} window.__enableRecognitionProbe=true});
  await page.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+'/about',{waitUntil:'domcontentloaded',timeout:120000});
- await page.waitForFunction(()=>window.__lusionInspector?.scrollManager);
+ await page.waitForFunction(()=>window.__jithinInspector?.scrollManager);
  const top=await page.locator('#about-award').evaluate(e=>e.getBoundingClientRect().top+scrollY);
  const frames=[];
  for(const offset of [180,320,180]) {
-  await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y),top+offset);
+  await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y),top+offset);
   await page.waitForFunction(()=>window.__recognitionProbe?.().state==='ready',null,{timeout:90000});await page.waitForTimeout(600);
   await page.addStyleTag({content:'#about-recognition-window,#header{visibility:hidden!important}'});
   const state=await page.evaluate(()=>({progress:window.__recognitionProbe().progress,top:document.getElementById('about-award').getBoundingClientRect().top,canvas:document.querySelector('.about-recognition-paint canvas').getBoundingClientRect().top}));

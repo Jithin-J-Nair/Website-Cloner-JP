@@ -17,12 +17,12 @@ try {
   page.setDefaultTimeout(90000);
   page.on('pageerror',error=>report.errors.push(error.message));
   page.on('console',message=>{if(message.type()==='error')report.errors.push(message.text());});
-  await page.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+  await page.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
   await page.goto(url,{waitUntil:'networkidle',timeout:120000});
   await page.waitForFunction(()=>window.__goalAstronautTelemetry?.glbLoaded&&window.__goalAstronautTelemetry.pipelineReady);
   const seek=async u=>{
-    await page.evaluate(progress=>{const range=window.__lusionInspector.homeGoalSectionRanges.items.astronautWait;
-      window.__lusionInspector.scrollManager.scrollToPixel(Math.round(range.pixelFrom+range.pixelCount*progress),true);},u);
+    await page.evaluate(progress=>{const range=window.__jithinInspector.homeGoalSectionRanges.items.astronautWait;
+      window.__jithinInspector.scrollManager.scrollToPixel(Math.round(range.pixelFrom+range.pixelCount*progress),true);},u);
     await page.waitForFunction(()=>window.__goalAstronautTelemetry.sceneState.endLoaded&&window.__goalAstronautTelemetry.sceneState.visorAtlasReady);
   };
   const snapshot=()=>page.evaluate(()=>{
@@ -71,13 +71,13 @@ try {
   const line=await page.locator('#home .home-end-line-top').evaluate(el=>getComputedStyle(el).transform);
   assert.equal(line,'matrix(1, 0, 0, 1, 0, 0)','hover decoration survives reduced motion');
   report.reversible=true;report.staticIdle=true;
-  await page.evaluate(()=>window.__lusionInspector.scrollManager.scrollToPixel(document.documentElement.scrollHeight,true));
+  await page.evaluate(()=>window.__jithinInspector.scrollManager.scrollToPixel(document.documentElement.scrollHeight,true));
   const floating=await page.evaluate(()=>document.elementFromPoint(innerWidth*.5,innerHeight*.9)?.closest('a')?.id==='end-bottom');
   assert.equal(floating,false,'continue pill cannot float over the footer');
   report.footerHandoff=true;
   await page.goto(url+'/about',{waitUntil:'networkidle',timeout:120000});
   const cleanup=await page.evaluate(()=>({canvas:Boolean(document.querySelector('#home-goal canvas')),
-    ranges:Boolean(window.__lusionInspector?.homeGoalSectionRanges),telemetry:Boolean(window.__goalAstronautTelemetry)}));
+    ranges:Boolean(window.__jithinInspector?.homeGoalSectionRanges),telemetry:Boolean(window.__goalAstronautTelemetry)}));
   assert.deepEqual(cleanup,{canvas:false,ranges:false,telemetry:false});report.cleanup=cleanup;
   assert.deepEqual(report.errors,[]);
   await page.close();
@@ -88,11 +88,11 @@ try {
   await failure.route(/\/assets\/(?:models\/tunnels\/diamond\.buf|textures\/tunnels\/stickers(?:_low)?\.png|textures\/tunnels\/astronaut\/face\.png)$/,route=>{
     failedUrls.push(route.request().url());return route.abort('failed');
   });
-  await failure.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+  await failure.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
   await failure.goto(url,{waitUntil:'networkidle',timeout:120000});
   await failure.waitForFunction(()=>window.__goalAstronautTelemetry?.glbLoaded);
-  await failure.evaluate(()=>{const r=window.__lusionInspector.homeGoalSectionRanges.items.astronautWait;
-    window.__lusionInspector.scrollManager.scrollToPixel(Math.round(r.pixelFrom+r.pixelCount*.42),true);});
+  await failure.evaluate(()=>{const r=window.__jithinInspector.homeGoalSectionRanges.items.astronautWait;
+    window.__jithinInspector.scrollManager.scrollToPixel(Math.round(r.pixelFrom+r.pixelCount*.42),true);});
   const optional=await failure.evaluate(()=>({loaded:window.__goalAstronautTelemetry.glbLoaded,
     fallback:window.__goalAstronautTelemetry.fallbackVisible,scene:window.__goalAstronautTelemetry.sceneState,
     copyOpacity:getComputedStyle(document.getElementById('end-section-content')).opacity,

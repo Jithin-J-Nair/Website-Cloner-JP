@@ -7,7 +7,7 @@ const browser = await launchMotionBrowser();
 try {
  for(const width of [1440,768,390]) {
   const height=width===390?844:900, context=await browser.newContext({viewport:{width,height},isMobile:width===390,hasTouch:width===390});
-  await context.addInitScript(()=>{sessionStorage.setItem('lusion_booted_v1','1');window.__enableAboutProbe=true;});
+  await context.addInitScript(()=>{sessionStorage.setItem('jithin_booted_v1','1');window.__enableAboutProbe=true;});
   const page=await context.newPage(),report={width,height,errors:[],checks:[],shots:[]};
   page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
   const shot=async name=>{const file=`${width}-${name}.jpg`;await page.screenshot({path:`${out}/${file}`,type:'jpeg',quality:82,timeout:120000});report.shots.push(file);};

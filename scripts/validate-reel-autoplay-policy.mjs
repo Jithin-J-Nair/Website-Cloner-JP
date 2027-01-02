@@ -6,7 +6,7 @@ const browser=await launchMotionBrowser(),base=process.env.BASE_URL||'http://127
 try {
  const page=await browser.newPage({viewport:{width:1000,height:700}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{
-   sessionStorage.setItem('lusion_booted_v1','1');window.__enableJourneyAudioProbe=true;
+   sessionStorage.setItem('jithin_booted_v1','1');window.__enableJourneyAudioProbe=true;
    const play=HTMLMediaElement.prototype.play;
    HTMLMediaElement.prototype.play=function(){
      if(this.id==='home-reel-video'&&!this.muted&&!window.__reelTestGesture) { window.__reelRejected=true;return Promise.reject(new DOMException('Blocked by test policy','NotAllowedError')); }

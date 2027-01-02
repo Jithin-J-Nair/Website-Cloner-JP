@@ -7,7 +7,7 @@ const report={base,checks:[],errors:[]};
 let browser;
 async function setup(reducedMotion='no-preference'){
  browser=await launchMotionBrowser();const context=await browser.newContext({viewport:{width:1440,height:764},reducedMotion});
- await context.addInitScript(()=>{try{sessionStorage.setItem('lusion_booted_v1','1');}catch{}});
+ await context.addInitScript(()=>{try{sessionStorage.setItem('jithin_booted_v1','1');}catch{}});
  const p=await context.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>report.errors.push(e.message));return p;
 }
 async function released(p){await p.waitForFunction(()=>document.querySelector('#route-transition')?.dataset.routePhase==='idle');assert.equal(await p.locator('#main-content').evaluate(e=>e.inert),false);assert.equal(await p.locator('#header').evaluate(e=>e.inert),false);assert.equal(await p.locator('#project-zoom-surface').count(),0);assert.equal(await p.locator('#main-content').evaluate(e=>getComputedStyle(e).opacity),'1');}

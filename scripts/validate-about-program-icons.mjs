@@ -10,7 +10,7 @@ fs.mkdirSync('temp/about-program-icons', { recursive: true });
 try {
   for (const [width, height, reducedMotion] of [[1440,900,'no-preference'], [390,844,'no-preference'], [390,844,'reduce'], [1440,900,'reduce']]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
-    await context.addInitScript(() => { try { sessionStorage.setItem('lusion_booted_v1','1'); } catch {} });
+    await context.addInitScript(() => { try { sessionStorage.setItem('jithin_booted_v1','1'); } catch {} });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

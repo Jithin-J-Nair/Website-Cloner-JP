@@ -1,6 +1,6 @@
 import { registerProjectListSource } from "@/lib/project-transition";
 import * as THREE from "three";
-import { LUSION_HOME } from "@/data/reference";
+import { JITHIN_HOME } from "@/data/reference";
 import { homeRenderDpr } from "@/lib/home-motion";
 import { editorialClamp as clamp, editorialFit as fit, editorialEase as ease, editorialExpoInOut as expoInOut, createEditorialSpring, stepEditorialSpring } from "@/lib/home-editorial-motion";
 import { editorialProjectVertex, editorialProjectFragment } from "@/components/home/HomeEditorialShaders";
@@ -55,7 +55,7 @@ export function createProjectsArchiveMotion(root: HTMLElement, reduced: boolean)
   const alignedProjectFragment = editorialProjectFragment.replace("getRoundedCornerMask(baseUv,", "getRoundedCornerMask(v_uv,");
   const loadCard = (c:typeof cardStates[number]) => {
     if(c.loading || c.failed || !renderer || failed)return;c.loading=true;
-    const project=LUSION_HOME.featured.projects[c.index];
+    const project=JITHIN_HOME.featured.projects[c.index];
     void Promise.all([loadTexture(project.thumbnail),loadTexture(project.depthMap)]).then(([image,depth])=>{
       if(disposed)return;
       c.mesh=new THREE.Mesh(plane(),material(editorialProjectVertex,alignedProjectFragment,{

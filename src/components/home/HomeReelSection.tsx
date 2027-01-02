@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { LUSION_HOME } from "@/data/reference";
+import { JITHIN_HOME } from "@/data/reference";
 import { ProceduralReelStream } from "@/components/studio/ProceduralReelStream";
 import { TransitionLink } from "@/components/studio/TransitionLink";
 import { soundEngine } from "@/lib/audio";
@@ -33,9 +33,9 @@ function reelDescriptionUnits(line: string) {
 
 export function HomeReelSection({ videoSrc, videoFailed, onVideoError, onOpenReel }: HomeReelSectionProps) {
   return <section id="home-reel" className="section home-reel-section">
-    <h2 id="home-reel-title" aria-label={LUSION_HOME.reel.eyebrowFull}>
+    <h2 id="home-reel-title" aria-label={JITHIN_HOME.reel.eyebrowFull}>
       <span id="home-reel-title-inner" aria-hidden="true">
-        {[LUSION_HOME.reel.eyebrowLine1, LUSION_HOME.reel.eyebrowLine2].map((line, i) =>
+        {[JITHIN_HOME.reel.eyebrowLine1, JITHIN_HOME.reel.eyebrowLine2].map((line, i) =>
           <span key={line} id={i === 0 ? "home-reel-title-line-1" : undefined} className="reel-title-line">
             {line.split(" ").map((word, j) => <React.Fragment key={word}><span data-reel-word>{word}</span>{j < line.split(" ").length - 1 ? " " : ""}</React.Fragment>)}
           </span>)}
@@ -49,8 +49,8 @@ export function HomeReelSection({ videoSrc, videoFailed, onVideoError, onOpenRee
           </span>
         ))}
       </p>
-      <TransitionLink id="home-reel-cta" href={LUSION_HOME.reel.ctaHref} transitionLabel="Our Approach">
-        <span className="reel-cta-dot" aria-hidden="true" /><span className="reel-cta-text">{LUSION_HOME.reel.ctaLabel}</span><span className="reel-cta-arrow" aria-hidden="true">→</span>
+      <TransitionLink id="home-reel-cta" href={JITHIN_HOME.reel.ctaHref} transitionLabel="Our Approach">
+        <span className="reel-cta-dot" aria-hidden="true" /><span className="reel-cta-text">{JITHIN_HOME.reel.ctaLabel}</span><span className="reel-cta-arrow" aria-hidden="true">→</span>
       </TransitionLink>
     </div>
     <div id="home-reel-thumb-wrapper" aria-hidden="true"><div id="home-reel-thumb" /></div>

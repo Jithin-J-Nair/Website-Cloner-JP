@@ -18,11 +18,11 @@ try{
   await page.addInitScript(()=>{window.__enableRecognitionProbe=true});
   await page.goto(`${base}/about`,{waitUntil:'domcontentloaded',timeout:120000});
   const section=page.locator('#about-award');
-  await page.waitForFunction(()=>!!window.__lusionInspector?.scrollManager);
+  await page.waitForFunction(()=>!!window.__jithinInspector?.scrollManager);
   await page.waitForTimeout(1800);
-  await section.evaluate(e=>window.__lusionInspector.scrollManager.scrollToPixel(e.getBoundingClientRect().top+scrollY+innerWidth*.11));
+  await section.evaluate(e=>window.__jithinInspector.scrollManager.scrollToPixel(e.getBoundingClientRect().top+scrollY+innerWidth*.11));
   await page.waitForFunction(()=>window.__recognitionProbe?.().state==='ready',null,{timeout:120000});
-  const seek=async y=>{await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y),y);await page.waitForTimeout(800)};
+  const seek=async y=>{await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y),y);await page.waitForTimeout(800)};
   const top=await section.evaluate(e=>e.getBoundingClientRect().top+scrollY);
   await seek(top+width*.11);await page.waitForTimeout(1800);
   const probe=()=>page.evaluate(()=>window.__recognitionProbe());

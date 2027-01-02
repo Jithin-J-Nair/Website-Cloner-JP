@@ -14,7 +14,7 @@ try{
  for(const dpr of [1,2]){
   browser=await launchMotionBrowser();const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:dpr,reducedMotion:'reduce'});
   await context.addInitScript(()=>{
-   try{sessionStorage.setItem('lusion_booted_v1','1');}catch{}
+   try{sessionStorage.setItem('jithin_booted_v1','1');}catch{}
    const names=new WeakMap();window.__clarity={strength:0};
    for(const Type of [WebGLRenderingContext,WebGL2RenderingContext]){
     const get=Type.prototype.getUniformLocation,set=Type.prototype.uniform1f;

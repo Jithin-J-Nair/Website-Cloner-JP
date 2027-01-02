@@ -22,7 +22,7 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
   const reducedMotion = useStudioStore((s) => s.reducedMotion);
   const [isActive, setIsActive] = useState(false);
   const [clipPath, setClipPath] = useState("circle(0px at 50% 50%)");
-  const [label, setLabel] = useState("LUSION");
+  const [label, setLabel] = useState("JITHIN");
   const [phase, setPhase] = useState<"idle" | "opening" | "covered" | "closing">("idle");
   const originRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const timeoutRef = useRef<number>(0);
@@ -75,7 +75,7 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
     }
     originRef.current = { x, y };
 
-    setLabel(newLabel || "LUSION");
+    setLabel(newLabel || "JITHIN");
 
     if (reducedMotion) {
       setPhase("opening");

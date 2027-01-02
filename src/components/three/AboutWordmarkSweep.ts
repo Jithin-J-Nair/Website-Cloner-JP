@@ -34,7 +34,7 @@ export function createAboutWordmarkSweep(invalidate: () => void = () => {}) {
   const repaint = () => {
     if (disposed || !ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "white"; ctx.font = '550 390px "LusionSansCalibrated", system-ui, sans-serif';
+    ctx.fillStyle = "white"; ctx.font = '550 390px "JithinSansCalibrated", system-ui, sans-serif';
     ctx.textBaseline = "alphabetic";
     // Fill the same opening rectangle and statement cap-height without letting
     // font-specific ascenders or side bearings shrink the six-letter mark.

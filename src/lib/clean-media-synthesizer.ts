@@ -10,9 +10,9 @@
  */
 
 import {
-  LUSION_PROJECTS_ARCHIVE,
-  LUSION_PROJECT_DETAILS,
-  type LusionProjectDetail,
+  JITHIN_PROJECTS_ARCHIVE,
+  JITHIN_PROJECT_DETAILS,
+  type JithinProjectDetail,
 } from "@/data/reference";
 
 export interface SynthesizedMediaResult {
@@ -65,19 +65,19 @@ export function getCanonicalProjectTitle(id: string, fallbackTitle: string): str
  */
 const APPROVED_SYNTHETIC_PATHS: Map<
   string,
-  { project?: LusionProjectDetail; width: number; height: number; slotLabel: string; kind: "card" | "detail" | "landscape" | "og" }
+  { project?: JithinProjectDetail; width: number; height: number; slotLabel: string; kind: "card" | "detail" | "landscape" | "og" }
 > = (() => {
   const map = new Map<
     string,
-    { project?: LusionProjectDetail; width: number; height: number; slotLabel: string; kind: "card" | "detail" | "landscape" | "og" }
+    { project?: JithinProjectDetail; width: number; height: number; slotLabel: string; kind: "card" | "detail" | "landscape" | "og" }
   >();
 
-  const detailById = new Map<string, LusionProjectDetail>();
-  for (const pd of LUSION_PROJECT_DETAILS) {
+  const detailById = new Map<string, JithinProjectDetail>();
+  for (const pd of JITHIN_PROJECT_DETAILS) {
     detailById.set(pd.id, pd);
   }
 
-  for (const card of LUSION_PROJECTS_ARCHIVE.projects) {
+  for (const card of JITHIN_PROJECTS_ARCHIVE.projects) {
     const pd = detailById.get(card.id);
     const thumbRel = card.thumbnail.replace(/^\/assets\//, "");
     map.set(thumbRel, {
@@ -98,7 +98,7 @@ const APPROVED_SYNTHETIC_PATHS: Map<
     }
   }
 
-  for (const pd of LUSION_PROJECT_DETAILS) {
+  for (const pd of JITHIN_PROJECT_DETAILS) {
     for (const item of pd.media) {
       const w = item.declaredWidth || 1280;
       const h = item.declaredHeight || 720;

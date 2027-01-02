@@ -195,7 +195,7 @@ async function waitForPageReady(page) {
   await page
     .waitForFunction(
       () => {
-        const insp = window.__lusionInspector;
+        const insp = window.__jithinInspector;
         if (insp && insp.properties) {
           const el = document.getElementById("preloader");
           const hidden = !el || window.getComputedStyle(el).display === "none";
@@ -214,13 +214,13 @@ async function waitForPageReady(page) {
 
 /**
  * Unified exact scroll controller supporting BOTH:
- *  - Original `lusion.co` `ScrollManager` + `homeGoalSectionRanges` (`window.__lusionInspector`)
+ *  - Original `lusion.co` `ScrollManager` + `homeGoalSectionRanges` (`window.__jithinInspector`)
  *  - Reconstruction native document scrolling (`window.scrollTo`)
  */
 async function seekPageTo(page, seek, vp) {
   const info = await page.evaluate(
     ({ seekSpec, vh }) => {
-      const insp = window.__lusionInspector;
+      const insp = window.__jithinInspector;
       const sm = insp && insp.scrollManager;
       const ranges = insp && insp.homeGoalSectionRanges;
       const curY = sm ? sm.scrollPixel : window.scrollY;
@@ -307,7 +307,7 @@ async function performAction(page, action) {
   if (action === "openReelModal") {
     const clicked = await page.evaluate(() => {
       const refOverlay = document.getElementById("video-overlay");
-      if (refOverlay && window.__lusionInspector && !document.getElementById("home-contact-cta")) {
+      if (refOverlay && window.__jithinInspector && !document.getElementById("home-contact-cta")) {
         refOverlay.style.display = "block";
         refOverlay.style.visibility = "visible";
         refOverlay.style.opacity = "1";

@@ -9,7 +9,7 @@ const out=process.env.OUTPUT_PATH||'temp/site-fidelity-audit/project-preview-bro
 fs.mkdirSync(path.dirname(out),{recursive:true});
 const browser=await launchMotionBrowser();
 const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
-await context.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+await context.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
 const page=await context.newPage();const report={errors:[],states:[]};
 page.on('pageerror',e=>report.errors.push(e.message));
 const video=page.locator('main video').first();

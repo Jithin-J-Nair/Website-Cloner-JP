@@ -9,7 +9,7 @@ try {
   for (const width of [1440, 768, 390]) {
     const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
     try {
-      await context.addInitScript(() => sessionStorage.setItem('lusion_booted_v1', '1'));
+      await context.addInitScript(() => sessionStorage.setItem('jithin_booted_v1', '1'));
       const page = await context.newPage();
       await page.goto('http://127.0.0.1:3000/about', { waitUntil: 'networkidle', timeout: 120000 });
       await page.evaluate(() => document.fonts.ready);

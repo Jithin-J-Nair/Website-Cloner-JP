@@ -9,8 +9,8 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+route,{waitUntil:'networkidle',timeout:120000});
   await page.locator('#preloader').waitFor({state:'detached',timeout:30000}).catch(()=>{});
-  const card=page.locator('[data-project-slug="porsche_dream_machine"]');await card.scrollIntoViewIfNeeded();
-  const stage=card.locator('.project-item-main');await page.waitForFunction(()=>document.querySelector('[data-project-slug="porsche_dream_machine"] .project-item-main')?.dataset.depthReady==='true',null,{timeout:60000});
+  const card=page.locator('[data-id="porsche_dream_machine"]');await card.scrollIntoViewIfNeeded();
+  const stage=card.locator('.project-item-main');await page.waitForFunction(()=>document.querySelector('[data-id="porsche_dream_machine"] .project-item-main')?.dataset.depthReady==='true',null,{timeout:60000});
   const r=await stage.boundingBox();assert.ok(r);const canvas=page.locator('canvas[data-venom-effect]');assert.equal(await canvas.count(),1);
   // Model a scrollbar-narrowed percentage width; resize must restore viewport-sized surfaces.
   await page.locator('canvas[data-venom-effect], canvas[data-venom-liquid], #home-editorial-canvas, #projects-depth-canvas').evaluateAll(canvases => canvases.forEach(c => { c.style.width = 'calc(100% - 15px)'; }));

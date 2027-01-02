@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStudioStore } from "@/lib/store";
 
-const SESSION_KEY = "lusion_booted_v1";
+const SESSION_KEY = "jithin_booted_v1";
 
 /**
  * Lusion Cold-Start Preloader (`#preloader`)
@@ -78,7 +78,7 @@ export function Preloader() {
       {visible && (
         <motion.div
           id="preloader"
-          key="lusion-preloader"
+          key="jithin-preloader"
           role="progressbar"
           aria-live="off"
           aria-label="Loading Jithin experience"
@@ -93,7 +93,7 @@ export function Preloader() {
           }}
           className="fixed inset-0 z-[200] flex items-center justify-center bg-[#000000] text-[#ffffff]"
         >
-          {/* Signature Lusion Geometric Stepped-'L' Aperture Mark */}
+          {/* Portfolio wordmark, animated with the existing preloader. */}
           <motion.div
             initial={{ scale: 0.9, opacity: 0.85 }}
             animate={{ scale: 1 + progress * 0.0018, opacity: 1 }}
@@ -104,17 +104,7 @@ export function Preloader() {
             }}
             className="pointer-events-none relative flex items-center justify-center"
           >
-            <svg
-              width="86"
-              height="108"
-              viewBox="0 0 86 108"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-              className="w-[72px] sm:w-[86px]"
-            >
-              <path d="M0 0H43V54H86V108H0V0Z" fill="#FFFFFF" />
-            </svg>
+            <span aria-hidden="true" className="font-sans text-4xl font-bold tracking-tight sm:text-5xl">JITHIN</span>
           </motion.div>
 
           {/* Reference `#preloader-percent-digits` at bottom-left */}

@@ -16,7 +16,7 @@ import { glassVertex, glassFragment } from "./GoalReferenceShaders";
 import { solarAcceptance, solarFocalScale, solarOcclusion } from "@/lib/solar-optics";
 import { createGpuFrameTimer } from "@/lib/gpu-frame-timer";
 import { heroTiltFromOrientation, smoothHeroTilt } from "@/lib/home-hero-tilt";
-import { LUSION_HOME } from "@/data/reference";
+import { JITHIN_HOME } from "@/data/reference";
 import { useStudioStore } from "@/lib/store";
 import { soundEngine } from "@/lib/audio";
 import { IDLE_JOURNEY } from "@/lib/journey-audio-state";
@@ -30,7 +30,7 @@ import {
   evaluateEmergenceChoreography,
   evaluateSuitPoseStage,
   loadLicensedAstronautGlb,
-  loadLusionAstronautParts,
+  loadJithinAstronautParts,
   setPortalStencilMask,
   SUIT_POSE_TABLET_FLOAT,
   type LoadedAstronautRig,
@@ -52,7 +52,7 @@ declare global {
       authoredAt: number; sceneStartedAt: number; submittedAt: number;
       virtualScroll: number; glassMatrix: number[] | null; blueMatrix: number[];
     }) => void;
-    __lusionInspector?: {
+    __jithinInspector?: {
       properties?: { hasStarted: boolean };
       scrollManager?: {
         scrollPixel: number;
@@ -183,7 +183,7 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const TITLE_WORD_LINES: ReadonlyArray<ReadonlyArray<string>> = LUSION_HOME.goal.tunnelTitleLines.map(
+const TITLE_WORD_LINES: ReadonlyArray<ReadonlyArray<string>> = JITHIN_HOME.goal.tunnelTitleLines.map(
   (line) => line.trim().split(/\s+/)
 );
 
@@ -402,7 +402,7 @@ export function GoalTunnelSection() {
 
     const glbPromise = forceAssetFailure
       ? Promise.reject(new Error("Simulated astronaut asset failure (?simulateGlbError=1)"))
-      : loadLusionAstronautParts(visorEnvTarget.texture, isMobileInit, track).catch(() =>
+      : loadJithinAstronautParts(visorEnvTarget.texture, isMobileInit, track).catch(() =>
           // The captured Lusion .buf suit parts are authoritative. Keep the legacy GLB only as a
           // last-resort fallback if one of those bundled source assets is unavailable.
           loadLicensedAstronautGlb(visorEnvTarget.texture, isMobileInit, track)
@@ -445,10 +445,10 @@ export function GoalTunnelSection() {
     scene.add(endDecor.group);
 
     // Glass is optional: a failed debris asset must not suppress the astronaut rig.
-    const glassPromise = import("@/lib/lusion-buf-loader")
+    const glassPromise = import("@/lib/jithin-buf-loader")
       .then((m) => Promise.all([
-        m.loadLusionBuf("/assets/models/tunnels/broken_glass.buf"),
-        m.loadLusionBuf("/assets/models/tunnels/broken_glass_animation.buf"),
+        m.loadJithinBuf("/assets/models/tunnels/broken_glass.buf"),
+        m.loadJithinBuf("/assets/models/tunnels/broken_glass_animation.buf"),
       ]))
       .then(([bg, bga]) => {
         if (unmounted || contextLost) return;
@@ -724,7 +724,7 @@ export function GoalTunnelSection() {
       const chrome = useStudioStore.getState();
       if (!chrome.menuOpen && !chrome.reelOpen) scrollDriver()?.start();
     };
-    let ownedScrollManager: NonNullable<Window["__lusionInspector"]>["scrollManager"];
+    let ownedScrollManager: NonNullable<Window["__jithinInspector"]>["scrollManager"];
     let targetScrollY = typeof window !== "undefined" ? window.scrollY : 0;
     let smoothScrollY = targetScrollY;
     let lastObservedScrollY = targetScrollY;
@@ -973,8 +973,8 @@ export function GoalTunnelSection() {
       const astroWaitFrom = endTop;
       const astroWaitTo = endTop + endHeight;
 
-      window.__lusionInspector = {
-        ...window.__lusionInspector,
+      window.__jithinInspector = {
+        ...window.__jithinInspector,
         properties: { hasStarted: true },
         scrollManager: {
           scrollPixel: sy,
@@ -1035,7 +1035,7 @@ export function GoalTunnelSection() {
           },
         },
       };
-      ownedScrollManager = window.__lusionInspector.scrollManager;
+      ownedScrollManager = window.__jithinInspector.scrollManager;
     };
 
     const _sunClip = new THREE.Vector3();
@@ -1170,8 +1170,8 @@ export function GoalTunnelSection() {
         setActiveSurface(wantDarkHeader ? "void" : "ice");
       }
 
-      if (window.__lusionInspector?.scrollManager) {
-        window.__lusionInspector.scrollManager.scrollPixel = sy;
+      if (window.__jithinInspector?.scrollManager) {
+        window.__jithinInspector.scrollManager.scrollPixel = sy;
       }
 
       const kf = evaluateEmergenceChoreography(uEmergence);
@@ -2142,7 +2142,7 @@ export function GoalTunnelSection() {
 
     // Convert the captured centerline to an SVG path: no extra WebGL context
     // or animation loop, and the authored SVG remains a failure fallback.
-    void import("@/lib/lusion-buf-loader").then(({loadLusionBuf}) => loadLusionBuf(LUSION_HOME.goal.connectorSpline)).then(data => {
+    void import("@/lib/jithin-buf-loader").then(({loadJithinBuf}) => loadJithinBuf(JITHIN_HOME.goal.connectorSpline)).then(data => {
       if (unmounted || !ribbonPaths.length) return;
       const cp = data.geometry.getAttribute("CP");
       if (!cp || cp.count < 2) throw new Error("Goal ribbon has no centerline");
@@ -2206,9 +2206,9 @@ export function GoalTunnelSection() {
         hostEl.removeChild(glRenderer.domElement);
       }
       delete window.__goalAstronautTelemetry;
-      if (window.__lusionInspector?.scrollManager === ownedScrollManager) {
-        delete window.__lusionInspector?.scrollManager;
-        delete window.__lusionInspector?.homeGoalSectionRanges;
+      if (window.__jithinInspector?.scrollManager === ownedScrollManager) {
+        delete window.__jithinInspector?.scrollManager;
+        delete window.__jithinInspector?.homeGoalSectionRanges;
       }
     };
   }, [setActiveSurface]);
@@ -2274,7 +2274,7 @@ export function GoalTunnelSection() {
             id="home-goal-title"
             className="max-w-[14ch] pl-0 min-[820px]:pl-[13.5vw] font-sans text-[clamp(2.25rem,6.1vw,5.65rem)] font-normal leading-[1.02] tracking-[-0.03em] text-[#0c0e14] will-change-transform"
           >
-            {LUSION_HOME.goal.heading}
+            {JITHIN_HOME.goal.heading}
           </h2>
 
           <div className="mt-6 min-[820px]:mt-12 flex flex-col min-[820px]:flex-row-reverse min-[820px]:items-center min-[820px]:justify-between gap-6 min-[820px]:gap-10">

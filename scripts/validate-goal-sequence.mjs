@@ -44,7 +44,7 @@ const report = { viewport: { width, height }, reducedMotion, states: [], continu
 try {
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
   await context.addInitScript(() => {
-    sessionStorage.setItem('lusion_booted_v1', '1');
+    sessionStorage.setItem('jithin_booted_v1', '1');
     // Track actual callback identities to verify teardown, without changing their behavior.
     const callbacks = new Set();
     const add = document.addEventListener.bind(document);
@@ -81,7 +81,7 @@ try {
   await page.goto(baseUrl + (process.env.GOAL_PROFILE_GPU === '1' ? '/?profileGoal=1' : ''), { waitUntil: 'networkidle', timeout: 120000 });
   await page.waitForFunction(() => window.__goalAstronautTelemetry?.glbLoaded && window.__goalAstronautTelemetry.pipelineReady && window.__goalAstronautTelemetry.sceneState.nativeWorldsReady, null, { timeout: 90000 });
   const layout = await page.evaluate(() => {
-    const r = window.__lusionInspector.homeGoalSectionRanges.items;
+    const r = window.__jithinInspector.homeGoalSectionRanges.items;
     return { ranges: r, start: r.blackTunnel.pixelFrom, span: r.whiteTunnel.pixelTo - r.blackTunnel.pixelFrom,
       outTop: document.getElementById('home-goal-image-out').getBoundingClientRect().top + scrollY };
   });
@@ -203,7 +203,7 @@ try {
         await page.locator('#header-menu-links [data-scroll-to]').click();
       }
       await page.waitForFunction(() => {
-        const r = window.__lusionInspector.homeGoalSectionRanges.items.astronautWait;
+        const r = window.__jithinInspector.homeGoalSectionRanges.items.astronautWait;
         return Math.abs(scrollY - r.pixelFrom) < 4 && window.__goalAstronautTelemetry.playback.state === 'completed';
       }, null, { timeout: 30000 });
       assert.equal(await page.evaluate(() => window.__lenis.isStopped), false);
@@ -251,14 +251,14 @@ try {
     { name: '17-wait', y: layout.ranges.astronautWait.pixelFrom + 0.08 * layout.ranges.astronautWait.pixelCount },
   ];
   const go = async (y) => {
-    await page.evaluate((target) => window.__lusionInspector.scrollManager.scrollToPixel(target, true), Math.round(y));
+    await page.evaluate((target) => window.__jithinInspector.scrollManager.scrollToPixel(target, true), Math.round(y));
     await page.waitForTimeout(reducedMotion === 'reduce' ? 60 : 220);
     return page.evaluate(() => JSON.parse(JSON.stringify(window.__goalAstronautTelemetry)));
   };
   const pixelHash = async () => page.evaluate(() => {
     const canvas = document.querySelector('#home-goal canvas');
     // readPixels immediately after a deterministic render, not after preserveDrawingBuffer was cleared.
-    window.__lusionInspector.scrollManager.scrollToPixel(window.scrollY, true);
+    window.__jithinInspector.scrollManager.scrollToPixel(window.scrollY, true);
     const gl = canvas.getContext('webgl2');
     const bytes = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
     gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
@@ -386,7 +386,7 @@ try {
     activeGpuQueries: window.__goalTestGpuQueries.size,
     retained: window.__goalBeforeListeners.filter((fn) => window.__goalTestListeners.has(fn) && fn.name === 'onVisibility').length,
     goalCanvas: document.querySelector('#home-goal canvas') !== null,
-    staleGoalRanges: Boolean(window.__lusionInspector?.homeGoalSectionRanges),
+    staleGoalRanges: Boolean(window.__jithinInspector?.homeGoalSectionRanges),
   }));
   assert.equal(await page.evaluate(() => Boolean(window.__lenis?.isStopped)), false);
   assert.equal(cleanup.retained, 0); assert.equal(cleanup.goalCanvas, false); assert.equal(cleanup.staleGoalRanges, false);
@@ -399,7 +399,7 @@ try {
   for (const failure of ['astronaut', 'glass', 'webgl']) {
     const failureBrowser = await launchBrowser();
     const ctx = await failureBrowser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
-    await ctx.addInitScript(() => sessionStorage.setItem('lusion_booted_v1', '1'));
+    await ctx.addInitScript(() => sessionStorage.setItem('jithin_booted_v1', '1'));
     if (failure === 'webgl') await ctx.addInitScript(() => {
       const getContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, ...args) {

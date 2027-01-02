@@ -8,7 +8,7 @@ try {
   for (const width of [1440, 768, 390]) {
     const height = width === 390 ? 844 : 900, context = await browser.newContext({ viewport: { width, height } });
     try {
-      await context.addInitScript(() => { sessionStorage.setItem('lusion_booted_v1', '1'); window.__enableExpertiseProbe = true; window.__enableCtaProbe = true; });
+      await context.addInitScript(() => { sessionStorage.setItem('jithin_booted_v1', '1'); window.__enableExpertiseProbe = true; window.__enableCtaProbe = true; });
       const page = await context.newPage();
       await page.goto('http://127.0.0.1:3000/about', { waitUntil: 'networkidle', timeout: 120000 });
       await page.locator('#about-capability').evaluate(e => { const top = e.getBoundingClientRect().top + scrollY; window.__lenis?.scrollTo(top, { immediate: true }); window.scrollTo(0, top); });

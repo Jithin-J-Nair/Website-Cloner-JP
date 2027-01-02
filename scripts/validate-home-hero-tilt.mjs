@@ -10,7 +10,7 @@ try {
   const desktop=scenario==='desktop',reduced=scenario==='reduced';
   const context=await browser.newContext({viewport:{width:desktop?1440:390,height:844},hasTouch:!desktop,isMobile:!desktop,reducedMotion:reduced?'reduce':'no-preference'});
   await context.addInitScript(({deny})=>{
-   sessionStorage.setItem('lusion_booted_v1','1');
+   sessionStorage.setItem('jithin_booted_v1','1');
    Object.defineProperty(DeviceOrientationEvent,'requestPermission',{configurable:true,value:()=>Promise.resolve(deny?'denied':'granted')});
   },{deny:scenario==='denied'});
   const page=await context.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));

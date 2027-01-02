@@ -8,7 +8,7 @@ try {
   for (const width of [1440, 768, 390]) {
     const height = width === 390 ? 844 : 900;
     const context = await browser.newContext({ viewport: { width, height }, isMobile: width === 390, hasTouch: width === 390 });
-    await context.addInitScript(() => { sessionStorage.setItem('lusion_booted_v1', '1'); window.__enableAboutProbe = true; window.__enableExpertiseProbe = true; });
+    await context.addInitScript(() => { sessionStorage.setItem('jithin_booted_v1', '1'); window.__enableAboutProbe = true; window.__enableExpertiseProbe = true; });
     const page = await context.newPage(), report = { width, height, errors: [], shots: [], checks: [] };
     page.on('pageerror', e => report.errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') report.errors.push(m.text()); });
@@ -71,7 +71,7 @@ try {
     } finally { fs.writeFileSync(`${out}/${width}.json`, JSON.stringify(report, null, 2)); await context.close(); }
   }
   const c = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await c.addInitScript(() => { sessionStorage.setItem('lusion_booted_v1', '1'); const native = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(type, ...args) { return /webgl/.test(type) ? null : Reflect.apply(native, this, [type, ...args]); }; });
+  await c.addInitScript(() => { sessionStorage.setItem('jithin_booted_v1', '1'); const native = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(type, ...args) { return /webgl/.test(type) ? null : Reflect.apply(native, this, [type, ...args]); }; });
   const p = await c.newPage(); await p.goto('http://127.0.0.1:3000/about', { waitUntil: 'networkidle' });
   assert.equal(await p.locator('.about-expertise-diagram').count(), 4);
   assert.equal(await p.locator('#about-capability li').count(), 20);

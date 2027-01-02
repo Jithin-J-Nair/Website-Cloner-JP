@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { loadLusionBuf } from "@/lib/lusion-buf-loader";
+import { loadJithinBuf } from "@/lib/jithin-buf-loader";
 import { expertiseLineProgress } from "@/lib/about-expertise-motion";
 import { editorialLineVertex, editorialLineFragment, editorialLineTipVertex, editorialLineTipFragment } from "@/components/home/HomeEditorialShaders";
 
@@ -13,7 +13,7 @@ export function createAboutExpertiseLines(canvas: HTMLCanvasElement, wake: () =>
   const tipGeometry = new THREE.PlaneGeometry(2, 2), p0 = new THREE.Vector3(), p1 = new THREE.Vector3();
   let disposed = false, width = 1, height = 1, pending = 2;
   for (const office of [false, true]) {
-    void loadLusionBuf(`/assets/models/lines/line_${office ? "office" : "capability"}.buf`).then(data => {
+    void loadJithinBuf(`/assets/models/lines/line_${office ? "office" : "capability"}.buf`).then(data => {
       if (disposed) return;
       const geometry = data.geometry.clone(), group = new THREE.Group();
       const raw = (s: string) => new THREE.Color().setStyle(s, THREE.LinearSRGBColorSpace);

@@ -6,7 +6,7 @@ try {
  for(const [width,height] of [[1440,900],[1024,768],[390,844],[320,700]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>{try { sessionStorage.setItem('lusion_booted_v1','1'); } catch { /* sandboxed embeds */ }});
+  await page.addInitScript(()=>{try { sessionStorage.setItem('jithin_booted_v1','1'); } catch { /* sandboxed embeds */ }});
   await page.goto(base+'/about',{waitUntil:'domcontentloaded',timeout:120000});
   await page.getByRole('button',{name:'Open navigation menu'}).click();
   const menu=page.locator('#header-menu'),github=menu.getByRole('link',{name:'GitHub'});

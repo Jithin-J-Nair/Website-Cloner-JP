@@ -78,7 +78,7 @@ const bufCache = new Map<string, Promise<ParsedBufData>>();
  * Decodes Lusion's compact quantized binary `.buf` mesh/animation container format
  * into a ready-to-render `THREE.BufferGeometry` plus named attribute arrays.
  */
-export function parseLusionBuf(arrayBuffer: ArrayBuffer): ParsedBufData {
+export function parseJithinBuf(arrayBuffer: ArrayBuffer): ParsedBufData {
   const jsonByteLength = new Uint32Array(arrayBuffer, 0, 1)[0];
   const headerText = new TextDecoder("utf-8").decode(
     new Uint8Array(arrayBuffer, 4, jsonByteLength)
@@ -138,7 +138,7 @@ export function parseLusionBuf(arrayBuffer: ArrayBuffer): ParsedBufData {
   return { header, geometry, attributes: decodedMap };
 }
 
-export function loadLusionBuf(url: string): Promise<ParsedBufData> {
+export function loadJithinBuf(url: string): Promise<ParsedBufData> {
   const existing = bufCache.get(url);
   if (existing) return existing;
 
@@ -149,7 +149,7 @@ export function loadLusionBuf(url: string): Promise<ParsedBufData> {
       }
       return res.arrayBuffer();
     })
-    .then(parseLusionBuf)
+    .then(parseJithinBuf)
     .catch((error: unknown) => {
       // A transient network/parse failure must not poison this URL for the rest
       // of the session. Only evict the promise that failed; keep successful
@@ -164,5 +164,5 @@ export function loadLusionBuf(url: string): Promise<ParsedBufData> {
   return promise;
 }
 
-export const loadBufGeometry = loadLusionBuf;
+export const loadBufGeometry = loadJithinBuf;
 

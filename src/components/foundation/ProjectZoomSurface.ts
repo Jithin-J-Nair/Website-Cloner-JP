@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { LUSION_PROJECTS_ARCHIVE, type LusionProjectCard } from "@/data/reference";
+import { JITHIN_PROJECTS_ARCHIVE, type JithinProjectCard } from "@/data/reference";
 import { editorialProjectVertex, editorialProjectFragment } from "@/components/home/HomeEditorialShaders";
 import { projectZoomPose, type ProjectZoomBox } from "@/lib/project-zoom-motion";
 import type { ProjectSourceSnapshot } from "@/lib/project-transition";
@@ -22,7 +22,7 @@ export function createProjectZoomSurface(root: HTMLElement, selection: ProjectZo
   const keep = <T extends { dispose(): void }>(resource: T): T => { resources.add(resource); return resource; };
   let disposed = false, renderer: THREE.WebGLRenderer | null = null, lost = false;
   const focusTarget = new THREE.Vector3(0,0,.5);
-  const cards = LUSION_PROJECTS_ARCHIVE.projects;
+  const cards = JITHIN_PROJECTS_ARCHIVE.projects;
   const selected = cards.find(card => card.id === selection.id)!;
   const sourceCards = selection.snapshot?.cards ?? [{ id: selected.id, rect: selection.box, mesh: null }];
   const entries: { id: string; mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; rect: ProjectZoomBox; focus: THREE.Vector3; zoom: number }[] = [];
@@ -33,7 +33,7 @@ export function createProjectZoomSurface(root: HTMLElement, selection: ProjectZo
       keep(texture); texture.colorSpace = THREE.NoColorSpace; assign(texture);
     }, undefined, () => { host.dataset.assetFallback = "true"; });
   }
-  function makeMaterial(card: LusionProjectCard, rect: ProjectZoomBox) {
+  function makeMaterial(card: JithinProjectCard, rect: ProjectZoomBox) {
     return keep(new THREE.ShaderMaterial({ vertexShader: editorialProjectVertex, fragmentShader: editorialProjectFragment,
       transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
       defines: { PARALLAX_SAMPLES: 12, BLUR_SAMPLES: 6 }, uniforms: {

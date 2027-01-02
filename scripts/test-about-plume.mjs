@@ -33,6 +33,6 @@ try{
   assert.match(mesh.material.vertexShader, /smoothstep\(\.965, \.998, seed\.w\)/, 'only a sparse population scatters beyond the core');
   let disposed=0;for(const child of a.group.children){child.geometry.addEventListener('dispose',()=>disposed++);child.material.addEventListener('dispose',()=>disposed++);}a.dispose();assert.equal(disposed,4);b.dispose();
  }
- const source=fs.readFileSync('src/components/pages/AboutPageView.tsx','utf8');assert.ok(!source.includes('loadLusionBuf'),'About must not fetch restricted portrait binaries');assert.match(source,/webglcontextrestored/);assert.match(source,/removeEventListener\("pointercancel"/);assert.match(source,/frameTimes.push\(elapsed \* 1000\)/,'observability must not clamp away stalls');
+ const source=fs.readFileSync('src/components/pages/AboutPageView.tsx','utf8');assert.ok(!source.includes('loadJithinBuf'),'About must not fetch restricted portrait binaries');assert.match(source,/webglcontextrestored/);assert.match(source,/removeEventListener\("pointercancel"/);assert.match(source,/frameTimes.push\(elapsed \* 1000\)/,'observability must not clamp away stalls');
  console.log('PASS original deterministic finite multiscale instancing, shared GPU field packet, all quality counts, disposal events, no restricted portrait fetch, recovery/cancel cleanup and uncapped frame telemetry. Browser shader compilation/interaction is tested separately.');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { CinematicContactField } from "@/components/sections/CinematicContactField";
 import { SurfaceSection } from "@/components/studio/SurfaceSection";
 import { soundEngine } from "@/lib/audio";
-import { LUSION_GLOBAL_CHROME } from "@/data/reference";
+import { JITHIN_GLOBAL_CHROME } from "@/data/reference";
 
 export type ContactCtaTheme = "blue-flip" | "home-dark";
 
@@ -119,7 +119,7 @@ export function ContactCtaSection({
     soundEngine.playClick();
     try {
       if (!navigator.clipboard?.writeText) return;
-      await navigator.clipboard.writeText(LUSION_GLOBAL_CHROME.footer.businessEmail);
+      await navigator.clipboard.writeText(JITHIN_GLOBAL_CHROME.footer.businessEmail);
       setCopiedNotice(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => {
@@ -160,21 +160,21 @@ export function ContactCtaSection({
           <div id="end-section-outer" className="home-end-cta-pad mx-auto w-full px-[var(--base-padding-x)]">
             <div id="end-section-content-crosses" aria-hidden="true"
               className="home-end-copy pointer-events-none absolute inset-x-[20.6%] top-[21vh] bottom-[23.1vh] text-white/90">
-              <span className="lusion-plus-cross absolute left-0 top-0" />
-              <span className="lusion-plus-cross absolute right-0 top-0" />
-              <span className="lusion-plus-cross absolute left-0 bottom-0" />
-              <span className="lusion-plus-cross absolute right-0 bottom-0" />
-              <span className="lusion-plus-cross absolute left-1/2 bottom-0" />
+              <span className="jithin-plus-cross absolute left-0 top-0" />
+              <span className="jithin-plus-cross absolute right-0 top-0" />
+              <span className="jithin-plus-cross absolute left-0 bottom-0" />
+              <span className="jithin-plus-cross absolute right-0 bottom-0" />
+              <span className="jithin-plus-cross absolute left-1/2 bottom-0" />
             </div>
             <div id="end-section-content" className="home-end-copy absolute inset-x-0 top-[20.5vh] z-20 w-full text-center">
               <div id="end-section-subtitle" className="overflow-hidden">
                 <p id="end-section-subtitle-text"
                   className="mx-auto max-w-[26ch] font-sans text-[clamp(0.65rem,0.92vw,1rem)] font-normal uppercase leading-[1.35] tracking-[0.02em] text-white sm:max-w-none sm:whitespace-nowrap">
-                  {LUSION_GLOBAL_CHROME.endSection.subtitle}
+                  {JITHIN_GLOBAL_CHROME.endSection.subtitle}
                 </p>
               </div>
               <div id="end-section-title" className="group relative mx-auto mt-[5.1vh] w-fit">
-                <a id="end-section-title-link" href={`mailto:${LUSION_GLOBAL_CHROME.footer.businessEmail}`}
+                <a id="end-section-title-link" href={`mailto:${JITHIN_GLOBAL_CHROME.footer.businessEmail}`}
                   onClick={handleEmailTrigger} onMouseEnter={() => soundEngine.playHover()}
                   aria-label="Let's work together!"
                   className="block font-sans text-[19.5vw] font-normal leading-[1] tracking-[-0.006em] text-white sm:text-[10vw]">
@@ -196,7 +196,7 @@ export function ContactCtaSection({
               }} className="pointer-events-auto inline-flex h-[3.1rem] min-w-[238px] items-center justify-between gap-4 rounded-full bg-white px-6 !text-black transition-transform duration-300 hover:scale-[1.03]">
                 <span aria-hidden="true" className="text-xs text-black/80">↓</span>
                 <span id="end-bottom-text-container" className="relative overflow-hidden whitespace-nowrap font-sans text-[0.74rem] font-normal uppercase leading-[1.1rem]">
-                  {LUSION_GLOBAL_CHROME.endSection.bottomTickerText}
+                  {JITHIN_GLOBAL_CHROME.endSection.bottomTickerText}
                 </span>
                 <span aria-hidden="true" className="text-xs text-black/80">↓</span>
               </a>
@@ -225,10 +225,10 @@ export function ContactCtaSection({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-[20.6%] top-[21vh] bottom-[23.1vh] z-20"
           >
-            <span className="lusion-plus-cross absolute left-0 top-0 text-white" />
-            <span className="lusion-plus-cross absolute right-0 top-0 text-white" />
-            <span className="lusion-plus-cross absolute left-0 bottom-0 text-white" />
-            <span className="lusion-plus-cross absolute right-0 bottom-0 text-white" />
+            <span className="jithin-plus-cross absolute left-0 top-0 text-white" />
+            <span className="jithin-plus-cross absolute right-0 top-0 text-white" />
+            <span className="jithin-plus-cross absolute left-0 bottom-0 text-white" />
+            <span className="jithin-plus-cross absolute right-0 bottom-0 text-white" />
           </div>
 
           {/* Center Editorial CTA (`#end-section-content`) */}
@@ -238,14 +238,14 @@ export function ContactCtaSection({
                 id="end-section-subtitle-text"
                 className="mx-auto max-w-[18ch] font-sans text-[clamp(0.72rem,0.85vw,0.9rem)] font-normal uppercase leading-[1.35] tracking-[0.04em] text-white/95 sm:max-w-none sm:whitespace-nowrap"
               >
-                {LUSION_GLOBAL_CHROME.endSection.subtitle}
+                {JITHIN_GLOBAL_CHROME.endSection.subtitle}
               </p>
             </div>
 
             <div id="end-section-title" ref={titleRef} className="group relative mx-auto mt-[5.1vh] w-fit">
               <a
                 id="end-section-title-link"
-                href={`mailto:${LUSION_GLOBAL_CHROME.footer.businessEmail}`}
+                href={`mailto:${JITHIN_GLOBAL_CHROME.footer.businessEmail}`}
                 onClick={handleEmailTrigger}
                 onMouseEnter={() => soundEngine.playHover()}
                 aria-label="Let's work together!"
@@ -302,7 +302,7 @@ export function ContactCtaSection({
               id="end-bottom-text-container"
               className="relative h-[1.1rem] overflow-hidden whitespace-nowrap font-sans text-[0.74rem] font-medium uppercase leading-[1.1rem] tracking-[0.06em]"
             >
-              <span className="block">{LUSION_GLOBAL_CHROME.endSection.bottomTickerText}</span>
+              <span className="block">{JITHIN_GLOBAL_CHROME.endSection.bottomTickerText}</span>
             </span>
             <span aria-hidden="true" className="text-xs leading-none text-black/80">
               ↓

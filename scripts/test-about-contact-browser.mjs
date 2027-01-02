@@ -28,7 +28,7 @@ try{
   await page.locator('#end-section').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY+innerHeight*.5));
   await page.waitForFunction(()=>window.__ctaProbe?.().frames>5,null,{timeout:120000});
   if(process.env.EXPECTED_BUILD_SHA)assert.equal(await page.locator('#about').getAttribute('data-build-commit'),process.env.EXPECTED_BUILD_SHA);
-  const seek=async y=>{await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y),y);await page.waitForTimeout(500)};
+  const seek=async y=>{await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y),y);await page.waitForTimeout(500)};
   const probe=()=>page.evaluate(()=>window.__ctaProbe());
   const snap=async name=>{if(captures)await page.screenshot({path:path.join(captures,`${width}-${name}.jpg`),quality:90,timeout:120000})};
   await seek(section.top+section.travel*.5);await page.waitForTimeout(1200);

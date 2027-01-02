@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { LUSION_ABOUT } from "@/data/reference";
+import { JITHIN_ABOUT } from "@/data/reference";
 import { createAboutExpertiseMotion } from "./AboutExpertiseMotion";
 import "./about-expertise.css";
 import { soundEngine } from "@/lib/audio";
@@ -34,7 +34,7 @@ export function AboutExpertiseCards({ sectionRef, reducedMotion }: {
 }) {
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [active, setActive] = useState(0);
-  const cards = LUSION_ABOUT.capability.cards.map(card => card.title === "Tech"
+  const cards = JITHIN_ABOUT.capability.cards.map(card => card.title === "Tech"
     ? { ...card, items: ["WebGL Development", "Front End Development", "MCP", "Interactive Installations", "Prompt Engineering"] }
     : card);
 
@@ -70,7 +70,7 @@ export function AboutExpertiseCards({ sectionRef, reducedMotion }: {
         <div className="about-expertise-heading pointer-events-none">
           <h2 id="about-expertise-heading"><span className="about-expertise-title-clip"><span data-expertise-title-word>AREA</span>{" "}<span data-expertise-title-word>OF</span></span><span className="about-expertise-title-clip"><span data-expertise-title-word>EXPERTISE</span></span></h2>
           <div className="about-expertise-caption">
-            <p>{LUSION_ABOUT.capability.subtitle}</p>
+            <p>{JITHIN_ABOUT.capability.subtitle}</p>
             <div className="about-expertise-controls pointer-events-auto" aria-label="Expertise areas">
               {cards.map((card, i) => <button key={card.title} type="button" aria-label={`Focus ${card.title}`} aria-controls={`expertise-${i}`} aria-pressed={active === i} className="tool-chip" onMouseEnter={() => soundEngine.playHoverTick()} onClick={() => { soundEngine.playClick(); readCard(i, true); }}><CapabilityGlyph index={i} /></button>)}
             </div>

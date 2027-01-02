@@ -5,7 +5,7 @@ import { launchMotionBrowser } from "./lib/browser-runtime.mjs";
 const base = process.env.NAVIGATION_A11Y_BASE || "http://127.0.0.1:3000";
 const browser = await launchMotionBrowser();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await context.addInitScript(() => sessionStorage.setItem("lusion_booted_v1", "1"));
+await context.addInitScript(() => sessionStorage.setItem("jithin_booted_v1", "1"));
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));

@@ -43,7 +43,7 @@ const launchBrowser = () => chromium.launch({
 const browser = await launchBrowser();
 
 const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'no-preference' });
-await context.addInitScript(() => sessionStorage.setItem('lusion_booted_v1', '1'));
+await context.addInitScript(() => sessionStorage.setItem('jithin_booted_v1', '1'));
 const page = await context.newPage();
 const report = { viewport: { width, height }, method: 'Observer RAF intervals during native phase sweep, NOT presented FPS. Submission counts/observations are separate; CPU submission telemetry is not GPU execution. Optional asynchronous phase-tagged GPU queries are not frame-paired; unavailable reported as null', errors: [], failedAssets: [], phases: [] };
 page.on('pageerror', e => report.errors.push(e.message));
@@ -63,7 +63,7 @@ try {
         gpuTimerAvailable:!!gl.getExtension('EXT_disjoint_timer_query_webgl2') };
     });
     const layout = await page.evaluate(() => {
-      const r = window.__lusionInspector.homeGoalSectionRanges.items;
+      const r = window.__jithinInspector.homeGoalSectionRanges.items;
       return {ranges:r,start:r.blackTunnel.pixelFrom,span:r.whiteTunnel.pixelTo-r.blackTunnel.pixelFrom,solar:window.__goalAstronautTelemetry.scrollForEmergence(.80)};
     });
     const phases = [
@@ -74,7 +74,7 @@ try {
       {name:'shatter',start:layout.ranges.astronautDrop.pixelFrom+.30*layout.ranges.astronautDrop.pixelCount,end:layout.ranges.astronautDrop.pixelFrom+.65*layout.ranges.astronautDrop.pixelCount},
     ];
     for(const phase of phases) {
-      await page.evaluate(y => window.__lusionInspector.scrollManager.scrollToPixel(y,true),phase.start);
+      await page.evaluate(y => window.__jithinInspector.scrollManager.scrollToPixel(y,true),phase.start);
       await page.waitForTimeout(1200);
       const measured = await page.evaluate(async phase => {
         const samples = [], gpuSamples = [], duration = Number(phase.duration);

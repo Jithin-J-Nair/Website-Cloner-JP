@@ -919,23 +919,23 @@ function buildTypeScriptAccessor() {
 
 import groundTruthJson from "./lusion-ground-truth.json";
 
-export type LusionGroundTruth = typeof groundTruthJson;
-export type LusionProjectCard = LusionGroundTruth["projectsArchive"]["projects"][number];
-export type LusionProjectDetail = LusionGroundTruth["projectDetails"][number];
-export type LusionTeamMember = LusionGroundTruth["about"]["who"]["team"][number];
-export type LusionCapabilityCard = LusionGroundTruth["about"]["capability"]["cards"][number];
+export type JithinGroundTruth = typeof groundTruthJson;
+export type JithinProjectCard = JithinGroundTruth["projectsArchive"]["projects"][number];
+export type JithinProjectDetail = JithinGroundTruth["projectDetails"][number];
+export type JithinTeamMember = JithinGroundTruth["about"]["who"]["team"][number];
+export type JithinCapabilityCard = JithinGroundTruth["about"]["capability"]["cards"][number];
 
-export const LUSION_GROUND_TRUTH: LusionGroundTruth = groundTruthJson;
-export const LUSION_ROUTES = groundTruthJson.routes;
-export const LUSION_TOKENS = groundTruthJson.tokens;
-export const LUSION_GLOBAL_CHROME = groundTruthJson.globalChrome;
-export const LUSION_HOME = groundTruthJson.home;
-export const LUSION_ABOUT = groundTruthJson.about;
-export const LUSION_PROJECTS_ARCHIVE = groundTruthJson.projectsArchive;
-export const LUSION_PROJECT_DETAILS = groundTruthJson.projectDetails;
+export const JITHIN_GROUND_TRUTH: JithinGroundTruth = groundTruthJson;
+export const JITHIN_ROUTES = groundTruthJson.routes;
+export const JITHIN_TOKENS = groundTruthJson.tokens;
+export const JITHIN_GLOBAL_CHROME = groundTruthJson.globalChrome;
+export const JITHIN_HOME = groundTruthJson.home;
+export const JITHIN_ABOUT = groundTruthJson.about;
+export const JITHIN_PROJECTS_ARCHIVE = groundTruthJson.projectsArchive;
+export const JITHIN_PROJECT_DETAILS = groundTruthJson.projectDetails;
 
-export function getLusionProjectBySlug(slug: string): LusionProjectDetail | undefined {
-  return LUSION_PROJECT_DETAILS.find((project) => project.id === slug);
+export function getJithinProjectBySlug(slug: string): JithinProjectDetail | undefined {
+  return JITHIN_PROJECT_DETAILS.find((project) => project.id === slug);
 }
 `;
 }

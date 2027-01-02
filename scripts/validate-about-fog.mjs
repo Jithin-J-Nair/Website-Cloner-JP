@@ -14,7 +14,7 @@ try {
   if(blocked)await page.route('**/about/scene/fog.png',route=>route.abort());
   await page.goto((process.env.BASE_URL||'http://127.0.0.1:3004')+'/about',{waitUntil:'networkidle',timeout:120000});
   await page.waitForFunction(()=>window.__aboutProbe?.().explorer==='source-rig',null,{timeout:90000});
-  await page.evaluate(()=>window.__lusionInspector.scrollManager.scrollToPixel(1200*1.6));
+  await page.evaluate(()=>window.__jithinInspector.scrollManager.scrollToPixel(1200*1.6));
   await page.waitForFunction(()=>Math.abs(window.__aboutProbe().u-1.6)<.01,null,{timeout:60000});
   await page.waitForTimeout(1000);
   if(!blocked)assert.equal(fogStatus,200,'fog texture is served');

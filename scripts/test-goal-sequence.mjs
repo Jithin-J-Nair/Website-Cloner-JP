@@ -10,12 +10,12 @@ import * as THREE from 'three';
 fs.mkdirSync('temp', { recursive: true });
 const dir = fs.mkdtempSync(path.resolve('temp/goal-unit-'));
 try {
-  for (const name of ['lib/lusion-buf-loader', 'components/home/GoalDownstreamScenes', 'components/home/AstronautEmergenceAssets', 'components/home/GoalReferenceShaders', 'components/home/GoalReferenceWorlds', 'components/home/GoalReferenceBloomPass', 'components/home/GoalReferenceOverlayPass', 'components/home/GoalReferenceEnd', 'components/home/GoalReferenceEndShaders']) {
-    const source = fs.readFileSync(`src/${name}.ts`, 'utf8').replaceAll('@/lib/lusion-buf-loader', './lusion-buf-loader.mjs').replaceAll('./GoalReferenceShaders', './GoalReferenceShaders.mjs').replaceAll('./GoalReferenceWorlds', './GoalReferenceWorlds.mjs').replaceAll('./GoalReferenceEndShaders', './GoalReferenceEndShaders.mjs');
+  for (const name of ['lib/jithin-buf-loader', 'components/home/GoalDownstreamScenes', 'components/home/AstronautEmergenceAssets', 'components/home/GoalReferenceShaders', 'components/home/GoalReferenceWorlds', 'components/home/GoalReferenceBloomPass', 'components/home/GoalReferenceOverlayPass', 'components/home/GoalReferenceEnd', 'components/home/GoalReferenceEndShaders']) {
+    const source = fs.readFileSync(`src/${name}.ts`, 'utf8').replaceAll('@/lib/jithin-buf-loader', './jithin-buf-loader.mjs').replaceAll('./GoalReferenceShaders', './GoalReferenceShaders.mjs').replaceAll('./GoalReferenceWorlds', './GoalReferenceWorlds.mjs').replaceAll('./GoalReferenceEndShaders', './GoalReferenceEndShaders.mjs');
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
     fs.writeFileSync(path.join(dir, `${path.basename(name)}.mjs`), compiled);
   }
-  const { parseLusionBuf } = await import(pathToFileURL(path.join(dir, 'lusion-buf-loader.mjs')));
+  const { parseJithinBuf } = await import(pathToFileURL(path.join(dir, 'jithin-buf-loader.mjs')));
   const { createGlassFrameSampler, createGoalPlaybackPath } = await import(pathToFileURL(path.join(dir, 'GoalDownstreamScenes.mjs')));
   const { createCapturedPoseSampler, createCapturedRootSampler, applyCapturedDualQuaternionSkinning } = await import(pathToFileURL(path.join(dir, 'AstronautEmergenceAssets.mjs')));
   const { createGoalBlackGeometry, createGoalWhiteGeometry, createGoalGlassAnimationTextures, goalBlackTravelOffset, goalWorldRatios, goalWhiteFlightState, goalGlassState, sampleGoalBrownian, sampleGoalBrownianPhases } = await import(pathToFileURL(path.join(dir, 'GoalReferenceWorlds.mjs')));
@@ -25,7 +25,7 @@ try {
   const { GoalReferenceOverlayPass } = await import(pathToFileURL(path.join(dir, 'GoalReferenceOverlayPass.mjs')));
   const load = (name) => {
     const data = fs.readFileSync(`media-bundle/models/tunnels/${name}.buf`);
-    return parseLusionBuf(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
+    return parseJithinBuf(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
   };
 
   for (const height of [844, 900, 1200]) {

@@ -9,7 +9,7 @@ const report={};
 try {
  const page=await browser.newPage({viewport:{width:1440,height:764},reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>{window.__enableCtaProbe=true;sessionStorage.setItem('lusion_booted_v1','1');});
+ await page.addInitScript(()=>{window.__enableCtaProbe=true;sessionStorage.setItem('jithin_booted_v1','1');});
  const blocked=[];
  await page.route('**/assets/**',route=>{const url=route.request().url();if(url.endsWith('/oryzo_ai/home_depth.webp')||url.endsWith('/textures/flip_texture.png')){blocked.push(url);return route.abort();}return route.continue();});
  await page.goto(`${base}/projects`,{waitUntil:'networkidle',timeout:120000});
@@ -36,7 +36,7 @@ try {
  const noGL=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
  const noGLErrors=[];noGL.on('pageerror',e=>noGLErrors.push(e.message));
  await noGL.addInitScript(()=>{
-  sessionStorage.setItem('lusion_booted_v1','1');const get=HTMLCanvasElement.prototype.getContext;
+  sessionStorage.setItem('jithin_booted_v1','1');const get=HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext=function(type,...args){if(/^webgl|experimental-webgl/.test(type))return null;return get.call(this,type,...args);};
  });
  await noGL.goto(`${base}/projects`,{waitUntil:'networkidle',timeout:120000});

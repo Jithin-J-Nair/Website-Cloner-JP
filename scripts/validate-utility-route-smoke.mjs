@@ -4,7 +4,7 @@ import {launchMotionBrowser} from './lib/browser-runtime.mjs';
 const base=process.env.BASE_URL||'http://127.0.0.1:3003';const out='temp/motion-fidelity-round4/utilities';fs.mkdirSync(out,{recursive:true});const browser=await launchMotionBrowser();const report=[];
 try{
  for(const width of [1440,390]){
-  const c=await browser.newContext({viewport:{width,height:width===390?844:900},reducedMotion:'reduce',hasTouch:width===390});await c.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));const p=await c.newPage();
+  const c=await browser.newContext({viewport:{width,height:width===390?844:900},reducedMotion:'reduce',hasTouch:width===390});await c.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));const p=await c.newPage();
   for(const route of ['/work','/contact','/labs','/design-system','/work/atlas_motion','/not-a-real-page']){
    if(route==='/labs'){
     const response=await c.request.get(base+route,{maxRedirects:0});assert.equal(response.status(),307);assert.equal(response.headers().location,'https://labs.lusion.co/');report.push({route,width,status:response.status(),location:response.headers().location,note:'Existing external redirect verified without following it. External rendered page not audited.'});continue;

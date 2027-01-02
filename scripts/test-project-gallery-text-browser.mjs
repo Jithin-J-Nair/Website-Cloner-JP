@@ -15,7 +15,7 @@ try{
    const browser=await launchMotionBrowser();
    try{
     const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});
-    await context.addInitScript(()=>{if(location.protocol==='http:')sessionStorage.setItem('lusion_booted_v1','1')});
+    await context.addInitScript(()=>{if(location.protocol==='http:')sessionStorage.setItem('jithin_booted_v1','1')});
     const page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));
     await page.goto(base+project.route,{waitUntil:'domcontentloaded'});await page.locator('#preloader').waitFor({state:'hidden'});await page.evaluate(()=>document.fonts.ready);
     const expected=project.media.find(m=>m.type==='text');const panel=page.locator(`[data-project-media-type="text"][data-project-media-index="${expected.index}"]`);

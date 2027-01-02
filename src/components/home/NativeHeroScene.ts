@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
-import { loadLusionBuf } from "@/lib/lusion-buf-loader";
+import { loadJithinBuf } from "@/lib/jithin-buf-loader";
 import { createHollowCrossGeometry } from "./HollowCrossGeometry";
 import { HOME_NATIVE_MATERIALS, HomeNativePhysics } from "@/lib/home-native-physics";
 import { homeRenderDpr } from "@/lib/home-motion";
@@ -84,7 +84,7 @@ export function createNativeHeroScene(canvas: HTMLCanvasElement, mobile: boolean
   const backgroundMaterial = new THREE.ShaderMaterial({ vertexShader: screenVertex, fragmentShader: `uniform sampler2D uNoise;uniform vec2 uNoiseOffset;uniform float uAspect;varying vec2 vUv;void main(){vec3 n=texture2D(uNoise,gl_FragCoord.xy/128.+uNoiseOffset).rgb;vec2 q=vUv-.5;q.x*=uAspect;vec3 c=mix(vec3(6.,29.,251.)/255.,vec3(20.,21.,21.)/255.,.925+.075*smoothstep(0.,1.,length(q)));gl_FragColor=vec4(c+n*.004,1.);}`, uniforms: { uNoise: noiseUniform, uNoiseOffset: noiseOffset, uAspect: { value: 1 } }, depthWrite: false, depthTest: false, toneMapped: false });
   const background = new THREE.Mesh(quadGeometry, backgroundMaterial); background.renderOrder = -1000; background.frustumCulled = false; scene.add(background);
   const assetFlags = { geometry: false, matcap: false, noise: false }, settled = { geometry: false, matcap: false, noise: false };
-  void loadLusionBuf(`/assets/models/home/${mobile ? "cross_ld" : "cross"}.buf`).then(({ geometry: data }) => { if (disposed) return; loadedGeometry = data.clone(); meshes.forEach((mesh, i) => { mesh.geometry = loadedGeometry!; if (backs[i]) backs[i]!.geometry = loadedGeometry!; }); assetFlags.geometry = true; settled.geometry = true; wake(); }).catch(() => { canvas.dataset.meshFallback = "true"; settled.geometry = true; wake(); });
+  void loadJithinBuf(`/assets/models/home/${mobile ? "cross_ld" : "cross"}.buf`).then(({ geometry: data }) => { if (disposed) return; loadedGeometry = data.clone(); meshes.forEach((mesh, i) => { mesh.geometry = loadedGeometry!; if (backs[i]) backs[i]!.geometry = loadedGeometry!; }); assetFlags.geometry = true; settled.geometry = true; wake(); }).catch(() => { canvas.dataset.meshFallback = "true"; settled.geometry = true; wake(); });
   new EXRLoader().setDataType(THREE.HalfFloatType).load(`/assets/textures/home/${mobile ? "matcap_ld" : "matcap"}.exr`, texture => {
     if (disposed) { texture.dispose(); return; } loadedMatcap = texture; texture.colorSpace = THREE.NoColorSpace; texture.generateMipmaps = false; texture.minFilter = texture.magFilter = THREE.LinearFilter; matcapUniform.value = texture; assetFlags.matcap = true; settled.matcap = true; wake();
   }, undefined, () => { canvas.dataset.matcapFallback = "true"; settled.matcap = true; wake(); });

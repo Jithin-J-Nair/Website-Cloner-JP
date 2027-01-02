@@ -20,7 +20,7 @@ const browser = await launchMotionBrowser();
 const reduced = process.env.HOME_REDUCED === '1';
 const touch = process.env.HOME_TOUCH === '1';
 const context = await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,reducedMotion:reduced?'reduce':'no-preference'});
-await context.addInitScript(()=>sessionStorage.setItem('lusion_booted_v1','1'));
+await context.addInitScript(()=>sessionStorage.setItem('jithin_booted_v1','1'));
 const page = await context.newPage();
 const report={
  viewport:{width,height},reduced,touch,errors:[],failedAssets:[],states:[],
@@ -41,7 +41,7 @@ try {
  if(width===3840){
   await page.waitForFunction(()=>window.__goalAstronautTelemetry?.glbLoaded,null,{timeout:60000});
   const y=await page.evaluate(()=>window.__goalAstronautTelemetry.scrollForEmergence(.8));
-  await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y,true),Math.round(y));
+  await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y,true),Math.round(y));
   await page.waitForTimeout(500);
   await page.screenshot({path:out+'/solar-uhd.png',timeout:120000});
   report.solar=await page.evaluate(()=>{const canvas=document.querySelector('#home-goal canvas');const gl=canvas.getContext('webgl2');return {telemetry:window.__goalAstronautTelemetry,canvasSize:[canvas.width,canvas.height],drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],webglError:gl.getError()}});
@@ -140,7 +140,7 @@ try {
  });
  const seek=async y=>{
   const target=Math.round(y);
-  await page.evaluate(y=>window.__lusionInspector.scrollManager.scrollToPixel(y,true),target);
+  await page.evaluate(y=>window.__jithinInspector.scrollManager.scrollToPixel(y,true),target);
   await page.waitForFunction(y=>Math.abs(scrollY-y)<1.1,target,{timeout:30000});
   // A wall-clock sleep can expire before a scroll RAF on a stalled software renderer.
   // Wait for actual browser frames; keep all reverse-transform assertions unchanged.
