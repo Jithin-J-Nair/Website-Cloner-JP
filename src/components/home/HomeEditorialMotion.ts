@@ -239,8 +239,9 @@ export function createHomeEditorialMotion(root: HTMLElement, reduced: boolean, r
     root.dataset.editorialFrames=String(frames);root.dataset.editorialPixel=String(y);root.dataset.editorialMorph=morph.toFixed(5);root.dataset.editorialCards=String(drawn);
     // When the reel is away on touch layouts, keep the card introductions and
     // scroll ripple alive only until they settle; scroll and media events wake
-    // the same owner again. The visible reel still updates every frame.
-    const mobileAnimating = narrow && (reelNearby || scrollStrength > .001 || cardStates.some(c => visible(c.el,y,vh) && c.time < Math.max(2, (c.text.length + 5) / 40)));
+    // the same owner again. The visible reel still updates every frame. A nearby
+    // but offscreen reel only needs frames until its exit decoration settles.
+    const mobileAnimating = narrow && (reelVisible || (reelNearby && decorationTime > 0) || scrollStrength > .001 || cardStates.some(c => visible(c.el,y,vh) && c.time < Math.max(2, (c.text.length + 5) / 40)));
     if(active&&!reduced&&!reelOpen&&(!narrow||mobileAnimating))schedule();else last=0;
   }
   listen(window,"scroll",schedule,{passive:true});listen(window,"resize",()=>{dirty=true;schedule();},{passive:true});
