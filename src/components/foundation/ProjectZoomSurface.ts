@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { JITHIN_PROJECTS_ARCHIVE, type JithinProjectCard } from "@/data/reference";
+import { JITHIN_HOME, JITHIN_PROJECTS_ARCHIVE, type JithinProjectCard } from "@/data/reference";
 import { editorialProjectVertex, editorialProjectFragment } from "@/components/home/HomeEditorialShaders";
 import { projectZoomPose, type ProjectZoomBox } from "@/lib/project-zoom-motion";
 import type { ProjectSourceSnapshot } from "@/lib/project-transition";
 
-export interface ProjectZoomSelection { id: string; box: ProjectZoomBox; background: string; snapshot?: ProjectSourceSnapshot | null; settled?: boolean }
+export interface ProjectZoomSelection { id: string; box: ProjectZoomBox; background: string; snapshot?: ProjectSourceSnapshot | null; settled?: boolean; listing: "home" | "archive" }
 
 /** Transaction-owned handoff surface. No RAF/listeners of its own. Textures/materials
  * are independently owned so Next may dispose the original list at route commit. */
@@ -22,7 +22,7 @@ export function createProjectZoomSurface(root: HTMLElement, selection: ProjectZo
   const keep = <T extends { dispose(): void }>(resource: T): T => { resources.add(resource); return resource; };
   let disposed = false, renderer: THREE.WebGLRenderer | null = null, lost = false;
   const focusTarget = new THREE.Vector3(0,0,.5);
-  const cards = JITHIN_PROJECTS_ARCHIVE.projects;
+  const cards = selection.listing === "home" ? JITHIN_HOME.featured.projects : JITHIN_PROJECTS_ARCHIVE.projects;
   const selected = cards.find(card => card.id === selection.id)!;
   const sourceCards = selection.snapshot?.cards ?? [{ id: selected.id, rect: selection.box, mesh: null }];
   const entries: { id: string; mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; rect: ProjectZoomBox; focus: THREE.Vector3; zoom: number }[] = [];
@@ -54,7 +54,7 @@ export function createProjectZoomSurface(root: HTMLElement, selection: ProjectZo
   for (const source of sourceCards) {
     const card = cards.find(card => card.id === source.id); if (!card) continue;
     const rect = { x: source.rect.x, y: source.rect.y, width: source.rect.width, height: source.rect.height };
-    const image = document.createElement("img"); image.src = card.thumbnail; image.alt = "";
+    const image = document.createElement("img"); image.src = card.thumbnail; image.alt = ""; image.dataset.projectId = source.id;
     image.style.cssText = `position:absolute;left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px;object-fit:cover;border-radius:15px`;
     fallback.append(image);
     if (!renderer) continue;
@@ -95,7 +95,7 @@ export function createProjectZoomSurface(root: HTMLElement, selection: ProjectZo
       selection.box = box;
       const entry = entries.find(entry => entry.id === selection.id);
       if (entry) { entry.rect = box; (entry.mesh.material.uniforms.u_domXY.value as THREE.Vector2).set(box.x,box.y); (entry.mesh.material.uniforms.u_domWH.value as THREE.Vector2).set(box.width,box.height); }
-      const image = fallback.querySelector<HTMLImageElement>("img");
+      const image = fallback.querySelector<HTMLImageElement>(`img[data-project-id="${selection.id}"]`);
       if (image) Object.assign(image.style,{left:`${box.x}px`,top:`${box.y}px`,width:`${box.width}px`,height:`${box.height}px`});
     },
     resize,

@@ -160,7 +160,7 @@ export function createRouteTransitionMotion(root: HTMLElement, canvas: HTMLCanva
       const stage = project.anchor?.querySelector<HTMLElement>(".project-item-main"), rect = stage?.getBoundingClientRect();
       const w = innerWidth * (innerWidth <= 812 ? .9 : .44);
       const background = JITHIN_PROJECT_DETAILS.find(detail => detail.id === card.id)?.theme.colorBg ?? card.colorBg;
-      const selection: ProjectZoomSelection = { id:card.id,background,settled:project.direction === "return",box:rect ? {x:rect.x,y:rect.y,width:rect.width,height:rect.height} : {x:innerWidth*.05,y:innerHeight*.25,width:w,height:w*.65},snapshot:project.anchor ? captureProjectListSource(project.anchor) : null };
+      const selection: ProjectZoomSelection = { listing: (project.direction === "return" ? target.pathname : location.pathname) === "/" ? "home" : "archive", id:card.id,background,settled:project.direction === "return",box:rect ? {x:rect.x,y:rect.y,width:rect.width,height:rect.height} : {x:innerWidth*.05,y:innerHeight*.25,width:w,height:w*.65},snapshot:project.anchor ? captureProjectListSource(project.anchor) : null };
       try {
         job.zoom = { selection,surface:createProjectZoomSurface(root,selection),reverse:project.direction === "return",restored:false };
         canvas.hidden = true; root.style.zIndex = "45"; setProjectDisclosure(project.direction === "open" ? 0 : null);

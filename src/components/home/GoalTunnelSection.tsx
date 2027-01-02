@@ -1055,6 +1055,14 @@ export function GoalTunnelSection() {
     const _screenRotation = new THREE.Quaternion();
     const _zAxis = new THREE.Vector3(0, 0, 1);
 
+    let lastRibbonProgress = -1;
+    const setRibbonProgress = (progress: number) => {
+      if (progress === lastRibbonProgress) return;
+      lastRibbonProgress = progress;
+      for (const path of ribbonPaths) path.style.strokeDashoffset = String(1 - progress);
+      goalEl.dataset.ribbonProgress = progress.toFixed(4);
+    };
+
     const renderSceneAtScroll = (sy: number, wallElapsedSec: number) => {
       const elapsedSec = playing() ? playbackTimeOrigin + playbackProgress * GOAL_CINEMATIC_SECONDS : wallElapsedSec - cinematicTimeOffset;
       const t0 = performance.now();
@@ -1092,7 +1100,7 @@ export function GoalTunnelSection() {
           ribbonSvgEl.style.transform = "";
           ribbonSvgEl.style.opacity = "1";
         }
-        for (const path of ribbonPaths) path.style.strokeDashoffset = sy < activeStart && !reducedMotion ? "1" : "0";
+        setRibbonProgress(sy < activeStart && !reducedMotion ? 0 : 1);
         if (lastSurfaceDarkRef.current) {
           lastSurfaceDarkRef.current = false;
           setActiveSurface("ice");
@@ -1106,8 +1114,7 @@ export function GoalTunnelSection() {
       // static reading state for reduced motion and WebGL failure.
       const ribbonEnd = Math.max(m.goalTop - H * 0.15, m.emergenceStart - H * 0.22);
       const ribbonProgress = reducedMotion ? 1 : smoothstep(m.goalTop - H * 1.35, ribbonEnd, sy);
-      for (const path of ribbonPaths) path.style.strokeDashoffset = String(1 - ribbonProgress);
-      goalEl.dataset.ribbonProgress = ribbonProgress.toFixed(4);
+      setRibbonProgress(ribbonProgress);
       const titleReveal = reducedMotion ? 1 : smoothstep(titleTop - H * 0.98, titleTop - H * 0.62, sy);
       introParagraphs.forEach((paragraph, i) => {
         const p = reducedMotion ? 1 : smoothstep((paragraphTops[i] ?? m.imgInTop) - H * 0.98, (paragraphTops[i] ?? m.imgInTop) - H * 0.72, sy);
