@@ -104,7 +104,7 @@ const AUDIT_STOPS = [
   {
     id: "05-home-featured-cta",
     route: "/",
-    selector: ".project-item[data-project-slug='everswap']",
+    selector: ".project-item[data-id='everswap']",
     mobileSelector: "#home-featured-cta",
     extraRatio: 0,
     headerOffset: 175,

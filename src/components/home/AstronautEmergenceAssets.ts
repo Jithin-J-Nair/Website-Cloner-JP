@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
-import { loadLusionBuf, type ParsedBufData } from "@/lib/lusion-buf-loader";
+import { loadJithinBuf, type ParsedBufData } from "@/lib/jithin-buf-loader";
 
 export interface AstronautBoneMap {
   Hips?: THREE.Bone;
@@ -31,10 +31,11 @@ export interface LoadedAstronautRig {
   visorMaterial: THREE.MeshPhysicalMaterial | null;
   visorEarthUniform: { value: number };
   visorAnchorLocal: THREE.Vector3;
+  visorOrientationLocal?: THREE.Quaternion;
   drawCalls: number;
   triangles: number;
   /** Captured, frame-major deformation transforms; absent on the legacy GLB rig. */
-  sampleBakedPose?: (frame: number, influence: number) => void;
+  sampleBakedPose?: (frame: number, influence: number, blendFrame?: number, blendWeight?: number, armFrame?: number, armWeight?: number) => void;
   sampleCapturedRoot?: (stage: "in" | "out", frame: number, position: THREE.Vector3, orientation: THREE.Quaternion) => void;
 }
 
@@ -650,8 +651,9 @@ export function createCapturedPoseSampler(
   animation: ParsedBufData,
   bones: THREE.Bone[],
   skeleton: THREE.Skeleton,
-  visorAnchorLocal: THREE.Vector3
-): (frame: number, influence: number) => void {
+  visorAnchorLocal: THREE.Vector3,
+  visorOrientationLocal?: THREE.Quaternion
+): (frame: number, influence: number, blendFrame?: number, blendWeight?: number, armFrame?: number, armWeight?: number) => void {
   const boneCount = bones.length;
   const frameCount = animation.header.vertexCount / boneCount;
   if (boneCount !== 53 || frameCount !== 288) throw new Error("Unexpected captured astronaut animation layout");
@@ -662,35 +664,92 @@ export function createCapturedPoseSampler(
   const identity = new THREE.Quaternion();
   const sourceVisorAnchor = new THREE.Vector3(0, 1.685, 0.132);
   let previousFrame = -1;
-  let previousInfluence = -1;
-  return (frame: number, influence: number) => {
+  let previousInfluence = -1, previousBlend = -1, previousBlendWeight = -1;
+  const qb0 = new THREE.Quaternion(), qb1 = new THREE.Quaternion();
+  const targetRotation = new THREE.Quaternion(), targetNextRotation = new THREE.Quaternion();
+  const targetPosition = new THREE.Vector3(), unitScale = new THREE.Vector3(1, 1, 1), decomposedScale = new THREE.Vector3();
+  const targetMatrix = new THREE.Matrix4(), correction = new THREE.Matrix4(), corrected = new THREE.Matrix4();
+  const arms: ReadonlyArray<readonly [number, readonly number[]]> = [
+    [2, [9, 10, 11, 12, ...Array.from({ length: 15 }, (_, i) => i + 19)]],
+    [6, [14, 15, 16, 17, ...Array.from({ length: 15 }, (_, i) => i + 34)]],
+  ];
+  let previousArmFrame = -1, previousArmWeight = -1;
+  return (frame: number, influence: number, blendFrame = frame, blendWeight = 0, armFrame = frame, armWeight = 0) => {
     const f = THREE.MathUtils.clamp(frame, 0, frameCount - 1);
     const weight = THREE.MathUtils.clamp(influence, 0, 1);
-    if (f === previousFrame && weight === previousInfluence) return;
+    blendWeight = THREE.MathUtils.clamp(blendWeight, 0, 1);
+    armFrame = THREE.MathUtils.clamp(armFrame, 0, frameCount - 1);
+    armWeight = THREE.MathUtils.clamp(armWeight, 0, 1);
+    if (f === previousFrame && weight === previousInfluence && blendFrame === previousBlend && blendWeight === previousBlendWeight && armFrame === previousArmFrame && armWeight === previousArmWeight) return;
+    previousArmFrame = armFrame; previousArmWeight = armWeight;
+    previousBlend = blendFrame; previousBlendWeight = blendWeight;
     previousFrame = f;
     previousInfluence = weight;
     const from = Math.floor(f);
     const to = Math.min(frameCount - 1, from + 1);
     const alpha = f - from;
+    const bf = THREE.MathUtils.clamp(blendFrame, 0, frameCount - 1), ba = Math.floor(bf), bb = Math.min(frameCount - 1, ba + 1), bt = bf - ba;
     for (let i = 0; i < boneCount; i++) {
       const a = from * boneCount + i;
       const b = to * boneCount + i;
       q0.fromArray(orientations, a * 4).normalize();
       q1.fromArray(orientations, b * 4).normalize();
       q0.slerp(q1, alpha);
+      if (blendWeight > 0) {
+        qb0.fromArray(orientations, (ba * boneCount + i) * 4).normalize(); qb1.fromArray(orientations, (bb * boneCount + i) * 4).normalize();
+        qb0.slerp(qb1, bt); q0.slerp(qb0, blendWeight);
+      }
       bones[i].quaternion.slerpQuaternions(identity, q0, weight);
       bones[i].position.set(
         THREE.MathUtils.lerp(translations[a * 3], translations[b * 3], alpha) * weight,
         (THREE.MathUtils.lerp(translations[a * 3 + 1], translations[b * 3 + 1], alpha) + 0.9) * weight,
         THREE.MathUtils.lerp(translations[a * 3 + 2], translations[b * 3 + 2], alpha) * weight
       );
+      if (blendWeight > 0) {
+        for (let axis = 0; axis < 3; axis++) {
+          const value = (THREE.MathUtils.lerp(translations[(ba * boneCount + i) * 3 + axis], translations[(bb * boneCount + i) * 3 + axis], bt) + (axis === 1 ? .9 : 0)) * weight;
+          bones[i].position.setComponent(axis, THREE.MathUtils.lerp(bones[i].position.getComponent(axis), value, blendWeight));
+        }
+      }
       bones[i].updateMatrix();
       // These are already model-space deformation matrices, not a hierarchy of joint locals.
       bones[i].matrixWorld.copy(bones[i].matrix);
     }
+    if (armWeight > 0) {
+      // Captured transforms are model-space, not hierarchical. Rebase the
+      // alternative arm pose onto each current shoulder before blending, so
+      // the glove and sleeve stay attached while the torso and legs are untouched.
+      const af = Math.floor(armFrame), an = Math.min(frameCount - 1, af + 1), at = armFrame - af;
+      const sampleArmMatrix = (index: number) => {
+        const a = af * boneCount + index, b = an * boneCount + index;
+        targetRotation.fromArray(orientations, a * 4).normalize();
+        targetNextRotation.fromArray(orientations, b * 4).normalize();
+        targetRotation.slerp(targetNextRotation, at);
+        targetNextRotation.copy(targetRotation);
+        targetRotation.slerpQuaternions(identity, targetNextRotation, weight);
+        targetPosition.set(
+          THREE.MathUtils.lerp(translations[a * 3], translations[b * 3], at) * weight,
+          (THREE.MathUtils.lerp(translations[a * 3 + 1], translations[b * 3 + 1], at) + .9) * weight,
+          THREE.MathUtils.lerp(translations[a * 3 + 2], translations[b * 3 + 2], at) * weight
+        );
+        targetMatrix.compose(targetPosition, targetRotation, unitScale);
+      };
+      for (const [shoulder, indices] of arms) {
+        sampleArmMatrix(shoulder);
+        correction.copy(bones[shoulder].matrix).multiply(targetMatrix.invert());
+        for (const i of indices) {
+          sampleArmMatrix(i); corrected.multiplyMatrices(correction, targetMatrix);
+          corrected.decompose(targetPosition, targetRotation, decomposedScale);
+          bones[i].position.lerp(targetPosition, armWeight);
+          bones[i].quaternion.slerp(targetRotation, armWeight);
+          bones[i].updateMatrix(); bones[i].matrixWorld.copy(bones[i].matrix);
+        }
+      }
+    }
     skeleton.update();
     visorAnchorLocal.copy(sourceVisorAnchor).applyMatrix4(bones[0].matrix);
     visorAnchorLocal.y -= 0.9;
+    visorOrientationLocal?.copy(bones[0].quaternion);
   };
 }
 
@@ -701,7 +760,7 @@ export function createCapturedPoseSampler(
  * per-part offsets. This loader preserves the source geometry and materials and decodes
  * the baked per-bone animation buffer for downstream motion, while leaving emergence unchanged.
  */
-export async function loadLusionAstronautParts(
+export async function loadJithinAstronautParts(
   visorEnvTex: THREE.Texture,
   _isMobile: boolean,
   track: <T extends { dispose: () => void }>(item: T) => T
@@ -715,10 +774,10 @@ export async function loadLusionAstronautParts(
   const loadTexture = (name: string) => textureLoader.loadAsync(`${textureRoot}${name}`).then(track);
   const [helmetData, visorData, glovesData, packData, helmetBase, helmetNormal, helmetArm,
     glovesBase, glovesNormal, glovesArm, packBase, packNormal, packArm, animation, inAnimation, outAnimation] = await Promise.all([
-    loadLusionBuf(`${assetRoot}astronaut_helmet.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_helmet_glass.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_glove_shoes.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_wearpack.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_helmet.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_helmet_glass.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_glove_shoes.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_wearpack.buf`),
     loadTexture("astronaut_helmet_base.webp"),
     loadTexture("astronaut_helmet_nor.webp"),
     loadTexture("astronaut_helmet_arm.webp"),
@@ -728,9 +787,9 @@ export async function loadLusionAstronautParts(
     loadTexture("astronaut_wearpack_base.webp"),
     loadTexture("astronaut_wearpack_nor.webp"),
     loadTexture("astronaut_wearpack_arm.webp"),
-    loadLusionBuf(`${assetRoot}astronaut_animations.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_in_animation.buf`),
-    loadLusionBuf(`${assetRoot}astronaut_out_animation.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_animations.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_in_animation.buf`),
+    loadJithinBuf(`${assetRoot}astronaut_out_animation.buf`),
   ]);
 
   for (const tex of [helmetBase, glovesBase, packBase]) tex.colorSpace = THREE.SRGBColorSpace;
@@ -826,7 +885,7 @@ export async function loadLusionAstronautParts(
   const buildCapturedRig = (): LoadedAstronautRig => {
     const root = new THREE.Group();
     const modelRoot = new THREE.Group();
-    modelRoot.name = "LusionAstronautBufModel";
+    modelRoot.name = "JithinAstronautBufModel";
     modelRoot.position.y = -0.9;
     root.add(modelRoot);
     const bones = Array.from({ length: boneCount }, () => new THREE.Bone());
@@ -844,14 +903,15 @@ export async function loadLusionAstronautParts(
       modelRoot.add(mesh);
     });
     const visorAnchorLocal = new THREE.Vector3(-0.076, 0.80, 0.132);
-    const sampleBakedPose = createCapturedPoseSampler(animation, bones, skeleton, visorAnchorLocal);
+    const visorOrientationLocal = new THREE.Quaternion();
+    const sampleBakedPose = createCapturedPoseSampler(animation, bones, skeleton, visorAnchorLocal, visorOrientationLocal);
     // Keep the source bind silhouette until the downstream timeline explicitly samples it.
     sampleBakedPose(0, 0);
     // Skeleton.update reads matrixWorld; do not let parent transforms enter the baked palette.
     for (const bone of bones) bone.matrixWorldAutoUpdate = false;
     return {
       root, modelRoot, bones: {}, restQuats: {}, materials: partMaterials,
-      visorMaterial, visorEarthUniform, visorAnchorLocal, drawCalls: 4, triangles, sampleBakedPose, sampleCapturedRoot,
+      visorMaterial, visorEarthUniform, visorAnchorLocal, visorOrientationLocal, drawCalls: 4, triangles, sampleBakedPose, sampleCapturedRoot,
     };
   };
   const primary = buildCapturedRig();
@@ -1416,8 +1476,10 @@ export function buildSpaceOpticalOverlays(
       blendDstAlpha: THREE.OneFactor,
       uniforms: {
         uOpacity: { value: 0.0 },
+        uVisibility: { value: 0.0 },
         uAspect: { value: 1.6 },
         uRadius: { value: 0.625 },
+        uFocalScale: { value: 1.0 },
         uTime: { value: 0.0 },
         uSource: { value: new THREE.Vector2(-0.25,0.90) },
         uResolution: { value: new THREE.Vector2(1440,900) },
@@ -1432,43 +1494,61 @@ export function buildSpaceOpticalOverlays(
       fragmentShader: `
         varying vec2 vUv;
         uniform float uOpacity;
+        uniform float uVisibility;
         uniform float uAspect;
         uniform float uRadius;
+        uniform float uFocalScale;
         uniform float uTime;
         uniform vec2 uSource;
         uniform vec2 uResolution;
-        // Off-axis lens scattering. A thin spectral caustic, NOT a filled circle or texture.
-        float spectralBand(float distanceToBand, float width) {
-          return exp(-distanceToBand*distanceToBand/(width*width));
-        }
+        // Pupil-scatter / two-surface spectral caustic approximation, in height-normalized units.
+        // Source radiance and internally reflected caustics share one camera/occlusion exposure.
+        float band(float d, float width) { return exp(-d*d/(width*width)); }
         void main() {
-          vec2 source = (uSource-0.5)*vec2(uAspect,1.0);
+          if (uOpacity*uVisibility < 0.0001) discard;
+          vec2 metric = vec2(uAspect,1.0);
+          vec2 source = (uSource-0.5)*metric;
           vec2 axis = normalize(source+vec2(-0.0001,0.0001));
-          // Camera/light coupling plus a slow, bounded optical-axis drift.
-          vec2 center = vec2(0.50,0.48) - clamp(source,vec2(-1.0),vec2(1.0))*0.025;
-          center += vec2(sin(uTime*0.18),sin(uTime*0.13+0.7))*0.004;
-          vec2 p = (vUv-center)*vec2(uAspect,1.0);
-          float radius = length(p);
-          vec2 direction = p/max(radius,0.0001);
+          float pixel = 1.0/max(uResolution.y,1.0);
+          vec2 q = (vUv-uSource)*metric;
+          float rq = dot(q,q);
+          // Finite emitter convolved with a Moffat pupil scatter tail. No opaque glow disc.
+          float focalSq = uFocalScale*uFocalScale;
+          float core = exp(-rq/(0.000018*focalSq+pixel*pixel*2.0))*2.4;
+          float scatter = pow(1.0+rq/(0.00055*focalSq),-1.55)*0.16;
+          float streak = exp(-abs(q.x)*6.5)*band(q.y,0.0015*uFocalScale+pixel*1.5)*0.26;
+          vec3 direct = vec3(0.86,0.95,1.0)*(core+scatter+streak);
+
+          // A decentered lens produces incomplete, asymmetric arcs. Their center, radius and
+          // pupil acceptance change with incidence, rather than remaining a stationary rainbow.
+          // Rational compression retains source response outside the viewport (no hard clamp).
+          vec2 pupilOffset = source/(vec2(1.0)+0.35*abs(source));
+          vec2 center = vec2(0.50,0.48)-pupilOffset*0.075;
+          vec2 p = (vUv-center)*metric;
+          float r = length(p);
+          vec2 direction = p/max(r,0.0001);
           float angle = atan(p.y,p.x);
-          float offAxis = clamp(length(source)*0.18,0.0,0.035);
-          float causticRadius = uRadius + offAxis*cos(angle-atan(axis.y,axis.x));
-          float d = radius-causticRadius;
-          float pixel = max(fwidth(radius),1.0/max(uResolution.y,1.0));
-          // Spectral splitting of the same caustic: blue outside, muted gold inside.
-          float blue = spectralBand(d-0.025,0.034+pixel);
-          float green = spectralBand(d,0.028+pixel);
-          float red = spectralBand(d+0.022,0.036+pixel);
-          // Aperture/film interference: filtered fine fringes; stable at native UHD resolution.
-          float cycles = min(170.0,0.22/max(pixel,0.00001));
-          float fringe = 0.86+0.14*cos(d*cycles*6.28318 + 1.2*sin(angle*2.0)-uTime*0.22);
-          float radialRays = 0.91+0.09*sin(angle*118.0+sin(angle*17.0));
-          // The reference has two open arcs, with no luminous top/bottom circumference.
-          float sector = pow(abs(cos(angle+0.22+axis.y*0.06)),6.0);
-          vec3 spectrum = vec3(red*0.20,green*0.30,blue*0.57);
-          spectrum += vec3(0.16,0.20,0.24)*spectralBand(d,0.018+pixel);
-          vec3 col = spectrum*sector*fringe*radialRays*uOpacity;
-          gl_FragColor = vec4(col,0.0);
+          float incidence = clamp(length(source),0.0,1.5);
+          float radius = uRadius*(1.0+0.04*(uFocalScale-1.0)) + incidence*0.025 + 0.024*dot(direction,axis);
+          float d = r-radius;
+          float filterWidth = max(fwidth(r),pixel);
+          // Off-axis pupil defocus broadens the caustic continuously with source incidence.
+          // A low-energy neutral tail avoids a hard, uniformly coloured ring edge.
+          float pupilBlur = 1.0 + incidence*0.30 + abs(uFocalScale-1.0)*0.15;
+          // Dispersion remains subordinate to the neutral/cyan scattering energy.
+          vec3 spectral = vec3(band(d+0.012,0.030*pupilBlur+filterWidth)*0.10,
+                               band(d,0.027*pupilBlur+filterWidth)*0.17,
+                               band(d-0.014,0.032*pupilBlur+filterWidth)*0.30);
+          spectral += vec3(0.22,0.26,0.29)*band(d,0.021*pupilBlur+filterWidth);
+          float tailD = d/(0.055*pupilBlur+filterWidth);
+          spectral += vec3(0.16,0.18,0.20)*pow(1.0+tailD*tailD,-1.8);
+          float cycles = min(150.0,0.20/max(filterWidth,0.00001));
+          float interference = 0.93+0.07*cos(d*cycles*6.28318+sin(angle*2.0)-uTime*0.15);
+          float aperture = 0.97+0.03*sin(angle*106.0+sin(angle*13.0));
+          float sector = pow(abs(cos(angle+0.24+axis.y*0.12)),5.0);
+          sector *= 0.60+0.40*smoothstep(-0.6,0.8,dot(direction,-axis));
+          vec3 caustic = spectral*sector*interference*aperture;
+          gl_FragColor = vec4((direct+caustic)*uOpacity*uVisibility,0.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }

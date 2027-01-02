@@ -10,9 +10,9 @@
  */
 
 import {
-  LUSION_PROJECTS_ARCHIVE,
-  LUSION_PROJECT_DETAILS,
-  type LusionProjectDetail,
+  JITHIN_PROJECTS_ARCHIVE,
+  JITHIN_PROJECT_DETAILS,
+  type JithinProjectDetail,
 } from "@/data/reference";
 
 export interface SynthesizedMediaResult {
@@ -50,6 +50,10 @@ function seededFloat(seed: number, step: number): number {
 const CANONICAL_DISPLAY_TITLES: Record<string, string> = {
   porsche_dream_machine: "Porsche: Dream Machine",
   spaace: "Spaace - NFT Marketplace",
+  oryzo_ai: "Prompt Forge",
+  atlas_motion: "Xray:// Excell",
+  devin_ai: "Silent Fleet",
+  of_the_oak: "LUNA v5 AI",
 };
 
 export function getCanonicalProjectTitle(id: string, fallbackTitle: string): string {
@@ -57,23 +61,23 @@ export function getCanonicalProjectTitle(id: string, fallbackTitle: string): str
 }
 
 /**
- * Set of every canonical asset relative path referenced across all 22 Lusion routes.
+ * Set of every canonical asset relative path referenced across all 20 current Lusion routes.
  */
 const APPROVED_SYNTHETIC_PATHS: Map<
   string,
-  { project?: LusionProjectDetail; width: number; height: number; slotLabel: string; kind: "card" | "detail" | "landscape" | "og" }
+  { project?: JithinProjectDetail; width: number; height: number; slotLabel: string; kind: "card" | "detail" | "landscape" | "og" }
 > = (() => {
   const map = new Map<
     string,
-    { project?: LusionProjectDetail; width: number; height: number; slotLabel: string; kind: "card" | "detail" | "landscape" | "og" }
+    { project?: JithinProjectDetail; width: number; height: number; slotLabel: string; kind: "card" | "detail" | "landscape" | "og" }
   >();
 
-  const detailById = new Map<string, LusionProjectDetail>();
-  for (const pd of LUSION_PROJECT_DETAILS) {
+  const detailById = new Map<string, JithinProjectDetail>();
+  for (const pd of JITHIN_PROJECT_DETAILS) {
     detailById.set(pd.id, pd);
   }
 
-  for (const card of LUSION_PROJECTS_ARCHIVE.projects) {
+  for (const card of JITHIN_PROJECTS_ARCHIVE.projects) {
     const pd = detailById.get(card.id);
     const thumbRel = card.thumbnail.replace(/^\/assets\//, "");
     map.set(thumbRel, {
@@ -94,7 +98,7 @@ const APPROVED_SYNTHETIC_PATHS: Map<
     }
   }
 
-  for (const pd of LUSION_PROJECT_DETAILS) {
+  for (const pd of JITHIN_PROJECT_DETAILS) {
     for (const item of pd.media) {
       const w = item.declaredWidth || 1280;
       const h = item.declaredHeight || 720;
@@ -130,7 +134,7 @@ const APPROVED_SYNTHETIC_PATHS: Map<
   map.set("meta/social_sharing.jpg", {
     width: 1200,
     height: 630,
-    slotLabel: "LUSION CREATIVE STUDIO",
+    slotLabel: "JITHIN CREATIVE STUDIO",
     kind: "og",
   });
 
@@ -139,6 +143,8 @@ const APPROVED_SYNTHETIC_PATHS: Map<
 
 const BUNDLED_MANIFEST_PATHS: Set<string> = (() => {
   const set = new Set<string>([
+    "audios/WhatsApp Audio 2026-12-31 at 6.46.30 PM.mpeg",
+    "audios/sub_clair-horror-suspense-647168.mp3",
     "textures/reel/desktop.mp4",
     "textures/reel/mobile.mp4",
     "textures/LDR_RGB1_0.png",
@@ -178,8 +184,10 @@ const BUNDLED_MANIFEST_PATHS: Set<string> = (() => {
   return set;
 })();
 
+const APPROVED_STATIC_VECTOR_PATHS = new Set(["images/cards/back-ink.svg"]);
+
 export function isApprovedCatalogAsset(relPath: string): boolean {
-  if (APPROVED_SYNTHETIC_PATHS.has(relPath)) return true;
+  if (APPROVED_SYNTHETIC_PATHS.has(relPath) || APPROVED_STATIC_VECTOR_PATHS.has(relPath)) return true;
   return BUNDLED_MANIFEST_PATHS.has(relPath);
 }
 
@@ -370,7 +378,7 @@ export function synthesizeCleanAssetSvg(relPath: string): SynthesizedMediaResult
     return { svg, width, height };
   }
 
-  const rawTitle = project ? getCanonicalProjectTitle(project.id, project.title) : "LUSION";
+  const rawTitle = project ? getCanonicalProjectTitle(project.id, project.title) : "JITHIN";
   const title = escapeXml(rawTitle);
 
   if (kind === "card" && project) {
@@ -413,7 +421,7 @@ export function synthesizeCleanAssetSvg(relPath: string): SynthesizedMediaResult
     ? `<rect x="${Math.round(cx1 - r1 * 0.42)}" y="${Math.round(cy1 - r1 * 0.42)}" width="${Math.round(r1 * 0.84)}" height="${Math.round(r1 * 0.84)}" rx="28" fill="${fg}" fill-opacity="0.08" stroke="${fg}" stroke-opacity="0.28" stroke-width="2" transform="rotate(${Math.round(seededFloat(seed, 9) * 32 - 16)} ${cx1} ${cy1})"/>`
     : `<line x1="${padX}" y1="${padY + metaFontSize + 14}" x2="${width - padX}" y2="${padY + metaFontSize + 14}" stroke="${fg}" stroke-opacity="0.14" stroke-width="1"/>
     <text x="${padX}" y="${padY}" fill="${fg}" fill-opacity="0.68" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="${metaFontSize}" letter-spacing="2.2">${escapeXml(slotLabel)}</text>
-    <text x="${width - padX}" y="${padY}" text-anchor="end" fill="${accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="${metaFontSize}" letter-spacing="1.6">LUSION ARCHIVE</text>
+    <text x="${width - padX}" y="${padY}" text-anchor="end" fill="${accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="${metaFontSize}" letter-spacing="1.6">JITHIN ARCHIVE</text>
     <text x="${padX}" y="${height - padY - metaFontSize * 1.9}" fill="${fg}" font-family="system-ui, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="${titleFontSize}" font-weight="500" letter-spacing="-1.2">${title}</text>
     <text x="${padX}" y="${height - padY}" fill="${fg}" fill-opacity="0.66" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="${metaFontSize}" letter-spacing="1.8">${categories}</text>`;
 

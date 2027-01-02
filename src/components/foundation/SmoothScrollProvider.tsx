@@ -14,10 +14,10 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
   const pathname = usePathname();
 
   const menuOpen = useStudioStore((s) => s.menuOpen);
+  const isTransitioning = useStudioStore((s) => s.isTransitioning || s.routeTransitionActive);
   const reelOpen = useStudioStore((s) => s.reelOpen);
   const reducedMotion = useStudioStore((s) => s.reducedMotion);
   const setReducedMotion = useStudioStore((s) => s.setReducedMotion);
-  const setTransition = useStudioStore((s) => s.setTransition);
 
   // Sync OS prefers-reduced-motion preference live
   useEffect(() => {
@@ -37,16 +37,21 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
         STAGE_TELEMETRY.scrollProgress = window.scrollY / maxScroll;
         STAGE_TELEMETRY.scrollVelocity = 0;
       };
+      onNativeScroll();
       window.addEventListener("scroll", onNativeScroll, { passive: true });
-      return () => window.removeEventListener("scroll", onNativeScroll);
+      window.addEventListener("resize", onNativeScroll, { passive: true });
+      return () => {
+        window.removeEventListener("scroll", onNativeScroll);
+        window.removeEventListener("resize", onNativeScroll);
+      };
     }
 
     const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      duration: 0.92,
+      easing: (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3.2),
       smoothWheel: true,
       syncTouch: false,
-      touchMultiplier: 1.4,
+      touchMultiplier: 1.25,
     });
     lenisRef.current = lenis;
     (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
@@ -96,30 +101,58 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
-    if (menuOpen || reelOpen) {
+    if (menuOpen || reelOpen || isTransitioning) {
       lenis.stop();
     } else {
       lenis.start();
     }
-  }, [menuOpen, reelOpen]);
+  }, [menuOpen, reelOpen, isTransitioning, reducedMotion]);
 
-  // Reset scroll position and lift transition curtain cleanly upon route commit
+  // Reset document/Lenis position on route commit. The shell owns the aperture.
   useEffect(() => {
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true });
-    } else {
-      window.scrollTo(0, 0);
+    // Preserve explicit fragment intent (including /contact -> /#footer-section).
+    // An unconditional zero reset raced the browser's anchor jump and left the
+    // fixed scene at the footer coordinate while the native document was at zero.
+    let fragmentTarget: HTMLElement | null = null;
+    try {
+      fragmentTarget = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    } catch {
+      // A malformed fragment is not a valid destination; ordinary routes reset.
     }
-    STAGE_TELEMETRY.scrollProgress = 0;
+    const targetY = fragmentTarget ? fragmentTarget.getBoundingClientRect().top + window.scrollY : 0;
+    if (lenisRef.current) {
+      lenisRef.current.resize();
+      lenisRef.current.scrollTo(targetY, { immediate: true });
+    } else {
+      window.scrollTo(0, targetY);
+    }
+    STAGE_TELEMETRY.scrollY = window.scrollY;
+    STAGE_TELEMETRY.scrollProgress = window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     STAGE_TELEMETRY.scrollVelocity = 0;
 
     const timer = window.setTimeout(() => {
       ScrollTrigger.refresh();
-      setTransition(false, "");
     }, 120);
 
     return () => window.clearTimeout(timer);
-  }, [pathname, setTransition]);
+  }, [pathname]);
+
+  // Refresh ScrollTrigger only after layout settles — not on every resize tick.
+  useEffect(() => {
+    let timer = 0;
+    const onResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        lenisRef.current?.resize();
+        ScrollTrigger.refresh();
+      }, 160);
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [reducedMotion]);
 
   return <>{children}</>;
 }

@@ -3,17 +3,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useStudioStore } from "@/lib/store";
+import { navigateStudioRoute } from "@/lib/route-navigation";
+import { createScrollPortalMotion } from "@/components/foundation/ScrollPortalMotion";
 import { soundEngine } from "@/lib/audio";
+import { newsletterMailto } from "@/lib/contact-email";
 import {
-  LUSION_ABOUT,
-  LUSION_GLOBAL_CHROME,
-  LUSION_HOME,
-  LUSION_PROJECTS_ARCHIVE,
+  JITHIN_ABOUT,
+  JITHIN_GLOBAL_CHROME,
+  JITHIN_HOME,
+  JITHIN_PROJECTS_ARCHIVE,
 } from "@/data/reference";
 
 interface StudioFooterProps {
   nextHref?: string;
   nextLabel?: string;
+  brandName?: string;
 }
 
 function DiagonalSocialArrow() {
@@ -50,12 +54,13 @@ function DiagonalSocialArrow() {
 export function StudioFooter({
   nextHref = "/about",
   nextLabel = "About Us",
+  brandName = "JITHIN",
 }: StudioFooterProps) {
   const pathname = usePathname();
   const router = useRouter();
   const setActiveSurface = useStudioStore((s) => s.setActiveSurface);
-  const setTransition = useStudioStore((s) => s.setTransition);
   const reducedMotion = useStudioStore((s) => s.reducedMotion);
+  const footerCopyright = JITHIN_GLOBAL_CHROME.footer.copyright;
 
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "error" | "saved">("idle");
@@ -63,7 +68,6 @@ export function StudioFooter({
   const footerRef = useRef<HTMLElement>(null);
   const portalRef = useRef<HTMLDivElement>(null);
   const chargeBarRef = useRef<HTMLSpanElement>(null);
-  const triggeredRef = useRef(false);
 
   // Switch header ink back to crisp `#000000` black whenever white `#footer-section` enters view
   useEffect(() => {
@@ -86,95 +90,48 @@ export function StudioFooter({
     if (pathname === "/") {
       return {
         targetPath: "/about",
-        label: LUSION_HOME.scrollNav.targetTitle,
+        label: JITHIN_HOME.scrollNav.targetTitle,
       };
     }
     if (pathname === "/about") {
       return {
         targetPath: "/projects",
-        label: LUSION_ABOUT.scrollNav.targetTitle,
+        label: JITHIN_ABOUT.scrollNav.targetTitle,
       };
     }
     if (pathname === "/projects" || pathname === "/work") {
       return {
         targetPath: "/",
-        label: LUSION_PROJECTS_ARCHIVE.scrollNav.targetTitle,
+        label: JITHIN_PROJECTS_ARCHIVE.scrollNav.targetTitle,
       };
     }
     return { targetPath: nextHref, label: nextLabel };
   }, [nextHref, nextLabel, pathname]);
 
   const navigateNextChapter = useCallback(() => {
-    if (triggeredRef.current) return;
-    triggeredRef.current = true;
     soundEngine.playTransitionWhoosh();
+    return navigateStudioRoute(resolvedPortal.targetPath, router, resolvedPortal.label);
+  }, [resolvedPortal.label, resolvedPortal.targetPath, router]);
 
-    if (reducedMotion) {
-      router.push(resolvedPortal.targetPath);
-      window.setTimeout(() => {
-        triggeredRef.current = false;
-      }, 600);
-      return;
-    }
-
-    setTransition(true, resolvedPortal.label);
-    window.setTimeout(() => {
-      router.push(resolvedPortal.targetPath);
-      window.setTimeout(() => {
-        setTransition(false, "");
-        triggeredRef.current = false;
-      }, 420);
-    }, 260);
-  }, [reducedMotion, resolvedPortal.label, resolvedPortal.targetPath, router, setTransition]);
-
-  // Bottom overscroll progress bar (`#scroll-nav-next-bar-inner`, zero-rerender DOM update)
   useEffect(() => {
-    let charge = 0.5;
-    if (chargeBarRef.current) {
-      chargeBarRef.current.style.transform = "scaleX(0.500)";
+    if (portalRef.current && chargeBarRef.current) {
+      return createScrollPortalMotion(portalRef.current, chargeBarRef.current, reducedMotion, navigateNextChapter);
     }
-    if (reducedMotion) return;
-
-    let decayTimer = 0;
-    const onWheel = (e: WheelEvent) => {
-      const el = portalRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const atBottom = rect.bottom <= window.innerHeight + 36;
-      if (atBottom && e.deltaY > 0) {
-        charge = Math.min(1, charge + Math.min(0.2, e.deltaY * 0.0014));
-        if (chargeBarRef.current) {
-          chargeBarRef.current.style.transform = `scaleX(${charge.toFixed(3)})`;
-        }
-        if (charge >= 0.995) {
-          navigateNextChapter();
-        }
-        window.clearTimeout(decayTimer);
-        decayTimer = window.setTimeout(() => {
-          charge = 0.5;
-          if (chargeBarRef.current) {
-            chargeBarRef.current.style.transform = "scaleX(0.500)";
-          }
-        }, 460);
-      }
-    };
-
-    window.addEventListener("wheel", onWheel, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.clearTimeout(decayTimer);
-    };
   }, [navigateNextChapter, pathname, reducedMotion]);
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const handleNewsletterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!email.trim() || !email.includes("@")) {
+    const input = e.currentTarget.elements.namedItem("EMAIL");
+    if (!(input instanceof HTMLInputElement) || !input.checkValidity()) {
       setStatus("error");
+      if (input instanceof HTMLInputElement) {
+        input.focus();
+      }
       return;
     }
     soundEngine.playClick();
+    window.location.href = newsletterMailto(input.value.trim());
     setStatus("saved");
-    setEmail("");
   };
 
   const scrollToTop = () => {
@@ -188,7 +145,7 @@ export function StudioFooter({
       <footer
         id="footer-section"
         ref={footerRef}
-        className="relative z-[32] flex min-h-[728px] flex-col justify-between bg-[#ffffff] px-[var(--base-padding-x)] pt-32 pb-8 text-[clamp(0.875rem,1vw,1.1rem)] text-[#000000] md:min-h-[472px] md:pt-20 md:pb-8"
+        className="relative z-[32] flex min-h-[728px] flex-col justify-between bg-[#ffffff] px-[var(--base-padding-x)] pt-32 pb-8 text-[clamp(0.875rem,1vw,1.1rem)] text-[#000000] md:min-h-[472px] md:pt-40 md:pb-8"
       >
         {/* Subtle Curved Top Edge Crest (`#footer-bg`) */}
         <div
@@ -210,12 +167,12 @@ export function StudioFooter({
             {/* Studio Address (`#footer-contact-address`) */}
             <a
               id="footer-contact-address"
-              href={LUSION_GLOBAL_CHROME.footer.addressHref}
+              href={JITHIN_GLOBAL_CHROME.footer.addressHref}
               target="_blank"
               rel="noopener noreferrer"
               className="group col-span-3 w-fit leading-[1.45] transition-opacity hover:opacity-70"
             >
-              {LUSION_GLOBAL_CHROME.footer.addressLines.map((line) => (
+              {JITHIN_GLOBAL_CHROME.footer.addressLines.map((line) => (
                 <div key={line} className="footer-address-line">
                   {line}
                 </div>
@@ -224,7 +181,7 @@ export function StudioFooter({
 
             {/* Social Links (`#footer-contact-socials`) */}
             <div id="footer-contact-socials" className="col-span-3 flex flex-col gap-1">
-              {LUSION_GLOBAL_CHROME.footer.socials.map((s, idx) => (
+              {JITHIN_GLOBAL_CHROME.footer.socials.map((s, idx) => (
                 <a
                   key={s.label}
                   href={s.href}
@@ -247,13 +204,13 @@ export function StudioFooter({
               id="footer-contact-enquires"
               className="col-span-3 min-[1001px]:col-start-4"
             >
-              <div className="mb-0.5 text-black">{LUSION_GLOBAL_CHROME.footer.enquiriesHeading}</div>
+              <div className="mb-0.5 text-black">{JITHIN_GLOBAL_CHROME.footer.enquiriesHeading}</div>
               <a
                 id="footer-enquires-link"
-                href={LUSION_GLOBAL_CHROME.footer.enquiriesHref}
+                href={JITHIN_GLOBAL_CHROME.footer.enquiriesHref}
                 className="group relative inline-block pb-1"
               >
-                <span>{LUSION_GLOBAL_CHROME.footer.enquiriesEmail}</span>
+                <span>Email for enquiries</span>
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-black transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] group-hover:scale-x-100"
@@ -266,13 +223,13 @@ export function StudioFooter({
               id="footer-contact-business"
               className="col-span-3 min-[1001px]:col-start-4"
             >
-              <div className="mb-0.5 text-black">{LUSION_GLOBAL_CHROME.footer.businessHeading}</div>
+              <div className="mb-0.5 text-black">{JITHIN_GLOBAL_CHROME.footer.businessHeading}</div>
               <a
                 id="footer-business-link"
-                href={LUSION_GLOBAL_CHROME.footer.businessHref}
+                href={JITHIN_GLOBAL_CHROME.footer.businessHref}
                 className="group relative inline-block pb-1"
               >
-                <span>{LUSION_GLOBAL_CHROME.footer.businessEmail}</span>
+                <span>Email for business</span>
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-black transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] group-hover:scale-x-100"
@@ -309,6 +266,10 @@ export function StudioFooter({
                   id="footer-newsletter-input-field"
                   type="email"
                   name="EMAIL"
+                  required
+                  autoComplete="email"
+                  aria-invalid={status === "error"}
+                  aria-describedby={status !== "idle" ? "footer-newsletter-feedback-message" : undefined}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -356,7 +317,7 @@ export function StudioFooter({
                   role="status"
                   className="mt-2.5 text-sm text-[#1a2ffb]"
                 >
-                  Saved locally (static reconstruction — write hello@lusion.co for studio dispatch).
+                  Your email app should open with a subscription request. Please send it to complete your request.
                 </p>
               )}
             </form>
@@ -372,28 +333,14 @@ export function StudioFooter({
             id="footer-bottom-copyright"
             className="col-span-6 text-[0.95em] max-[1000px]:order-3 min-[1001px]:col-span-6"
           >
-            {LUSION_GLOBAL_CHROME.footer.copyright}
+            {footerCopyright}
           </div>
-
-          <a
-            id="footer-bottom-labs"
-            href={LUSION_GLOBAL_CHROME.footer.labsHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative col-span-6 w-fit pb-0.5 text-[0.95em] max-[1000px]:order-1 min-[1001px]:col-span-3"
-          >
-            <span>{LUSION_GLOBAL_CHROME.footer.labsText}</span>
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-black transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] group-hover:scale-x-100"
-            />
-          </a>
 
           <div
             id="footer-bottom-tagline"
             className="col-span-6 inline-flex items-center gap-1.5 text-[0.95em] max-[1000px]:order-2 min-[1001px]:col-span-3"
           >
-            <span>Built by Lusion with</span>
+            <span>Built by {brandName} with</span>
             <span className="sr-only">❤️</span>
             <svg
               width="14"
@@ -454,12 +401,13 @@ export function StudioFooter({
         </div>
       </footer>
 
-      {/* 2. Bottom Overscroll Next-Page Portal (`#scroll-nav-section`, `#121416` slate) */}
+      {/* Native chapter portal remains readable on touch. Never resize the
+          button's container on focus between pointer-down/up. */}
       <div
         id="scroll-nav-section"
         ref={portalRef}
         data-path={resolvedPortal.targetPath}
-        className="relative z-[32] flex flex-col justify-between overflow-hidden bg-[#121416] px-[var(--base-padding-x)] py-7 text-[clamp(0.875rem,1vw,1.25rem)] text-white max-[812px]:max-h-[116px] max-[812px]:focus-within:max-h-[340px] md:min-h-[428px] md:py-11"
+        className="relative z-[32] flex flex-col justify-between overflow-hidden bg-[#121416] px-[var(--base-padding-x)] py-7 text-[clamp(0.875rem,1vw,1.25rem)] text-white md:min-h-[428px] md:py-11"
       >
         <div id="scroll-nav-content" className="uppercase">
           <div id="scroll-nav-subtitle" className="text-[0.85em] leading-[1.35] text-white/80">
@@ -485,6 +433,8 @@ export function StudioFooter({
             <button
               type="button"
               id="scroll-nav-next"
+              data-next-href={resolvedPortal.targetPath}
+              data-next-label={resolvedPortal.label}
               onClick={navigateNextChapter}
               aria-label={`Next page: ${resolvedPortal.label}`}
               className="flex min-w-[210px] cursor-pointer items-center gap-3 text-[0.85em] leading-none uppercase min-[813px]:w-[22%]"
@@ -499,8 +449,8 @@ export function StudioFooter({
                 <span
                   id="scroll-nav-next-bar-inner"
                   ref={chargeBarRef}
-                  style={{ transform: "scaleX(0.500)" }}
-                  className="block h-full w-full origin-left bg-[#c1ff00] transition-transform duration-150"
+                  style={{ transform: "scaleX(0)" }}
+                  className="block h-full w-full origin-left bg-[#c1ff00]"
                 />
               </span>
               <span id="scroll-nav-next-arrow" aria-hidden="true" className="h-[1.2em] w-[1.2em] shrink-0">
@@ -521,11 +471,11 @@ export function StudioFooter({
             aria-hidden="true"
             className="flex items-center justify-between pt-2 text-white/60 max-[812px]:hidden"
           >
-            <span className="lusion-plus-cross" />
-            <span className="lusion-plus-cross" />
-            <span className="lusion-plus-cross" />
-            <span className="lusion-plus-cross" />
-            <span className="lusion-plus-cross" />
+            <span className="jithin-plus-cross" />
+            <span className="jithin-plus-cross" />
+            <span className="jithin-plus-cross" />
+            <span className="jithin-plus-cross" />
+            <span className="jithin-plus-cross" />
           </div>
         </div>
       </div>

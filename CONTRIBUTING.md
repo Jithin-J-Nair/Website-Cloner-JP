@@ -1,49 +1,53 @@
 # Contributing
 
-Thanks for your interest in improving the **AI Website Cloner Template**! This guide covers how to contribute to the template itself.
+Thanks for improving Website Cloner JP. This repository is a Next.js studio site plus an agent workflow for rebuilding pages you are allowed to copy. Pull requests should improve the site, its checks, the `/clone-website` skill, or the docs.
 
-> **Note:** This repository is a *template*. If you just want to clone a website, don't open a PR here — click **Use this template** to make your own copy and work there (see the [README](README.md#quick-start)). Pull requests should improve the template: the `/clone-website` skill, support for the four documented agents, the scaffold, or the docs.
+## Rules
+
+Maintainers may close a pull request that ignores these rules. Every pull request needs maintainer review before it is merged.
+
+1. Open or claim an issue before any non-trivial pull request. Comment on the issue so it is clear you are working on it. A typo, or an equally small documentation correction, does not need a prior issue.
+2. One focused change per pull request.
+3. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, or `chore:`, with an optional scope. Example: `fix(about): keep the title scale on reverse scroll`.
+4. Branch from `master`. Name the branch `type/short-description`, for example `fix/about-scroll` or `docs/contributing`.
+5. The change must build, lint, and pass the relevant tests on your machine before you open the pull request. Commands are in `package.json`:
+   - `npm run lint`
+   - `npm run typecheck`
+   - `npm run build`
+   - `npm run check` runs those three in order.
+   - Run the `npm run test:*` or `npm run validate:*` script that covers the code you changed. `package.json` defines those scripts individually.
+   - `npm run qa` checks a site that is already running. It reads `QA_BASE_URL`, which defaults to `http://127.0.0.1:3000`.
+6. Do not add a dependency without discussing it in the issue first.
+7. Do not commit secrets, credentials, or personal data.
+8. Do not submit generated or bulk AI-dumped code that you have not reviewed. You are responsible for every line in the pull request.
+9. Fill in the pull request template. Link the issue, for example `Closes #123`, when the pull request finishes that issue.
 
 ## Ways to contribute
 
-- **Improve the `/clone-website` skill** — sharper extraction, better prompts, new behaviors to detect
-- **Improve agent support** — fixes for Claude Code, Codex, Cursor, or OpenCode
-- **Fix bugs** in the Next.js scaffold
-- **Improve documentation** — the README, `AGENTS.md`, or the skill references
-
-Browse the [open issues](https://github.com/JCodesMore/ai-website-cloner-template/issues) for something to pick up. For substantial or potentially breaking changes, consider opening an issue first so we can align on the approach before significant work begins.
+- Fix bugs in the Next.js app, including motion, routes, and the asset route.
+- Improve `.agents/skills/clone-website/` for pages the contributor is allowed to study or rebuild.
+- Keep agent support accurate. Codex, Cursor, and OpenCode read the canonical skill. Claude Code enters through `.claude/commands/clone-website.md`, which must stay a thin bridge to that skill.
+- Improve the README and the other docs in this repository.
 
 ## Development setup
 
-**Prerequisites:** [Node.js](https://nodejs.org/) 24+.
+Node.js `>=20.9.0` is required (`package.json` `engines`). `.nvmrc` and CI use Node.js 24. Use 24 if you want to match CI.
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/ai-website-cloner-template.git
-cd ai-website-cloner-template
+git clone https://github.com/Jithin-J-Nair/Website-Cloner-JP.git
+cd Website-Cloner-JP
 npm ci
+npm run dev
 ```
 
-Before opening a PR, make sure the project is green:
-
-```bash
-npm run check   # lint + typecheck + build
-```
+`.npmrc` sets `legacy-peer-deps=true`. `npm ci` picks that up from the lockfile setup.
 
 ## Source-of-truth files
 
-Project instructions live in `AGENTS.md`. The canonical cloning workflow lives in `.agents/skills/clone-website/` and is read directly by Codex, Cursor, and OpenCode. Claude Code enters through `.claude/commands/clone-website.md`, which must remain a thin bridge rather than a second workflow copy.
+Project instructions for agents live in `AGENTS.md`. The canonical cloning workflow lives in `.agents/skills/clone-website/` and is read directly by Codex, Cursor, and OpenCode. Claude Code enters through `.claude/commands/clone-website.md`, which must remain a thin bridge rather than a second copy of the workflow.
 
 Edit the canonical skill and its references directly. There is no generation or synchronization step.
 
-## Submitting a pull request
-
-1. **Fork** the repo and create a branch off `master` (e.g. `fix/skill-hover-extraction` or `docs/clarify-setup`).
-2. Make your focused change in the appropriate source-of-truth file.
-3. Run `npm run check` and make sure it passes.
-4. Write a clear commit message that describes the change. Prefixes such as `fix:`, `feat:`, or `docs:` are welcome but not required.
-5. Open a PR against `master`, fill out the PR template, and link a relevant issue when one exists (for example, `Closes #123`).
-6. Keep PRs focused — one logical change per PR is much easier to review and merge.
-
 ## Questions
 
-Ask in the [Discord community](https://discord.gg/hrTSX5yTpB) — happy to help you get started.
+Use a GitHub issue template for bugs and feature requests. For a vulnerability, follow [SECURITY.md](SECURITY.md). Do not put vulnerability details in a public issue.

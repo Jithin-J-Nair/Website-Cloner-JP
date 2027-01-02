@@ -23,7 +23,10 @@ const SAFE_MIME_BY_EXT: Readonly<Record<string, string>> = {
   ".webm": "video/webm",
   ".ogg": "audio/ogg",
   ".mp3": "audio/mpeg",
+  ".mpeg": "audio/mpeg",
   ".buf": "application/octet-stream",
+  // HDR matcaps are binary render data, still restricted to the existing manifest.
+  ".exr": "application/octet-stream",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
 };
@@ -59,6 +62,20 @@ function buildHeaders(mime: string, extra: Record<string, string> = {}): Record<
     "Content-Type": mime,
     ...extra,
   };
+}
+
+/** Prompt Forge replaced Oryzo binaries under the same paths; avoid hour-long
+ * stale caches of the retired cork/controller/founder frames. */
+function cacheControlForRelPath(relPath: string): string {
+  if (
+    relPath.startsWith("projects/oryzo_ai/") ||
+    relPath.startsWith("projects/atlas_motion/") ||
+    relPath.startsWith("projects/devin_ai/") ||
+    relPath.startsWith("projects/of_the_oak/")
+  ) {
+    return "public, max-age=0, must-revalidate";
+  }
+  return "public, max-age=3600";
 }
 
 type PathValidationResult =
@@ -260,8 +277,13 @@ async function resolveAssetPayload(
   }
 
   // 2. Optional opt-in local inspection directory (isolated mode used by security test suite)
-  const allowLocalInspection = process.env.LUSION_ALLOW_LOCAL_INSPECTION_ASSETS === "1";
-  const localInspectionDir = process.env.LUSION_LOCAL_REF_ASSETS;
+  // Prefer the portfolio-specific pair; retain the legacy pair for existing
+  // local test setups. Never combine a flag from one pair with the other path.
+  const useJithinInspection = process.env.JITHIN_ALLOW_LOCAL_INSPECTION_ASSETS !== undefined || process.env.JITHIN_LOCAL_REF_ASSETS !== undefined;
+  const allowLocalInspection = (useJithinInspection
+    ? process.env.JITHIN_ALLOW_LOCAL_INSPECTION_ASSETS
+    : process.env.LUSION_ALLOW_LOCAL_INSPECTION_ASSETS) === "1";
+  const localInspectionDir = useJithinInspection ? process.env.JITHIN_LOCAL_REF_ASSETS : process.env.LUSION_LOCAL_REF_ASSETS;
   if (allowLocalInspection && localInspectionDir) {
     const localLookup = await resolveSafeFileInRoot(localInspectionDir, checked.relPath);
     if (localLookup.status === "escape") {
@@ -319,12 +341,13 @@ export async function HEAD(
   }
 
   const size = resolved.kind === "file" ? resolved.size : resolved.buffer.byteLength;
+  const relPath = segments.join("/");
   return new NextResponse(null, {
     status: 200,
     headers: buildHeaders(resolved.mime, {
       "Content-Length": String(size),
       "Accept-Ranges": "bytes",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": cacheControlForRelPath(relPath),
     }),
   });
 }
@@ -334,6 +357,7 @@ export async function GET(
   context: { params: Promise<{ path: string[] }> }
 ): Promise<Response> {
   const { path: segments } = await context.params;
+  const relPath = segments.join("/");
   const resolved = await resolveAssetPayload(request, segments);
   if (resolved.kind === "error") {
     return new NextResponse(resolved.message, {
@@ -347,6 +371,7 @@ export async function GET(
 
   const totalSize = resolved.kind === "file" ? resolved.size : resolved.buffer.byteLength;
   const rangeHeader = request.headers.get("range");
+  const cacheControl = cacheControlForRelPath(relPath);
 
   if (rangeHeader !== null) {
     const parsed = parseByteRange(rangeHeader, totalSize);
@@ -366,7 +391,7 @@ export async function GET(
       "Content-Range": `bytes ${start}-${end}/${totalSize}`,
       "Accept-Ranges": "bytes",
       "Content-Length": String(chunkLength),
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": cacheControl,
     });
 
     if (resolved.kind === "buffer") {
@@ -386,7 +411,7 @@ export async function GET(
   const headers = buildHeaders(resolved.mime, {
     "Content-Length": String(totalSize),
     "Accept-Ranges": "bytes",
-    "Cache-Control": "public, max-age=3600",
+    "Cache-Control": cacheControl,
   });
 
   if (resolved.kind === "buffer") {

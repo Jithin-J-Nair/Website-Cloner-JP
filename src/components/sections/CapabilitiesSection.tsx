@@ -91,11 +91,11 @@ export function CapabilitiesSection() {
                   onMouseEnter={() => {
                     if (capabilityIndex !== idx) {
                       setCapabilityIndex(idx);
-                      soundEngine.playHoverTick();
+                      soundEngine.playHoverBubble();
                     }
                   }}
                   onClick={() => setCapabilityIndex(idx)}
-                  className={`relative overflow-hidden rounded-[28px] border p-7 backdrop-blur-xl transition-all duration-300 md:p-9 ${
+                  className={`ai-card relative overflow-hidden rounded-[28px] border p-7 backdrop-blur-xl transition-all duration-300 md:p-9 ${
                     active
                       ? "border-white/55 bg-[#080d29]/65 shadow-[0_24px_60px_rgba(6,10,36,0.45)]"
                       : "border-white/20 bg-[#080d29]/35 hover:border-white/40"

@@ -5,11 +5,21 @@ import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { acceleratedFall, GOAL_CINEMATIC_SECONDS, homeRenderDpr } from "@/lib/home-motion";
-import { LUSION_HOME } from "@/data/reference";
+import { advanceCinematicProgress, cinematicRenderDpr, GOAL_CINEMATIC_SECONDS } from "@/lib/home-motion";
+import { createGoalReferenceWorlds, createGoalGlassAnimationTextures, goalWorldRatios, goalWhiteFlightState, goalGlassState, sampleGoalBrownian, sampleGoalBrownianPhases, GOAL_WORLD_SCALE } from "./GoalReferenceWorlds";
+import { createGoalReferenceEnd, createGoalReferenceVisor } from "./GoalReferenceEnd";
+import { GoalReferenceBloomPass } from "./GoalReferenceBloomPass";
+import { createGoalReferenceCloneMaterial } from "./GoalReferenceCloneMaterial";
+import { GoalReferenceOverlayPass } from "./GoalReferenceOverlayPass";
+import { glassVertex, glassFragment } from "./GoalReferenceShaders";
+import { solarAcceptance, solarFocalScale, solarOcclusion } from "@/lib/solar-optics";
+import { createGpuFrameTimer } from "@/lib/gpu-frame-timer";
+import { heroTiltFromOrientation, smoothHeroTilt } from "@/lib/home-hero-tilt";
+import { JITHIN_HOME } from "@/data/reference";
 import { useStudioStore } from "@/lib/store";
+import { soundEngine } from "@/lib/audio";
+import { IDLE_JOURNEY } from "@/lib/journey-audio-state";
 import {
   applySuitJointPose,
   blendSuitPose,
@@ -20,34 +30,29 @@ import {
   evaluateEmergenceChoreography,
   evaluateSuitPoseStage,
   loadLicensedAstronautGlb,
-  loadLusionAstronautParts,
-  applyCapturedDualQuaternionSkinning,
+  loadJithinAstronautParts,
   setPortalStencilMask,
   SUIT_POSE_TABLET_FLOAT,
   type LoadedAstronautRig,
   type SuitJointPose,
 } from "@/components/home/AstronautEmergenceAssets";
 import {
-  buildArchitecturalTrussTunnel,
-  buildBlueArchCorridor,
-  buildTunnelGlazing,
-  buildDiamondsAndPopStickers,
-  buildHologramEchoMaterial,
-  buildVisorLedMatrix,
-  createGlassFrameSampler,
   createGoalPlaybackPath,
   evaluateSuitWavePose,
   SUIT_POSE_CORRIDOR_FLY,
   SUIT_POSE_CTA_RELAXED,
-  SUIT_POSE_SHATTER_BREAK,
-  SUIT_POSE_TUMBLE_CURL,
   SUIT_POSE_TUMBLE_SPREAD,
   SUIT_POSE_VISOR_SALUTE,
 } from "@/components/home/GoalDownstreamScenes";
 
 declare global {
   interface Window {
-    __lusionInspector?: {
+    /** Opt-in observation only; submission does not imply GPU completion or presentation. */
+    __goalPipelineProbe?: (renderer: THREE.WebGLRenderer, observation: {
+      authoredAt: number; sceneStartedAt: number; submittedAt: number;
+      virtualScroll: number; glassMatrix: number[] | null; blueMatrix: number[];
+    }) => void;
+    __jithinInspector?: {
       properties?: { hasStarted: boolean };
       scrollManager?: {
         scrollPixel: number;
@@ -65,6 +70,7 @@ declare global {
       };
     };
     __goalAstronautTelemetry?: {
+      pipelineReady: boolean;
       glbLoaded: boolean;
       glbError: string | null;
       qualityTier: "desktop" | "mobile";
@@ -75,6 +81,10 @@ declare global {
       drawCalls: number;
       triangles: number;
       lastFrameMs: number;
+      renderCount: number;
+      resources: { geometries: number; textures: number; programs: number };
+      gpuTiming: { enabled: boolean; lastMs: number | null; phase: string; samples: number; disjoints: number; recent?: { id: number; ms: number; phase: string }[] };
+      solar: { x: number; y: number; facing: number; visibility: number; occlusion: number; focalScale: number };
       emergenceProgress: number;
       portalStencilActive: boolean;
       fallbackVisible: boolean;
@@ -85,14 +95,47 @@ declare global {
         bakedFrame: number;
         astronautMatrix: number[];
         cameraMatrix: number[];
+        cameraFov: number;
+        astronautRootNdc: number[];
+        whiteFlightRatio: number;
+        noisePositionAmplitude: number;
+        glassFrame: number;
+        glassFragmentScale: number;
+        endLoaded: boolean;
+        endDiamondCount: number;
+        endStickerCount: number;
+        endTime: number;
+        visorAtlasReady: boolean;
+        ctaReveal: number;
+        nativeWorldsReady: boolean;
+        worldError: string | null;
+        blackInstances: number;
+        whiteInstances: number;
+        blackOffset: number;
+        bloomTechnique: "source-fft" | "emergence";
+        sceneTargetFormat: "rgba8" | "hdr";
+        cloneReflections: number;
         trussLoaded: boolean;
         shardsLoaded: boolean;
         portalFlash: number;
         flashVisible: boolean;
         corridorTravel: number;
+        corridorVisible: boolean;
+        corridorClipped: boolean;
         glazingLayers: number;
         glassOpacity: number;
-        crackProgress: number;
+        glassRefractionReady: boolean;
+        glassThickness: number;
+        shardDepthWrite: boolean;
+        shardSpread: number;
+        shardSidewallsLoaded: boolean;
+        shardSidewallTriangles: number;
+        vortexIntensity: number;
+        vortexGlassVisible: boolean;
+        vortexGlassLayers: number;
+        vortexGlassEdges: number;
+        shardCount: number;
+        shardFrames: number;
         ringVisible: boolean;
       };
       playback: {
@@ -100,6 +143,8 @@ declare global {
         progress: number; virtualScroll: number; activation: number; end: number; runs: number;
       };
       scrollForEmergence: (u: number) => number;
+      scrollForTunnel: (u: number) => number;
+      scrollForShatter: (u: number) => number;
     };
   }
 }
@@ -138,7 +183,7 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const TITLE_WORD_LINES: ReadonlyArray<ReadonlyArray<string>> = LUSION_HOME.goal.tunnelTitleLines.map(
+const TITLE_WORD_LINES: ReadonlyArray<ReadonlyArray<string>> = JITHIN_HOME.goal.tunnelTitleLines.map(
   (line) => line.trim().split(/\s+/)
 );
 
@@ -165,15 +210,17 @@ export function GoalTunnelSection() {
   const titleLineRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const fallbackPosterRef = useRef<HTMLDivElement | null>(null);
-  const playbackControlsRef = useRef<HTMLDivElement | null>(null);
-  const pausePlaybackRef = useRef<HTMLButtonElement | null>(null);
-  const skipPlaybackRef = useRef<HTMLButtonElement | null>(null);
+  const tiltButtonRef = useRef<HTMLButtonElement | null>(null);
+  const tiltStatusRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const goalEl = goalRef.current;
     const titleHeadingEl = titleHeadingRef.current;
     const copyColEl = copyColRef.current;
     const ribbonSvgEl = ribbonSvgRef.current;
+    const ribbonPaths = ribbonSvgEl ? [...ribbonSvgEl.querySelectorAll<SVGPathElement>("[data-goal-ribbon-path]")] : [];
+    const introParagraphs = copyColEl ? [...copyColEl.querySelectorAll<HTMLElement>(".home-goal-texts-paragraph")] : [];
+    let titleTop = 0, paragraphTops: number[] = [];
     const imgInEl = imgInRef.current;
     const tunnelEl = tunnelRef.current;
     const imgOutEl = imgOutRef.current;
@@ -197,6 +244,23 @@ export function GoalTunnelSection() {
       return;
     }
 
+    const showStaticFallback = () => {
+      goalEl.dataset.staticFallback = "true";
+      document.getElementById("home-end-bottom")?.style.removeProperty("position");
+      document.querySelector<HTMLElement>("#home #end-section")?.style.removeProperty("--home-end-reveal");
+      document.querySelectorAll<HTMLElement>("#home [data-home-end-roll]").forEach(letter => { letter.style.transform = ""; });
+      const contact = document.querySelector<HTMLAnchorElement>("#home #end-section-title-link");
+      if (contact) { contact.style.pointerEvents = "auto"; contact.tabIndex = 0; }
+      if (fallbackPosterRef.current) fallbackPosterRef.current.style.display = "flex";
+      // Never leave a 35-screen empty cinematic when rendering is unavailable.
+      tunnelEl.style.display = "none";
+      overlayEl.style.display = "none";
+      for (const el of [titleHeadingEl, copyColEl, ribbonSvgEl, ...introParagraphs]) {
+        if (el) { el.style.opacity = ""; el.style.transform = ""; }
+      }
+      for (const path of ribbonPaths) path.style.strokeDashoffset = "0";
+    };
+
     let reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -214,12 +278,11 @@ export function GoalTunnelSection() {
         powerPreference: "high-performance",
       });
     } catch {
-      if (fallbackPosterRef.current) {
-        fallbackPosterRef.current.style.display = "flex";
-      }
+      showStaticFallback();
       return;
     }
 
+    const audioJourney = soundEngine.acquireJourney();
     const glRenderer = renderer;
     const glCtx = glRenderer.getContext();
     const dbgExt = glCtx.getExtension("WEBGL_debug_renderer_info");
@@ -229,11 +292,12 @@ export function GoalTunnelSection() {
     const initW = Math.max(2, window.innerWidth);
     const initH = Math.max(2, window.innerHeight);
     const isMobileInit = initW < 820;
-    const initDpr = homeRenderDpr(initW,initH,window.devicePixelRatio || 1);
+    const initDpr = cinematicRenderDpr(initW,initH,window.devicePixelRatio || 1,isSoftwareRenderer,reducedMotion);
 
     glRenderer.setPixelRatio(initDpr);
     glRenderer.setSize(initW, initH, false);
     glRenderer.setClearColor(0x000000, 0);
+    glRenderer.info.autoReset = false; // Count all composer passes, not just its final fullscreen quad.
     glRenderer.outputColorSpace = THREE.SRGBColorSpace;
     glRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     glRenderer.toneMappingExposure = 1.02;
@@ -245,9 +309,10 @@ export function GoalTunnelSection() {
     hostEl.appendChild(glRenderer.domElement);
 
     let unmounted = false;
+    let contextLost = false;
     const disposables: Array<{ dispose: () => void }> = [];
     const track = <T extends { dispose: () => void }>(item: T): T => {
-      if (unmounted) item.dispose();
+      if (unmounted || contextLost) item.dispose();
       else disposables.push(item);
       return item;
     };
@@ -320,190 +385,101 @@ export function GoalTunnelSection() {
       ...earthSystem.materials,
       optics.spaceHaloMat,
       optics.visorFlareMat,
+      // Open-space optical meshes obey the same physical tablet aperture.
+      // Releasing the existing stencil later still permits the open-space effect.
+      optics.chromaticRingMat,
     ];
 
     // -------------------------------------------------------------------------
     // 4. Load captured Lusion astronaut meshes first; the unrelated GLB is last-resort fallback only.
     // -------------------------------------------------------------------------
+    const nativeLightMask = { value: 0 };
+    const nativeDisplayAlpha = { value: 0 };
+    const cloneVisibility = { value: 0 };
     let mainAstro: LoadedAstronautRig | null = null;
     const clones: LoadedAstronautRig[] = [];
-    const visorLed = buildVisorLedMatrix(track);
-    const hologramEchoMat = buildHologramEchoMaterial(track);
+    const visorLed = createGoalReferenceVisor(track);
 
     const glbPromise = forceAssetFailure
       ? Promise.reject(new Error("Simulated astronaut asset failure (?simulateGlbError=1)"))
-      : loadLusionAstronautParts(visorEnvTarget.texture, isMobileInit, track).catch(() =>
+      : loadJithinAstronautParts(visorEnvTarget.texture, isMobileInit, track).catch(() =>
           // The captured Lusion .buf suit parts are authoritative. Keep the legacy GLB only as a
           // last-resort fallback if one of those bundled source assets is unavailable.
           loadLicensedAstronautGlb(visorEnvTarget.texture, isMobileInit, track)
         );
 
     // -------------------------------------------------------------------------
-    // 5. High-Fidelity Single-Draw-Call Downstream Worlds (`Frames 09–20`)
+    // 5. Captured instanced architectural worlds and source-shaped feedback
     // -------------------------------------------------------------------------
-    const corridorEnvironment = track(new THREE.WebGLCubeRenderTarget(isMobileInit ? 64 : 128));
-    const captureCorridorEnvironment = (world: THREE.Group) => {
-      if (unmounted) return;
-      const reflectionScene = new THREE.Scene();
-      reflectionScene.background = new THREE.Color(0x0a104a);
-      reflectionScene.add(new THREE.HemisphereLight(0xe5efff,0x162e9a,1.2));
-      const reflectionKey = new THREE.DirectionalLight(0xffffff,1.1);
-      reflectionKey.position.set(-2,3,4);
-      reflectionScene.add(reflectionKey);
-      const reflected = world.clone(true);
-      reflected.visible = true;
-      reflectionScene.add(reflected);
-      const stencilStates = new Map<THREE.Material,boolean>();
-      reflected.traverse((node) => {
-        if (!(node instanceof THREE.Mesh)) return;
-        for (const mat of Array.isArray(node.material) ? node.material : [node.material]) {
-          if (!stencilStates.has(mat)) stencilStates.set(mat,mat.stencilWrite);
-          mat.stencilWrite = false;
-        }
-      });
-      const cubeCamera = new THREE.CubeCamera(0.1,80,corridorEnvironment);
-      cubeCamera.position.set(0,0,1.5);
-      try { cubeCamera.update(glRenderer,reflectionScene); }
-      finally {
-        for (const [mat,stencilWrite] of stencilStates) mat.stencilWrite = stencilWrite;
-        reflectionScene.clear();
+    const worlds = createGoalReferenceWorlds(track);
+    scene.add(worlds.black, worlds.white, worlds.monitorStencilMask);
+    void worlds.ready.then(() => {
+      if (unmounted || contextLost) return;
+      const state = window.__goalAstronautTelemetry?.sceneState;
+      if (state) {
+        state.nativeWorldsReady = worlds.blackReady && worlds.whiteReady; state.worldError = worlds.error;
+        state.blackInstances = worlds.blackReady ? 552 : 0; state.whiteInstances = worlds.whiteReady ? 32 : 0;
       }
-    };
-    const blueCorridor = buildBlueArchCorridor(track,captureCorridorEnvironment);
-    blueCorridor.group.visible = false;
-    scene.add(blueCorridor.group);
-    scene.add(blueCorridor.monitorStencilMask);
-    // Initial fallback capture; refresh once when authoritative architecture is ready.
-    // No cube renders or PMREM generation occur in the animation loop.
-    captureCorridorEnvironment(blueCorridor.group);
-    const trussSystem = buildArchitecturalTrussTunnel(track, isMobileInit, corridorEnvironment.texture);
-    trussSystem.group.visible = false;
-    scene.add(trussSystem.group);
-    const glazing = buildTunnelGlazing(track, corridorEnvironment.texture, isMobileInit);
-    scene.add(glazing.group);
-    glazing.group.visible = false;
+      if (worlds.error) {
+        console.warn("Goal architecture unavailable", worlds.error); audioJourney.release(); showStaticFallback();
+        if (window.__goalAstronautTelemetry) window.__goalAstronautTelemetry.fallbackVisible = true;
+      } else renderSceneAtScroll(smoothScrollY, (performance.now() - startClock) * .001);
+    });
 
-    // Authentic Lusion pre-calculated 3D glass shards & animation (`Frame 16`).
+    // Native PreUfx: finished display -> glass and emerged astronaut, after bloom.
+    const overlayScene = new THREE.Scene();
+    // The current suit uses PBR materials, unlike the source's self-lit program.
+    // Transfer its illumination as well as its geometry; never leave it black
+    // merely because native foreground ownership changed after the blue flight.
+    const overlayLights = scene.children.filter((object): object is THREE.Light => object instanceof THREE.Light)
+      .map(light => { const copy = light.clone(); overlayScene.add(copy); return { light, copy }; });
+    let glassRefractionReady = false;
+
+    // Captured rigid-body shard transforms are interpolated continuously at each scroll sample.
     let shardsMesh: THREE.Mesh | null = null;
     let numShards = 0;
     let framesPerShard = 0;
 
-    const endDecor = buildDiamondsAndPopStickers(track, isMobileInit);
+    const endDecor = createGoalReferenceEnd(track, isMobileInit);
     endDecor.group.visible = false;
     scene.add(endDecor.group);
 
     // Glass is optional: a failed debris asset must not suppress the astronaut rig.
-    import("@/lib/lusion-buf-loader")
+    const glassPromise = import("@/lib/jithin-buf-loader")
       .then((m) => Promise.all([
-        m.loadLusionBuf("/assets/models/tunnels/broken_glass.buf"),
-        m.loadLusionBuf("/assets/models/tunnels/broken_glass_animation.buf"),
+        m.loadJithinBuf("/assets/models/tunnels/broken_glass.buf"),
+        m.loadJithinBuf("/assets/models/tunnels/broken_glass_animation.buf"),
       ]))
       .then(([bg, bga]) => {
-        if (unmounted) return;
+        if (unmounted || contextLost) return;
 
         const maxPiece = Math.max(...bg.attributes.piece);
         numShards = maxPiece + 1;
         framesPerShard = Math.floor(bga.header.vertexCount / numShards);
         
-        // This is one indexed mesh, not an instanced draw. Preserve normals for the glass shader.
         const geom = track(bg.geometry.clone());
-        geom.setAttribute("aPiece", geom.getAttribute("piece"));
-        geom.computeVertexNormals();
-        const restBounds = new THREE.Box3();
-        const restVertex = new THREE.Vector3();
-        const positions = geom.getAttribute("position");
-        const pieces = geom.getAttribute("piece");
+        const restBounds = new THREE.Box3(), vertex = new THREE.Vector3(), orientation = new THREE.Quaternion();
+        const positions = geom.getAttribute("position"), pieces = geom.getAttribute("piece");
         for (let i = 0; i < positions.count; i++) {
-          const piece = pieces.getX(i);
-          restVertex.fromBufferAttribute(positions, i);
-          restVertex.x += bga.attributes.position[piece * 3];
-          restVertex.y += bga.attributes.position[piece * 3 + 1];
-          restVertex.z += bga.attributes.position[piece * 3 + 2];
-          restBounds.expandByPoint(restVertex);
+          const piece = pieces.getX(i); orientation.fromArray(bga.attributes.orient, piece * 4);
+          vertex.fromBufferAttribute(positions, i).applyQuaternion(orientation);
+          vertex.x += bga.attributes.position[piece * 3]; vertex.y += bga.attributes.position[piece * 3 + 1]; vertex.z += bga.attributes.position[piece * 3 + 2]; restBounds.expandByPoint(vertex);
         }
-
-        const animData = new Float32Array(bga.attributes.position);
-        const animOrient = new Float32Array(bga.attributes.orient);
-        
-        const mat = track(
-          new THREE.ShaderMaterial({
-            defines: { USE_SHARDS: 1 },
-            transparent: true,
-            side: THREE.DoubleSide,
-            depthWrite: false,
-            uniforms: { 
-              uOpacity: { value: 0 },
-              uEnvironment: { value: corridorEnvironment.texture },
-              uFrameData: { value: null }, 
-              uOrientData: { value: null } 
-            },
-            vertexShader: [
-              "attribute float aPiece;",
-              "uniform sampler2D uFrameData;",
-              "uniform sampler2D uOrientData;",
-              "varying vec3 vNormalV;",
-              "varying vec3 vPosV;",
-              "varying vec3 vWorldPos;",
-              "varying vec3 vNormalW;",
-              "vec3 applyQuat(vec3 v, vec4 q) {",
-              "  return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);",
-              "}",
-              "void main() {",
-              "  float p = aPiece;",
-              "  float u = (mod(p, 32.0) + 0.5) / 32.0;",
-              "  float v = (floor(p / 32.0) + 0.5) / 30.0;",
-              "  vec3 center = texture2D(uFrameData, vec2(u, v)).xyz;",
-              "  vec4 q = texture2D(uOrientData, vec2(u, v));",
-              "  vec3 pos = center + applyQuat(position, q);",
-              "  vec4 mv = modelViewMatrix * vec4(pos, 1.0);",
-              "  vPosV = mv.xyz;",
-              "  vWorldPos = (modelMatrix * vec4(pos, 1.0)).xyz;",
-              "  // Inverse-transpose handles the non-uniform monitor aperture scale.",
-              "  vNormalV = normalize(normalMatrix * applyQuat(normal, q));",
-              "  vNormalW = normalize((vec4(vNormalV, 0.0) * viewMatrix).xyz);",
-              "  gl_Position = projectionMatrix * mv;",
-              "}",
-            ].join("\n"),
-            fragmentShader: [
-              "varying vec3 vNormalV;",
-              "varying vec3 vPosV;",
-              "varying vec3 vWorldPos;",
-              "varying vec3 vNormalW;",
-              "uniform float uOpacity;",
-              "uniform samplerCube uEnvironment;",
-              "void main() {",
-              "  vec3 N = normalize(vNormalW) * (gl_FrontFacing ? 1.0 : -1.0);",
-              "  vec3 V = normalize(cameraPosition - vWorldPos);",
-              "  float fres = 0.04 + 0.96 * pow(1.0 - abs(dot(N, V)), 5.0);",
-              "  vec3 reflection = textureCube(uEnvironment, reflect(-V, N)).rgb;",
-              "  vec3 transmission = textureCube(uEnvironment, refract(-V, N, 1.0 / 1.46)).rgb;",
-              "  float spec = pow(max(dot(normalize(vNormalV), normalize(vec3(-0.45, 0.72, 0.55))), 0.0), 28.0);",
-              "  vec3 col = mix(transmission * vec3(0.42, 0.58, 0.94), reflection, 0.24 + fres * 0.70);",
-              "  col += vec3(0.15, 0.38, 0.65) * spec;",
-              "  float alpha = clamp(0.12 + fres * 0.56 + spec * 0.12, 0.0, 0.82) * uOpacity;",
-              "  gl_FragColor = vec4(col, alpha);",
-              "}",
-            ].join("\n"),
-          })
-        );
-        
-        shardsMesh = new THREE.Mesh(geom, mat);
-        shardsMesh.visible = false;
-        shardsMesh.frustumCulled = false;
-        shardsMesh.renderOrder = 12;
-        // The data is 946 items. 32x30 texture is 960 items.
-        const frameData = new Float32Array(32 * 30 * 4);
-        const orientData = new Float32Array(32 * 30 * 4);
-        const texFrame = track(new THREE.DataTexture(frameData, 32, 30, THREE.RGBAFormat, THREE.FloatType));
-        const texOrient = track(new THREE.DataTexture(orientData, 32, 30, THREE.RGBAFormat, THREE.FloatType));
-        texFrame.needsUpdate = true;
-        texOrient.needsUpdate = true;
-        mat.uniforms.uFrameData.value = texFrame;
-        mat.uniforms.uOrientData.value = texOrient;
-        
-        const sampleFrame = createGlassFrameSampler(animData, animOrient, numShards, framesPerShard, frameData, orientData);
-        shardsMesh.userData = { sampleFrame, texFrame, texOrient, framesPerShard, restBounds };
-        scene.add(shardsMesh);
+        // Full captured animation textures: exact frame-major endpoint sampling in
+        // the vertex shader, not a rescaled CPU-spline explosion or extra sidewalls.
+        const atlas = createGoalGlassAnimationTextures(bga, numShards);
+        const texFrame = track(atlas.position), texOrient = track(atlas.orient);
+        const mat = track(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+          uniforms: { u_backgroundTexture: { value: null }, u_resolution: { value: new THREE.Vector2(1, 1) },
+            u_positionTexture: { value: texFrame }, u_orientTexture: { value: texOrient }, u_textureSize: { value: new THREE.Vector2(numShards, framesPerShard) },
+            u_frameFrom: { value: 0 }, u_frameTo: { value: 0 }, u_frameRatio: { value: 0 }, u_fragmentScale: { value: 1 } },
+          vertexShader: glassVertex, fragmentShader: glassFragment,
+        }));
+        shardsMesh = new THREE.Mesh(geom, mat); shardsMesh.visible = false; shardsMesh.frustumCulled = false; shardsMesh.renderOrder = 1000;
+        shardsMesh.userData = { restBounds, shardSpread: 1, sampleFrame(frame: number) {
+          mat.uniforms.u_frameFrom.value = Math.floor(frame); mat.uniforms.u_frameTo.value = Math.min(framesPerShard - 1, Math.floor(frame) + 1); mat.uniforms.u_frameRatio.value = frame % 1;
+        } };
+        overlayScene.add(shardsMesh);
 
       })
       .catch((error: unknown) => {
@@ -512,9 +488,29 @@ export function GoalTunnelSection() {
 
     glbPromise
       .then(({ primary, createClone }) => {
-        if (unmounted) return;
+        if (unmounted || contextLost) return;
         mainAstro = primary;
         portalMaskedMaterials.push(...primary.materials);
+        // Captured rigs share materials; fallback GLB clones may own theirs.
+        // Bridge each material once, never stack shader declarations per clone.
+        const nativeBridgedMaterials = new WeakSet<THREE.Material>();
+        const applyNativeDisplayBridge = (rig: LoadedAstronautRig) => {
+          for (const material of rig.materials) {
+            if (nativeBridgedMaterials.has(material)) continue;
+            nativeBridgedMaterials.add(material);
+            const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
+            material.onBeforeCompile = function(shader, renderer) {
+              compile.call(this, shader, renderer); shader.uniforms.u_goalNativeLightMask = nativeLightMask; shader.uniforms.u_goalDisplayAlpha = nativeDisplayAlpha;
+              shader.fragmentShader = "uniform float u_goalNativeLightMask;uniform float u_goalDisplayAlpha;\n" + shader.fragmentShader;
+              const end = shader.fragmentShader.lastIndexOf("}");
+              shader.fragmentShader = shader.fragmentShader.slice(0, end) +
+                "gl_FragColor.a=mix(mix(gl_FragColor.a,max(0.,dot(gl_FragColor.rgb,vec3(.299,.587,.114))-1.)*.5,u_goalNativeLightMask),1.,u_goalDisplayAlpha);\n" +
+                "gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(max(gl_FragColor.rgb,vec3(0.)),1.)).rgb,u_goalNativeLightMask);\n" + shader.fragmentShader.slice(end);
+            };
+            material.customProgramCacheKey = () => key + "-goal-light-selection-display-v3"; material.needsUpdate = true;
+          }
+        };
+        applyNativeDisplayBridge(primary);
 
         // Attach curved dot-matrix LED emoticon display inside `Head` bone (`Frames 18–20`)
         if (primary.bones.Head) {
@@ -528,18 +524,25 @@ export function GoalTunnelSection() {
         applySuitJointPose(primary, SUIT_POSE_TABLET_FLOAT);
         scene.add(primary.root);
 
-        if (primary.sampleBakedPose) applyCapturedDualQuaternionSkinning(hologramEchoMat);
-        const cloneCount = isMobileInit ? 2 : 4;
+        const cloneCount = 4;
         for (let c = 0; c < cloneCount; c++) {
           const cl = createClone();
-          // Replace heavy PBR clearcoat materials on clones with single lightweight holographic shader!
-          cl.modelRoot.traverse((node) => {
-            if ((node as THREE.Mesh).isMesh) {
-              (node as THREE.Mesh).material = hologramEchoMat;
-              (node as THREE.Mesh).castShadow = false;
-              (node as THREE.Mesh).receiveShadow = false;
-            }
+          // Captured rigs share primary materials: clone the materials before
+          // installing additive tunnel reflections so the main suit is unchanged.
+          const cloneMaterials = new Map<THREE.Material, THREE.Material>();
+          cl.root.traverse(object => {
+            if (!(object instanceof THREE.Mesh)) return;
+            const replace = (original: THREE.Material) => {
+              let material = cloneMaterials.get(original);
+              if (!material) {
+                material = track(createGoalReferenceCloneMaterial(original, worlds.cloneEnvironment, cloneVisibility));
+                cloneMaterials.set(original, material);
+              }
+              return material;
+            };
+            object.material = Array.isArray(object.material) ? object.material.map(replace) : replace(object.material);
           });
+          cl.materials = [...cloneMaterials.values()];
           cl.root.visible = false;
           applySuitJointPose(cl, SUIT_POSE_TUMBLE_SPREAD);
           scene.add(cl.root);
@@ -549,20 +552,20 @@ export function GoalTunnelSection() {
         // Pre-compile all downstream WebGL programs on hardware GPUs so scrolling through
         // `Frames 09 -> 20` incurs zero shader-compilation stalls (skip blocking batch LLVM JIT on software rasterizers).
         if (!isSoftwareRenderer) {
-          const prevTruss = trussSystem.group.visible;
-          const prevBlue = blueCorridor.group.visible;
+          const prevTruss = worlds.black.visible;
+          const prevBlue = worlds.white.visible;
           const prevShards = shardsMesh ? shardsMesh.visible : false;
           const prevDecor = endDecor.group.visible;
           const prevLed = visorLed.mesh.visible;
-          trussSystem.group.visible = true;
-          blueCorridor.group.visible = true;
+          worlds.black.visible = true;
+          worlds.white.visible = true;
           if(shardsMesh) shardsMesh.visible = true;
           endDecor.group.visible = true;
           visorLed.mesh.visible = true;
           if (clones[0]) clones[0].root.visible = true;
           glRenderer.compile(scene, camera);
-          trussSystem.group.visible = prevTruss;
-          blueCorridor.group.visible = prevBlue;
+          worlds.black.visible = prevTruss;
+          worlds.white.visible = prevBlue;
           if(shardsMesh) shardsMesh.visible = prevShards;
           endDecor.group.visible = prevDecor;
           visorLed.mesh.visible = prevLed;
@@ -572,18 +575,17 @@ export function GoalTunnelSection() {
         if (window.__goalAstronautTelemetry) {
           window.__goalAstronautTelemetry.glbLoaded = true;
           window.__goalAstronautTelemetry.glbError = null;
-          window.__goalAstronautTelemetry.fallbackVisible = false;
+          window.__goalAstronautTelemetry.fallbackVisible = Boolean(worlds.error);
         }
         renderSceneAtScroll(smoothScrollY, (performance.now() - startClock) * 0.001);
       })
       .catch((err: unknown) => {
-        if (unmounted) return;
+        if (unmounted || contextLost) return;
         const msg = err instanceof Error ? err.message : "Failed to load astronaut.glb";
         tablet3D.group.visible = false;
         earthSystem.group.visible = false;
-        if (fallbackPosterRef.current) {
-          fallbackPosterRef.current.style.display = "flex";
-        }
+        audioJourney.release();
+        showStaticFallback();
         if (window.__goalAstronautTelemetry) {
           window.__goalAstronautTelemetry.glbLoaded = false;
           window.__goalAstronautTelemetry.glbError = msg;
@@ -593,67 +595,86 @@ export function GoalTunnelSection() {
       });
 
     // -------------------------------------------------------------------------
-    // Desktop Post-Processing (High-Threshold Bloom strictly above suit diffuse luminance!)
+    // Emergence color pipeline + native LDR/float-FFT cinematic bloom on all tiers
     // Stencil buffer preserved (`stencilBuffer: true`) so 3D portal stencil masking works!
     // -------------------------------------------------------------------------
     let composer: EffectComposer | null = null;
     let bloomPass: UnrealBloomPass | null = null;
-    let lensPass: ShaderPass | null = null;
+    let referenceBloom: GoalReferenceBloomPass | null = null;
+    let outputPass: OutputPass | null = null;
 
-    if (!isMobileInit && !isSoftwareRenderer) {
+    const overlayPass = new GoalReferenceOverlayPass(overlayScene, camera, (texture, width, height) => {
+      if (!shardsMesh?.visible) return;
+      const material = shardsMesh.material as THREE.ShaderMaterial;
+      material.uniforms.u_backgroundTexture.value = texture;
+      material.uniforms.u_resolution.value.set(width, height);
+      glassRefractionReady = true;
+    });
+
+    {
       const bufW = Math.max(2, Math.floor(initW * initDpr));
       const bufH = Math.max(2, Math.floor(initH * initDpr));
-      const msaaSamples = glRenderer.capabilities.isWebGL2
+      const msaaSamples = glRenderer.capabilities.isWebGL2 && !isSoftwareRenderer && !isMobileInit
         ? Math.min(4, glRenderer.capabilities.maxSamples)
         : 0;
 
-      const rt = track(
-        new THREE.WebGLRenderTarget(bufW, bufH, {
+      // EffectComposer owns this target and its clone; do not also track/dispose it.
+      const rt = new THREE.WebGLRenderTarget(bufW, bufH, {
           type: THREE.HalfFloatType,
           depthBuffer: true,
           stencilBuffer: true,
           samples: msaaSamples,
           minFilter: THREE.LinearFilter,
           magFilter: THREE.LinearFilter,
-        })
-      );
+        });
       composer = new EffectComposer(glRenderer, rt);
       composer.setPixelRatio(initDpr);
       composer.setSize(initW, initH);
 
       const renderPass = new RenderPass(scene, camera);
+      const renderArchitecture = renderPass.render.bind(renderPass);
+      renderPass.render = (renderer, writeBuffer, readBuffer, deltaTime, maskActive) => {
+        if (!worlds.black.visible) { renderArchitecture(renderer, writeBuffer, readBuffer, deltaTime, maskActive); return; }
+        // Source feedback is captured after LD/HD architecture and before the
+        // foreground astronaut. Copy the resolved scene target instead of drawing
+        // a second 130k-vertex lattice every normal-playback frame.
+        const foreground = [...(mainAstro ? [mainAstro.root] : []), ...clones.map(clone => clone.root)];
+        const visibility = foreground.map(object => object.visible), autoClear = renderer.autoClear;
+        const hasVisibleClones = clones.some(clone => clone.root.visible);
+        try {
+          for (const object of foreground) object.visible = false;
+          renderArchitecture(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+          worlds.captureFeedback(renderer, readBuffer.texture, hasVisibleClones);
+          worlds.black.visible = false;
+          foreground.forEach((object, i) => { object.visible = visibility[i]; });
+          renderer.setRenderTarget(readBuffer); renderer.autoClear = false; renderer.render(scene, camera);
+        } finally {
+          worlds.black.visible = true; foreground.forEach((object, i) => { object.visible = visibility[i]; });
+          renderer.autoClear = autoClear; renderer.setRenderTarget(readBuffer);
+        }
+      };
       composer.addPass(renderPass);
 
       bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.16, 0.46, 1.48);
       composer.addPass(bloomPass);
 
-      // Single bounded spatial lens pass: no history buffer/ghosts on reverse, navigation or pause.
-      // Linear HDR input; OutputPass alone owns tone mapping and output color conversion.
-      lensPass = new ShaderPass({
-        uniforms: { tDiffuse: { value: null }, uAmount: { value: 0 } },
-        vertexShader: `varying vec2 vUv; void main() { vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-        fragmentShader: `
-          uniform sampler2D tDiffuse;
-          uniform float uAmount;
-          varying vec2 vUv;
-          void main() {
-            vec2 ray = vUv-0.5;
-            float edge = dot(ray,ray);
-            vec2 stepUv = ray*uAmount*edge;
-            vec3 col = texture2D(tDiffuse,vUv).rgb * 0.4;
-            col += texture2D(tDiffuse,clamp(vUv-stepUv,0.0,1.0)).rgb * 0.25;
-            col += texture2D(tDiffuse,clamp(vUv-stepUv*2.0,0.0,1.0)).rgb * 0.20;
-            col += texture2D(tDiffuse,clamp(vUv-stepUv*3.0,0.0,1.0)).rgb * 0.15;
-            // Restrained edge dispersion; the central subject remains sharp and achromatic.
-            col.r += (texture2D(tDiffuse,clamp(vUv+stepUv*0.5,0.0,1.0)).r-texture2D(tDiffuse,vUv).r)*0.25;
-            col.b += (texture2D(tDiffuse,clamp(vUv-stepUv*0.5,0.0,1.0)).b-texture2D(tDiffuse,vUv).b)*0.25;
-            gl_FragColor=vec4(max(col,0.0),texture2D(tDiffuse,vUv).a);
-          }`,
-      });
-      composer.addPass(lensPass);
-      const outputPass = new OutputPass();
+      referenceBloom = new GoalReferenceBloomPass(); referenceBloom.enabled = false; composer.addPass(referenceBloom);
+      outputPass = new OutputPass();
       composer.addPass(outputPass);
+      composer.addPass(overlayPass);
     }
+
+    // The captured post chain renders the tunnel scene into RGBA8 before it is
+    // downsampled for feedback and bloom. Emergence retains its HDR target.
+    // Switch only at the phase boundary; reset disposes the old ping-pong pair.
+    const setComposerNativeFormat = (native: boolean) => {
+      if (!composer) return;
+      const type = native ? THREE.UnsignedByteType : THREE.HalfFloatType;
+      if (composer.renderTarget1.texture.type === type) return;
+      const target = composer.renderTarget1.clone();
+      target.texture.type = type;
+      composer.reset(target);
+    };
 
     // -------------------------------------------------------------------------
     // Layout Measurement, Pointer Parallax, & Deterministic Scroll Choreography
@@ -665,13 +686,17 @@ export function GoalTunnelSection() {
     let playbackRuns = 0;
     let playbackTimeOrigin = 0;
     let cinematicTimeOffset = 0;
+    let idleEpoch: number | null = null;
+    let lastEndReveal = -1;
+    const endWords = Array.from(document.querySelectorAll<HTMLElement>("#home [data-home-end-word]"))
+      .map(word => Array.from(word.querySelectorAll<HTMLElement>("[data-home-end-roll]")));
     let frameClock = performance.now();
-    let userPaused = false;
+    let pipelineReady = Boolean(reducedMotion), pipelineWarmed = false;
+    let pipelineWarmPromise: Promise<void> | null = null;
+    let cancelPipelineWarmup = () => {};
+    let restoreWarmCanvas = () => {};
     // Reduced motion avoids involuntary travel entirely: the established scrub remains available.
     // A live preference change also releases playback immediately (handled below).
-    const controls = playbackControlsRef.current;
-    const pauseButton = pausePlaybackRef.current;
-    const skipButton = skipPlaybackRef.current;
     type ScrollDriver = { stop: () => void; start: () => void;
       scrollTo: (y: number, o: { immediate: boolean; force: boolean }) => void };
     const scrollDriver = () => (window as unknown as { __lenis?: ScrollDriver }).__lenis;
@@ -695,16 +720,11 @@ export function GoalTunnelSection() {
       }
       cinematicTimeOffset = (performance.now() - startClock) * 0.001 - (playbackTimeOrigin + playbackProgress * GOAL_CINEMATIC_SECONDS);
       playbackState = "completed";
-      userPaused = false;
-      if (complete && controls?.contains(document.activeElement)) {
-        document.getElementById("end-section-title-link")?.focus({ preventScroll: true });
-      }
-      if (controls) controls.hidden = true;
       // Do not reopen scrolling behind an open navigation/reel overlay.
       const chrome = useStudioStore.getState();
       if (!chrome.menuOpen && !chrome.reelOpen) scrollDriver()?.start();
     };
-    let ownedScrollManager: NonNullable<Window["__lusionInspector"]>["scrollManager"];
+    let ownedScrollManager: NonNullable<Window["__jithinInspector"]>["scrollManager"];
     let targetScrollY = typeof window !== "undefined" ? window.scrollY : 0;
     let smoothScrollY = targetScrollY;
     let lastObservedScrollY = targetScrollY;
@@ -713,11 +733,25 @@ export function GoalTunnelSection() {
     let rafId = 0;
     const startClock = performance.now();
 
+    // Desktop camera is authored and centered. Only an explicitly enabled,
+    // coarse-pointer mobile device can supply relative orientation to this view.
     const pointerTarget = { x: 0, y: 0 };
     const pointerSmooth = { x: 0, y: 0 };
+    const tiltButton = tiltButtonRef.current, tiltStatus = tiltStatusRef.current;
+    const coarsePointer = window.matchMedia("(pointer: coarse)");
+    let tiltEnabled = false, tiltVisible = false;
+    let tiltBaseline: { beta: number; gamma: number; angle: number } | null = null;
+    const clearTilt = () => { tiltBaseline = null; pointerTarget.x = pointerTarget.y = 0; };
+    const tiltSupported = () => window.innerWidth < 820 && coarsePointer.matches && window.isSecureContext && "DeviceOrientationEvent" in window && !reducedMotion;
+    const setTiltControl = (visible: boolean) => {
+      const next = visible && tiltSupported();
+      if (tiltVisible && !next) clearTilt();
+      tiltVisible = next;
+      if (tiltButton) tiltButton.hidden = !next;
+    };
 
     window.__goalAstronautTelemetry = {
-      glbLoaded: false,
+      pipelineReady, glbLoaded: false,
       glbError: null,
       qualityTier: isMobileInit ? "mobile" : "desktop",
       renderWidth: Math.floor(initW * initDpr),
@@ -727,6 +761,10 @@ export function GoalTunnelSection() {
       drawCalls: 0,
       triangles: 0,
       lastFrameMs: 0,
+      renderCount: 0,
+      resources: { geometries: 0, textures: 0, programs: 0 },
+      gpuTiming: { enabled: false, lastMs: null, phase: "", samples: 0, disjoints: 0 },
+      solar: { x: 0, y: 0, facing: 0, visibility: 0, occlusion: 1, focalScale: 1 },
       emergenceProgress: 0,
       portalStencilActive: true,
       fallbackVisible: false,
@@ -734,8 +772,17 @@ export function GoalTunnelSection() {
         tunnelProgress: 0, shatterProgress: 0, waitProgress: 0, bakedFrame: 0,
         astronautMatrix: new Array<number>(16).fill(0),
         cameraMatrix: new Array<number>(16).fill(0),
+        cameraFov: 45, astronautRootNdc: [0, 0, 0], whiteFlightRatio: 0,
+        noisePositionAmplitude: 0, glassFrame: 0, glassFragmentScale: 1,
+        endLoaded: false, endDiamondCount: 0, endStickerCount: 0, endTime: 0, visorAtlasReady: false, ctaReveal: 0,
+        nativeWorldsReady: false, worldError: null, blackInstances: 0, whiteInstances: 0, blackOffset: 0, bloomTechnique: "emergence", sceneTargetFormat: "hdr", cloneReflections: 0,
         trussLoaded: false, shardsLoaded: false, portalFlash: 0, flashVisible: false,
-        corridorTravel: 0, glazingLayers: 0, glassOpacity: 0, crackProgress: 0, ringVisible: false,
+        corridorTravel: 0, corridorVisible: false, corridorClipped: false,
+        glazingLayers: 0, glassOpacity: 0, glassThickness: 0,
+        glassRefractionReady: false, shardDepthWrite: false, shardSpread: 1,
+        shardSidewallsLoaded: false, shardSidewallTriangles: 0,
+        shardCount: 0, shardFrames: 0, vortexIntensity: 0,
+        vortexGlassVisible: false, vortexGlassLayers: 0, vortexGlassEdges: 0, ringVisible: false,
       },
       playback: { state: "armed", progress: 0, virtualScroll: 0, activation: 0, end: 0, runs: 0 },
       scrollForEmergence: (u: number) => {
@@ -743,7 +790,45 @@ export function GoalTunnelSection() {
         const m = metrics!;
         return m.emergenceStart + clamp01(u) * m.emergenceSpan;
       },
+      scrollForTunnel: (u: number) => {
+        if (!metrics) measure();
+        const m = metrics!;
+        return m.tunnelStart + clamp01(u) * m.tunnelSpan;
+      },
+      scrollForShatter: (u: number) => {
+        if (!metrics) measure();
+        const m = metrics!;
+        const start = m.imgOutTop - m.viewportH * 0.55;
+        return start + clamp01(u) * Math.max(1, m.endTop - start);
+      },
     };
+
+    // Explicit opt-in: bounded query ring, asynchronous reads, no GPU waits or normal-mode polling.
+    const profilingContext = new URLSearchParams(window.location.search).get("profileGoal") === "1" ? glRenderer.getContext() : null;
+    const gpuTimer = profilingContext && typeof WebGL2RenderingContext !== "undefined" && profilingContext instanceof WebGL2RenderingContext
+      ? createGpuFrameTimer(profilingContext, (ms, phase) => {
+        const timing = window.__goalAstronautTelemetry?.gpuTiming;
+        if (timing) {
+          timing.lastMs = ms; timing.phase = phase; timing.samples++;
+          // Several queries can finish together. Retain each result for the sampling harness.
+          const recent = timing.recent;
+          if (recent) {
+            const entry = recent[(timing.samples - 1) % recent.length];
+            entry.id = timing.samples; entry.ms = ms; entry.phase = phase;
+          }
+        }
+      }, () => {
+        const timing = window.__goalAstronautTelemetry?.gpuTiming;
+        if (timing) { timing.lastMs = null; timing.disjoints++; }
+      }) : null;
+    if (gpuTimer) {
+      track(gpuTimer);
+      const gpuTiming = window.__goalAstronautTelemetry?.gpuTiming;
+      if (gpuTiming) {
+        gpuTiming.enabled = true;
+        gpuTiming.recent = Array.from({ length: 16 }, () => ({ id: 0, ms: 0, phase: "" }));
+      }
+    }
 
     const docOffsetTop = (el: HTMLElement): number => {
       let top = 0;
@@ -769,7 +854,7 @@ export function GoalTunnelSection() {
       titleWrapEl.style.display = "flex";
       titleWrapEl.style.transform = "translate3d(-50%, -50%, 0) scale(1)";
 
-      const baseFontPx = Math.min(Math.max(21, W * 0.0445), 68);
+      const baseFontPx = parseFloat(getComputedStyle(titleLineRefs.current[0] ?? titleWrapEl).fontSize);
       const baseWordGapPx = baseFontPx * 0.28;
       const lineBaseWidths: number[] = [];
       const lineWordCounts: number[] = TITLE_WORD_LINES.map((w) => w.length);
@@ -792,6 +877,8 @@ export function GoalTunnelSection() {
       // Scroll-invariant layout geometry via DOM offsetParent chain + offsetWidth/offsetHeight!
       const goalTop = docOffsetTop(goalEl);
       const goalHeight = goalEl.offsetHeight;
+      titleTop = titleHeadingEl ? docOffsetTop(titleHeadingEl) : goalTop;
+      paragraphTops = introParagraphs.map(docOffsetTop);
       const imgInLeft = imgInEl.getBoundingClientRect().left;
       const imgInTop = docOffsetTop(imgInEl);
       const imgInWidth = Math.max(1, imgInEl.offsetWidth);
@@ -856,7 +943,7 @@ export function GoalTunnelSection() {
         window.__goalAstronautTelemetry.playback.end = playbackPath(1);
       }
 
-      const dpr = homeRenderDpr(W,H,window.devicePixelRatio || 1);
+      const dpr = cinematicRenderDpr(W,H,window.devicePixelRatio || 1,isSoftwareRenderer,reducedMotion);
       glRenderer.setPixelRatio(dpr);
       glRenderer.setSize(W, H, false);
       camera.aspect = W / H;
@@ -868,6 +955,7 @@ export function GoalTunnelSection() {
         bloomPass.setSize(W, H);
       }
 
+
       if (window.__goalAstronautTelemetry) {
         window.__goalAstronautTelemetry.renderWidth = Math.floor(W * dpr);
         window.__goalAstronautTelemetry.renderHeight = Math.floor(H * dpr);
@@ -877,7 +965,7 @@ export function GoalTunnelSection() {
       const blackTitleFrom = emergenceStart + emergenceSpan * 0.62;
       const blackTitleTo = emergenceEnd;
       const blackTunnelFrom = tunnelStart;
-      const blackTunnelTo = tunnelStart + tunnelSpan * 0.72;
+      const blackTunnelTo = tunnelStart + tunnelSpan * .815;
       const whiteTunnelFrom = blackTunnelTo;
       const whiteTunnelTo = tunnelEnd;
       const astroDropFrom = imgOutTop - H * 0.55;
@@ -885,8 +973,8 @@ export function GoalTunnelSection() {
       const astroWaitFrom = endTop;
       const astroWaitTo = endTop + endHeight;
 
-      window.__lusionInspector = {
-        ...window.__lusionInspector,
+      window.__jithinInspector = {
+        ...window.__jithinInspector,
         properties: { hasStarted: true },
         scrollManager: {
           scrollPixel: sy,
@@ -947,18 +1035,22 @@ export function GoalTunnelSection() {
           },
         },
       };
-      ownedScrollManager = window.__lusionInspector.scrollManager;
+      ownedScrollManager = window.__jithinInspector.scrollManager;
     };
 
     const _sunClip = new THREE.Vector3();
+    const _sunView = new THREE.Vector3();
+    const _sunWorld = new THREE.Vector3();
+    const _solarBlocker = new THREE.Vector3();
+    const _cameraForward = new THREE.Vector3();
     const _rootPosition = new THREE.Vector3();
-    const _outPosition = new THREE.Vector3();
     const _rootOrientation = new THREE.Quaternion();
-    const _outOrientation = new THREE.Quaternion();
-    const _invertedBasis = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.PI);
+    const _noisePosition = new THREE.Vector3();
+    const _noiseRotation = new THREE.Quaternion();
     const _headWorld = new THREE.Vector3();
     const _camLook = new THREE.Vector3();
     const _monitorCenter = new THREE.Vector3();
+    const _glassCenter = new THREE.Vector3();
     const _monitorRotation = new THREE.Quaternion();
     const _screenRotation = new THREE.Quaternion();
     const _zAxis = new THREE.Vector3(0, 0, 1);
@@ -972,18 +1064,22 @@ export function GoalTunnelSection() {
 
       // If GLB load explicitly errored, keep graceful fallback poster visible cleanly
       if (window.__goalAstronautTelemetry?.fallbackVisible) {
+        setTiltControl(false);
         return;
       }
 
       const W = m.viewportW;
       const H = m.viewportH;
 
-      const activeStart = Math.max(0, m.goalTop - H * 0.95);
+      const activeStart = Math.max(0, m.goalTop - H * 1.55);
       // Stay active cleanly until `#footer-section` (`z-[32]`) completely covers the viewport!
       const activeEnd = m.endTop + m.endHeight + H * 1.05;
 
+      setTiltControl(sy >= m.emergenceStart && sy < m.endTop + m.endHeight - H * 0.45 && !blockedByChrome() && docVisible);
       if (sy < activeStart || sy > activeEnd) {
+        audioJourney.update(IDLE_JOURNEY);
         overlayEl.style.visibility = "hidden";
+        document.getElementById("home-end-bottom")?.style.removeProperty("position");
         if (titleHeadingEl) {
           titleHeadingEl.style.transform = "";
           titleHeadingEl.style.opacity = "1";
@@ -996,6 +1092,7 @@ export function GoalTunnelSection() {
           ribbonSvgEl.style.transform = "";
           ribbonSvgEl.style.opacity = "1";
         }
+        for (const path of ribbonPaths) path.style.strokeDashoffset = sy < activeStart && !reducedMotion ? "1" : "0";
         if (lastSurfaceDarkRef.current) {
           lastSurfaceDarkRef.current = false;
           setActiveSurface("ice");
@@ -1004,6 +1101,19 @@ export function GoalTunnelSection() {
       }
       overlayEl.style.visibility = "visible";
 
+      // The captured goal spline is drawn by scroll, before the tablet film.
+      // All editorial poses use this existing scene clock, with a fully visible
+      // static reading state for reduced motion and WebGL failure.
+      const ribbonEnd = Math.max(m.goalTop - H * 0.15, m.emergenceStart - H * 0.22);
+      const ribbonProgress = reducedMotion ? 1 : smoothstep(m.goalTop - H * 1.35, ribbonEnd, sy);
+      for (const path of ribbonPaths) path.style.strokeDashoffset = String(1 - ribbonProgress);
+      goalEl.dataset.ribbonProgress = ribbonProgress.toFixed(4);
+      const titleReveal = reducedMotion ? 1 : smoothstep(titleTop - H * 0.98, titleTop - H * 0.62, sy);
+      introParagraphs.forEach((paragraph, i) => {
+        const p = reducedMotion ? 1 : smoothstep((paragraphTops[i] ?? m.imgInTop) - H * 0.98, (paragraphTops[i] ?? m.imgInTop) - H * 0.72, sy);
+        paragraph.style.opacity = String(p);
+        paragraph.style.transform = `translate3d(0, ${(1-p)*16}px, 0)`;
+      });
       const uEmergence = clamp01((sy - m.emergenceStart) / m.emergenceSpan);
       const tTunnel = clamp01((sy - m.tunnelStart) / m.tunnelSpan);
       const outPullStart = m.imgOutTop - H * (W < 1200 ? 2.55 : 1.42);
@@ -1012,9 +1122,37 @@ export function GoalTunnelSection() {
       const shatterStart = m.imgOutTop - H * 0.55;
       const shatterEnd = m.endTop;
       const tShatter = clamp01((sy - shatterStart) / Math.max(1, shatterEnd - shatterStart));
+      const whiteFlight = goalWhiteFlightState(goalWorldRatios(tTunnel, tShatter).white);
+      const glassState = goalGlassState(tShatter, framesPerShard);
       const tWait = clamp01((sy - m.endTop) / Math.max(1, m.endHeight));
+      if (tShatter < 1) idleEpoch = null;
+      else if (idleEpoch === null) idleEpoch = elapsedSec;
+      const idleSeconds = reducedMotion ? tWait * 2.45 : Math.max(0, elapsedSec - (idleEpoch ?? elapsedSec));
+      const endEl = document.getElementById("end-section");
+      const endReveal = smoothstep(.005, .08, tWait);
+      const endLink = document.getElementById("end-section-title-link");
+      if (endReveal !== lastEndReveal) {
+        endEl?.style.setProperty("--home-end-reveal", String(endReveal));
+        if (endLink) { endLink.style.pointerEvents = endReveal > .75 ? "auto" : "none"; endLink.tabIndex = endReveal > .75 ? 0 : -1; }
+      }
+      // Don't invalidate an off-screen text subtree on every tunnel frame.
+      if (endReveal > 0 || lastEndReveal > 0) endWords.forEach((letters, word) => {
+        const cycle = Math.floor(idleSeconds / 2), phase = idleSeconds % 2;
+        const selected = (cycle * 7 + word * 3) % letters.length;
+        letters.forEach((letter, index) => {
+          const stagger = .15 * (word / 2 + index / Math.max(1, letters.length - 1));
+          const reveal = reducedMotion ? 1 : smoothstep(stagger, stagger + .7, endReveal);
+          const roll = reducedMotion || index !== selected ? 0 : smoothstep(word * .1, word * .1 + .8, phase);
+          letter.style.transform = `translateY(${((1 - reveal - roll) * 50).toFixed(3)}%)`;
+        });
+      });
+      lastEndReveal = endReveal;
       const footerWipingMost = sy > m.endTop + m.endHeight - H * 0.45;
       const endBottomEl = document.getElementById("end-bottom");
+      const endPill = document.getElementById("home-end-bottom");
+      // The reference pill is already pinned during the glass breakthrough;
+      // hand it back to the sticky CTA at arrival without a viewport-position jump.
+      if (endPill) endPill.style.position = tShatter > .18 && tWait <= .001 ? "fixed" : "absolute";
       if (endBottomEl) {
         const footerEnter = smoothstep(
           m.endTop + m.endHeight - H * 0.96,
@@ -1032,22 +1170,22 @@ export function GoalTunnelSection() {
         setActiveSurface(wantDarkHeader ? "void" : "ice");
       }
 
-      if (window.__lusionInspector?.scrollManager) {
-        window.__lusionInspector.scrollManager.scrollPixel = sy;
+      if (window.__jithinInspector?.scrollManager) {
+        window.__jithinInspector.scrollManager.scrollPixel = sy;
       }
 
       const kf = evaluateEmergenceChoreography(uEmergence);
       const inEmergencePhase = sy <= m.emergenceEnd + 1;
 
-      const pxParallax = reducedMotion ? 0 : pointerSmooth.x;
-      const pyParallax = reducedMotion ? 0 : pointerSmooth.y;
+      const pxParallax = reducedMotion || !tiltSupported() ? 0 : pointerSmooth.x;
+      const pyParallax = reducedMotion || !tiltSupported() ? 0 : pointerSmooth.y;
 
       // -----------------------------------------------------------------------
       // A. Camera + True 3D Tablet Bezel + GPU Stencil Portal (`Frames 01 -> 04`)
       // -----------------------------------------------------------------------
       if (inEmergencePhase) {
         const fovNow = m.isMobile ? kf.camFovMobile : kf.camFovDesktop;
-        camera.fov = fovNow;
+        camera.near = .08; camera.far = 180; camera.fov = fovNow;
         camera.aspect = W / H;
         camera.up.set(0, 1, 0);
         camera.position.set(
@@ -1060,23 +1198,22 @@ export function GoalTunnelSection() {
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
       } else {
-        // Dynamic camera FOV + clockwise banking roll in `Frame 15` (`-25.2°`), leveling smoothly into `16`!
-        const inBlueCorridor = tTunnel > 0.81 && tShatter < 0.90 && tWait <= 0.001;
-        const bankRoll = inBlueCorridor
-          ? lerp(-0.44, 0.0, smoothstep(0.05, 0.68, tOutPull)) *
-            smoothstep(0.81, 0.85, tTunnel) * (reducedMotion ? 0.35 : 1.0)
-          : -smoothstep(0.36,0.60,tTunnel) * 0.72 * (1-smoothstep(0.75,0.81,tTunnel)) * (reducedMotion ? 0.15 : 1.0);
-        const vortexFovBoost = smoothstep(0.68, 0.80, tTunnel) * (1 - smoothstep(0.81, 0.85, tTunnel)) * 10;
-        camera.fov = (m.isMobile ? 54 : 45) + vortexFovBoost;
-        camera.aspect = W / H;
-        camera.up.set(Math.sin(bankRoll), Math.cos(bankRoll), 0);
-        camera.position.set(
-          pxParallax * lerp(0.08, 0.06, smoothstep(0, 0.08, tTunnel)),
-          pyParallax * lerp(0.06, 0.05, smoothstep(0, 0.08, tTunnel)), 5.2
-        );
-        camera.lookAt(0, 0, 0);
-        camera.updateProjectionMatrix();
-        camera.updateMatrixWorld();
+        const ratios = goalWorldRatios(tTunnel, tShatter);
+        const offset = tTunnel >= .815 ? 60 * (1 - ratios.white) : Math.sin(ratios.black * 10 + (reducedMotion ? 1 : playing() ? elapsedSec : ratios.black * 10 + ratios.white * 3)) * 7.5 * smoothstep(0, .2, ratios.black);
+        const expectedFov = m.isMobile ? 54 : 45;
+        // Native projection follows the weight-2 blue flight, not the later
+        // weight-1 monitor animation. Keep the approved late CTA adaptation.
+        const frameFraction = lerp(1, m.imgOutHeight / H, whiteFlight.frame);
+        const apertureFov = 2 * Math.atan(Math.tan(expectedFov * Math.PI / 360) / frameFraction) * 180 / Math.PI;
+        // Retain the existing late CTA framing adaptation. The desktop film
+        // does not establish a native mobile FOV of 76 degrees.
+        const baseFov = lerp(apertureFov, m.isMobile ? 76 : 60, smoothstep(.75, 1, tShatter));
+        // Reference dolly compensates distance, not an independently banked camera.
+        const dolly = Math.tan(baseFov * Math.PI / 720) / Math.tan((baseFov + offset) * Math.PI / 720) - 1;
+        camera.near = GOAL_WORLD_SCALE; camera.far = 200 * GOAL_WORLD_SCALE; camera.fov = baseFov; camera.aspect = W / H; camera.up.set(0, 1, 0);
+        camera.position.set(pxParallax * .04, pyParallax * .035, 5.2 + dolly * GOAL_WORLD_SCALE);
+        camera.lookAt(pxParallax * .1, pyParallax * .1, 24 * GOAL_WORLD_SCALE);
+        camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       }
 
       // Pin tablet cleanly once scroll reaches `emergenceStart` (`01 -> 03 -> 04`), while tracking natural
@@ -1121,11 +1258,11 @@ export function GoalTunnelSection() {
         const cssTiltRad = -kf.tabletRot[2];
 
         if (titleHeadingEl) {
-          const ty = pinY - pushSlide * H * 0.24;
+          const ty = pinY - pushSlide * H * 0.24 + (1 - titleReveal) * 24;
           titleHeadingEl.style.transform = `translate3d(0px, ${ty.toFixed(1)}px, 0)`;
           titleHeadingEl.style.opacity = m.isMobile
             ? String(1 - smoothstep(-90, -10, sy - m.emergenceStart))
-            : String(1 - smoothstep(0.06, 0.16, uEmergence));
+            : String(titleReveal * (1 - smoothstep(0.06, 0.16, uEmergence)));
         }
         if (copyColEl) {
           const cxShift = pushSlide * W * (m.isMobile ? 0.14 : 0.145);
@@ -1145,8 +1282,8 @@ export function GoalTunnelSection() {
       } else {
         tablet3D.group.visible = false;
         if (titleHeadingEl) {
-          titleHeadingEl.style.transform = "";
-          titleHeadingEl.style.opacity = sy < m.emergenceStart ? "1" : "0";
+          titleHeadingEl.style.transform = `translate3d(0, ${(1-titleReveal)*24}px, 0)`;
+          titleHeadingEl.style.opacity = sy < m.emergenceStart ? String(titleReveal) : "0";
         }
         if (copyColEl) {
           copyColEl.style.transform = "";
@@ -1165,31 +1302,23 @@ export function GoalTunnelSection() {
       const outBaseY =
         tShatter <= 0.001
           ? lerp(H * 0.5, H * 0.515, tOutPull)
-          : lerp(H * 0.515, -m.imgOutHeight * 0.85, smoothstep(0.85, 0.99, tShatter));
+          : lerp(H * 0.515, -m.imgOutHeight * 0.85, smoothstep(0.80, 0.94, tShatter));
 
       if (portalMaskActive) {
         backdropEl.style.opacity = "0";
-      } else if (tOutPull > 0.02 && tWait <= 0.001) {
-        // Deep indigo surroundings keep the break inside the same blue environment.
-        const blueWall = smoothstep(0.14, 0.55, tOutPull) * (1 - smoothstep(0.84, 0.96, tShatter));
-        const rCh = Math.round(10 * blueWall);
-        const gCh = Math.round(16 * blueWall);
-        const bCh = Math.round(74 * blueWall);
-        backdropEl.style.opacity = "1";
-        backdropEl.style.background = `rgb(${rCh}, ${gCh}, ${bCh})`;
       } else {
         // Pitch-black space across `Frames 05–15` AND throughout `#end-section` (`17 -> 19 -> 18`)!
         backdropEl.style.opacity = "1";
         backdropEl.style.background = "#000000";
       }
 
-      if (tOutPull > 0.02 && tShatter < 0.97 && tWait <= 0.001) {
+      if (tOutPull > 0.02 && tShatter < 0.94 && tWait <= 0.001) {
         const monScale = lerp(2.15, 1.0, smoothstep(0.0, 0.82, tOutPull));
         const monRot = lerp(-0.22, 0.0, smoothstep(0.0, 0.68, tOutPull));
         monitorBezelEl.style.display = "block";
         monitorBezelEl.style.width = `${m.imgOutWidth}px`;
         monitorBezelEl.style.height = `${m.imgOutHeight}px`;
-        monitorBezelEl.style.opacity = String(1 - smoothstep(0.86, 0.97, tShatter));
+        monitorBezelEl.style.opacity = String(1 - smoothstep(0.74, 0.91, tShatter));
         monitorBezelEl.style.transform = `translate3d(${outCenterX - m.imgOutWidth * 0.5}px, ${
           outBaseY - m.imgOutHeight * 0.5
         }px, 0) rotate(${monRot}rad) scale(${monScale})`;
@@ -1197,25 +1326,30 @@ export function GoalTunnelSection() {
         monitorBezelEl.style.display = "none";
       }
 
-      const crackProgress = smoothstep(0.12, 0.34, tShatter);
-      monitorBezelEl.style.setProperty("--goal-crack-opacity", String(crackProgress * (1 - smoothstep(0.52, 0.72, tShatter))));
-      monitorBezelEl.style.setProperty("--goal-crack-dash", String(1 - crackProgress));
-
       // -----------------------------------------------------------------------
       // C. "STEP INTO A NEW WORLD / AND LET YOUR / IMAGINATION RUN WILD" (`Frames 06–08`)
-      //    Smoothly justifies inter-word gaps on each line from natural single-space (`06`)
-      //    out to full `91.2vw` edge-to-edge layout (`08_t09.8s` — 100% inside viewport!),
-      //    passing behind the receding astronaut at `08` so the helmet occludes `"LET"`!
+      //    Retain the existing spread/scale playhead, but cap the inter-word spread.
+      //    Justifying every line to viewport width made the short middle line read
+      //    as three disconnected labels. The source still has natural word groups.
+      //    Late-stage motion amplitudes remain authored, not source measurements.
       // -----------------------------------------------------------------------
-      if (inEmergencePhase && kf.titleOpacity > 0.006) {
+      // Let the typography finish its exit over the first moments of the
+      // tunnel instead of slowing the astronaut and camera to create a hold.
+      const titleTail = !inEmergencePhase && tTunnel < 0.10;
+      const titlePose = titleTail ? evaluateEmergenceChoreography(0.91) : kf;
+      const titleAlpha = titleTail ? 1 - smoothstep(0.015, 0.10, tTunnel) :
+        (uEmergence > 0.91 ? 1 : kf.titleOpacity);
+      const titleVisualScale = titleTail ? titlePose.titleScale + tTunnel * 1.1 :
+        (uEmergence > 0.91 ? evaluateEmergenceChoreography(0.91).titleScale : kf.titleScale);
+      if ((inEmergencePhase || titleTail) && titleAlpha > 0.006) {
         titleWrapEl.style.display = "flex";
         titleWrapEl.style.zIndex = uEmergence > 0.84 ? "6" : "16";
-        titleWrapEl.style.opacity = String(kf.titleOpacity);
-        titleWrapEl.style.transform = `translate3d(-50%, -50%, 0) scale(${kf.titleScale.toFixed(4)})`;
+        titleWrapEl.style.opacity = String(titleAlpha);
+        titleWrapEl.style.transform = `translate3d(-50%, -50%, 0) scale(${titleVisualScale.toFixed(4)})`;
 
         // Target full-width justified span on each line (`91.2vw` divided by `titleScale` so visual outer margin stays ~4.4%!)
         const targetVisualWidth = W * (m.isMobile ? 0.92 : 0.912);
-        const targetUnscaledWidth = targetVisualWidth / Math.max(0.5, kf.titleScale);
+        const targetUnscaledWidth = targetVisualWidth / Math.max(0.5, titleVisualScale);
 
         for (let i = 0; i < m.lineWordCounts.length; i++) {
           const lineEl = titleLineRefs.current[i];
@@ -1223,10 +1357,10 @@ export function GoalTunnelSection() {
           const kWords = m.lineWordCounts[i];
           const baseW = m.lineBaseWidths[i];
           const maxExtraPerGap =
-            kWords > 1 ? Math.max(0, (targetUnscaledWidth - baseW) / (kWords - 1)) : 0;
-          const gapPx = m.baseWordGapPx + kf.titleSpread * maxExtraPerGap;
+            kWords > 1 ? Math.min(m.baseWordGapPx * 0.65, Math.max(0, (targetUnscaledWidth - baseW) / (kWords - 1))) : 0;
+          const gapPx = m.baseWordGapPx + titlePose.titleSpread * maxExtraPerGap;
           lineEl.style.columnGap = `${gapPx.toFixed(2)}px`;
-          lineEl.style.letterSpacing = `${kf.titleLetterSpacingEm.toFixed(4)}em`;
+          lineEl.style.letterSpacing = `${titlePose.titleLetterSpacingEm.toFixed(4)}em`;
         }
       } else {
         titleWrapEl.style.display = "none";
@@ -1279,65 +1413,38 @@ export function GoalTunnelSection() {
       }
 
       // Source-driven open spectral arcs during emergence only, never a filled tunnel halo.
-      const ringVis = inEmergencePhase ? kf.ringFlare * 0.30 : 0;
+      const ringVis = inEmergencePhase ? Math.max(kf.ringFlare * 0.50, kf.sunFlare * 0.12) : 0;
       optics.chromaticRingMesh.visible = ringVis > 0.002;
       if (optics.chromaticRingMesh.visible) {
-        _sunClip.copy(sunKeyLight.position).project(camera);
-        optics.chromaticRingMat.uniforms.uSource.value.set(_sunClip.x*0.5+0.5,_sunClip.y*0.5+0.5);
         optics.chromaticRingMat.uniforms.uResolution.value.set(glRenderer.domElement.width,glRenderer.domElement.height);
         optics.chromaticRingMat.uniforms.uOpacity.value = ringVis;
         optics.chromaticRingMat.uniforms.uAspect.value = W / H;
+        optics.chromaticRingMat.uniforms.uFocalScale.value = solarFocalScale(camera.fov);
         // Height-normalized shader coordinates: fit the two arcs to portrait width too.
         optics.chromaticRingMat.uniforms.uRadius.value = m.isMobile ? Math.min(0.64, 0.45 * W / H) : 0.72;
         optics.chromaticRingMat.uniforms.uTime.value = reducedMotion ? 0 : elapsedSec;
       }
 
-      // 1. Downstream Instanced GPU-Twisted Architectural Truss & Vortex (`Frames 09 -> 14`)
-      const blackIn = !inEmergencePhase ? smoothstep(0.065, 0.135, tTunnel) : 0;
-      const blackOut = 1 - smoothstep(0.80, 0.845, tTunnel);
-      const blackVis = blackIn * blackOut;
-      glazing.update(tTunnel, blackVis, reducedMotion);
-
-      // Seamless white-lavender portal flash bridging `Frame 14 -> Frame 15` (`tTunnel ~ 0.82`)
-      const portalFlash =
-        !inEmergencePhase
-          ? smoothstep(0.785, 0.822, tTunnel) * (1 - smoothstep(0.822, 0.865, tTunnel))
-          : 0;
-      // The veil outlives the opaque shaft. Hiding its parent at blackOut's endpoint
-      // used to cut a still-bright transition flash off halfway through its fade.
-      trussSystem.group.visible = blackVis > 0.005 || portalFlash > 0.001;
-      trussSystem.flashVeilMat.uniforms.uFlash.value = portalFlash;
-
-      if (trussSystem.group.visible) {
-        const uPhase = clamp01((tTunnel - 0.10) / 0.68);
-        const twistAmt = reducedMotion
-          ? smoothstep(0.46, 0.78, tTunnel) * 0.14
-          : smoothstep(0.46, 0.62, tTunnel) * 0.092 + smoothstep(0.64, 0.79, tTunnel) * 0.145;
-        const vortexPinch = smoothstep(0.67, 0.76, tTunnel);
-        trussSystem.tunnelMaterial.uniforms.uOpacity.value = blackVis;
-        trussSystem.tunnelMaterial.uniforms.uPhase.value = uPhase;
-        trussSystem.tunnelMaterial.uniforms.uTwist.value = twistAmt;
-        trussSystem.tunnelMaterial.uniforms.uVortexPinch.value = vortexPinch;
-        trussSystem.tunnelMaterial.uniforms.uTravelZ.value = acceleratedFall(tTunnel) * 44;
-        const pinkVortexGlow = smoothstep(0.69, 0.755, tTunnel);
-        trussSystem.vortexCoreMat.uniforms.uMode.value = smoothstep(0.66, 0.71, tTunnel);
-        trussSystem.vortexCoreMat.uniforms.uIntensity.value =
-          pinkVortexGlow * blackVis;
-        if (bloomPass) {
-          bloomPass.strength = lerp(0.16, 0.34, smoothstep(0.68, 0.76, tTunnel));
-        }
-      } else if (bloomPass) {
-        bloomPass.strength = 0.16;
+      // Source architectural worlds: native grid instances and stereographic
+      // folding; the blue world is the captured base/wall with 4D cellular bands.
+      const nativeRatios = worlds.update(tTunnel, tShatter, reducedMotion ? 1 : elapsedSec, Boolean(reducedMotion));
+      worlds.blackUniforms.u_resolution.value.set(glRenderer.domElement.width, glRenderer.domElement.height);
+      const portalFlash = !inEmergencePhase ? smoothstep(.795, .815, tTunnel) * (1 - smoothstep(.815, .84, tTunnel)) : 0;
+      const clipToMonitor = worlds.white.visible && tOutPull > .02;
+      worlds.setMonitorClip(clipToMonitor); worlds.monitorStencilMask.visible = clipToMonitor;
+      nativeLightMask.value = inEmergencePhase ? 0 : 1;
+      if (referenceBloom) {
+        referenceBloom.enabled = !inEmergencePhase;
+        referenceBloom.amount = tTunnel < .815 ? 6 : tShatter < 1 ? whiteFlight.bloom : lerp(0, 20, clamp01(tWait / .1));
+        referenceBloom.saturation = tTunnel < .815 ? lerp(1, 3, clamp01(nativeRatios.black / .7)) : 1;
+        referenceBloom.haloStrength = tTunnel < .815 ? lerp(.15 + .25 * smoothstep(.2, .4, nativeRatios.black), .08, smoothstep(.65, .75, nativeRatios.black)) : 0;
       }
-
-      // 2. Downstream Royal-Blue Arch & White-Ring Corridor (`Frames 15 & 16`)
-      const whiteIn = !inEmergencePhase ? smoothstep(0.815, 0.85, tTunnel) : 0;
-      const whiteOut = 1 - smoothstep(0.86, 0.96, tShatter);
-      const whiteVis = whiteIn * whiteOut * (tWait > 0.001 ? 0 : 1);
-      blueCorridor.group.visible = whiteVis > 0.008;
-      const clipToMonitor = blueCorridor.group.visible && tOutPull > 0.02;
-      blueCorridor.setMonitorClip(clipToMonitor);
-      blueCorridor.monitorStencilMask.visible = clipToMonitor;
+      if (outputPass) outputPass.enabled = inEmergencePhase;
+      if (bloomPass) {
+        bloomPass.enabled = inEmergencePhase;
+        bloomPass.strength = inEmergencePhase ? .16 : tTunnel < .815 ? lerp(.6, 1.15, nativeRatios.transform) : .48;
+        bloomPass.radius = .52; bloomPass.threshold = inEmergencePhase ? 1.48 : .75;
+      }
 
       // One camera-space aperture for both the stencil and the glass burst. Account for
       // camera banking, CSS monitor rotation, aspect ratio and the actual inner border.
@@ -1355,53 +1462,47 @@ export function GoalTunnelSection() {
       _screenRotation.setFromAxisAngle(_zAxis, -monRot);
       _monitorRotation.copy(camera.quaternion).multiply(_screenRotation);
 
-      if (blueCorridor.group.visible) {
-        const blueFlight = smoothstep(0.815, 0.995, tTunnel);
-        blueCorridor.travelGroup.position.z = 22 * Math.pow(blueFlight, 1.6);
-        blueCorridor.wallTexture.offset.y = reducedMotion ? 0 : -blueFlight * 0.42;
+      if (worlds.white.visible) {
+        // The native walls deform in the vertex shader, not by moving a row of rings.
         if (clipToMonitor) {
-          blueCorridor.monitorStencilMask.position.copy(_monitorCenter);
-          blueCorridor.monitorStencilMask.quaternion.copy(_monitorRotation);
-          blueCorridor.monitorStencilMask.scale.set(monWorldW, monWorldH, 1);
+          worlds.monitorStencilMask.position.copy(_monitorCenter); worlds.monitorStencilMask.quaternion.copy(_monitorRotation);
+          worlds.monitorStencilMask.scale.set(monWorldW, monWorldH, 1);
         }
-
-        const monShrink =
-          tOutPull > 0.01 ? lerp(1.0, m.isMobile ? 0.62 : 0.84, smoothstep(0.0, 0.82, tOutPull)) : 1.0;
-        const tunnelShiftY =
-          tOutPull > 0.01 ? ((H * 0.5 - outBaseY) / H) * 4.3 : 0;
-        blueCorridor.group.scale.set(monShrink * (m.isMobile ? 0.90 : 1.08), monShrink * 0.95, monShrink);
-        blueCorridor.group.position.set(0, tunnelShiftY, -2.2 * smoothstep(0.0, 0.08, tOutPull));
-        blueCorridor.endGlowMat.uniforms.uOpacity.value = whiteVis;
+        worlds.white.scale.setScalar(GOAL_WORLD_SCALE);
       }
-
-      // 3. Authentic Plate-Glass Shatter Burst (`Frame 16`)
       if (shardsMesh) {
-        const shardVis = smoothstep(0.30, 0.40, tShatter) * (1 - smoothstep(0.85, 0.97, tShatter)) * (tWait > 0.001 ? 0 : 1);
-        shardsMesh.visible = shardVis > 0.005;
+        shardsMesh.visible = glassState.visible && tWait <= .001;
         if (shardsMesh.visible) {
-          const mat = shardsMesh.material as THREE.ShaderMaterial;
-          mat.uniforms.uOpacity.value = shardVis;
-          
-          const burst = acceleratedFall(clamp01((tShatter-0.32)/0.52));
-          const { sampleFrame, texFrame, texOrient, framesPerShard } = shardsMesh.userData;
-          sampleFrame(clamp01(burst) * (framesPerShard - 1));
+          const material = shardsMesh.material as THREE.ShaderMaterial;
+          // Source sine-out rigid trajectories persist through the drop; fragments
+          // shrink only in the last quarter rather than vanishing after .42.
+          shardsMesh.userData.sampleFrame(glassState.frame);
+          material.uniforms.u_fragmentScale.value = glassState.fragmentScale;
           const bounds = shardsMesh.userData.restBounds as THREE.Box3;
-          const scaleX = monWorldW / (bounds.max.x - bounds.min.x);
-          const scaleY = monWorldH / (bounds.max.y - bounds.min.y);
-          shardsMesh.position.copy(_monitorCenter);
-          shardsMesh.quaternion.copy(_monitorRotation);
-          shardsMesh.scale.set(scaleX, scaleY, Math.min(scaleX, scaleY));
-          texFrame.needsUpdate = true;
-          texOrient.needsUpdate = true;
+          // Native EndCameraDepthToFrame = 2, in the same .208 world scale.
+          // Sharing the world-z=0 stencil plane stretches the rigid trajectories
+          // across five world units instead of placing the glass near the camera.
+          const depth = 2 * GOAL_WORLD_SCALE;
+          const glassWorldH = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          _glassCenter.set((outCenterX / W * 2 - 1) * glassWorldH * camera.aspect / 2,
+            (1 - outBaseY / H * 2) * glassWorldH / 2, -depth).applyMatrix4(camera.matrixWorld);
+          const scale = monWorldH * depth / camera.position.z / (bounds.max.y - bounds.min.y);
+          shardsMesh.position.copy(_glassCenter); shardsMesh.quaternion.copy(_monitorRotation); shardsMesh.scale.setScalar(scale);
         }
       }
 
-      // 4. Faceted Glass Diamonds + Star Flares + 18 Die-Cut Pop-Art Stickers (`Frames 17–20`)
-      const waitVis = smoothstep(0.92, 0.99, tShatter);
-      endDecor.group.visible = waitVis > 0.01;
-      if (endDecor.group.visible) {
-        endDecor.update(elapsedSec, tWait * 0.85, Boolean(reducedMotion), pxParallax, pyParallax);
-      }
+      // Audio receives the SAME evaluated coordinates/visibility as this render.
+      // No sources/filters are allocated here; the engine coalesces control work.
+      audioJourney.update({
+        active: true, title: sy < m.emergenceStart, emergence: inEmergencePhase,
+        tunnel: tTunnel, drop: tShatter, wait: tWait,
+        fractureVisible: Boolean(shardsMesh?.visible),
+        paused: playbackState === "paused" || blockedByChrome() || !docVisible,
+      });
+
+      // Reference gems/stickers grow during the first fifth of the wait range,
+      // rise through the viewport and wrap independently. No emissive sticker glow.
+      endDecor.update(8 + idleSeconds, tWait, W / H);
 
       // -----------------------------------------------------------------------
       // E. Licensed Rigged Astronaut Choreography + Visor Reflection + LED Emoticon
@@ -1417,7 +1518,6 @@ export function GoalTunnelSection() {
         let rz = 0;
         let visorFlareAmt = 0;
         let ledVisorOpacity = 0;
-        let ledVisorSmile = 1;
 
         // Crossfade curved Earth cloud reflection inside visor (`detail_01`: 1.0 -> `detail_04/05`: 0.0!)
         mainAstro.visorEarthUniform.value = earthVis;
@@ -1450,62 +1550,11 @@ export function GoalTunnelSection() {
           ay += Math.sin(elapsedSec * 0.65) * 0.014 * driftAmp;
 
           visorFlareAmt = kf.sunFlare;
-        } else if (tOutPull <= 0.001) {
-          // Downstream Tunnel Flight (`Frames 09 -> 15`):
-          // - `09` (`tTunnel ~ 0.036`): tiny rear T-pose at `(0, 0)` inside rainbow halo
-          // - `10..13` (`tTunnel ~ 0.14..0.64`): curled & inverted zero-G tumble down truss shaft
-          // - `14` (`tTunnel ~ 0.75`): pulled deep into glowing pink-white vortex core
-          // - `15` (`tTunnel ~ 0.93`): crisp front-facing head-on dive down royal-blue arch corridor!
-          const inBlueDive = smoothstep(0.81, 0.86, tTunnel);
-          const intoCurl = smoothstep(0.08, 0.16, tTunnel);
-          const midInvert =
-            smoothstep(0.24, 0.31, tTunnel) * (1 - smoothstep(0.34, 0.40, tTunnel));
-          const vortexShrink = smoothstep(0.66, 0.78, tTunnel) * (1 - inBlueDive);
-
-          const trussPose = blendSuitPose(
-            blendSuitPose(SUIT_POSE_TUMBLE_SPREAD, SUIT_POSE_TUMBLE_CURL, intoCurl),
-            SUIT_POSE_TUMBLE_SPREAD,
-            midInvert
-          );
-          jointPose = blendSuitPose(trussPose, SUIT_POSE_CORRIDOR_FLY, inBlueDive);
-
-          const entry = smoothstep(0.0, 0.08, tTunnel);
-          const entryPos = m.isMobile ? kf.astroPosMobile : kf.astroPosDesktop;
-          ax = lerp(entryPos[0], lerp(0.0, 0.04, inBlueDive), entry);
-          ay = lerp(entryPos[1], lerp(0.0, -0.02, inBlueDive), entry);
-          az = lerp(entryPos[2], lerp(-1.12 - vortexShrink * 4.2, -3.75, inBlueDive), entry);
-
-          const trussRy = lerp(Math.PI, Math.PI * 1.45, intoCurl);
-          const trussRz = intoCurl * (-1.15 - tTunnel * 3.1);
-          rx = lerp(kf.astroRot[0] - pyParallax * 0.045, lerp(0.18, 0.24, inBlueDive), entry);
-          ry = lerp(kf.astroRot[1] + pxParallax * 0.065, lerp(trussRy, Math.PI * 2 + 0.14, inBlueDive), entry);
-          rz = lerp(kf.astroRot[2], lerp(trussRz, -Math.PI * 2 - 0.28, inBlueDive), entry);
-          aScale = lerp(kf.astroScale, lerp(
-            lerp(0.62, 0.58, intoCurl) * (1 - vortexShrink * 0.60),
-            0.38,
-            inBlueDive
-          ), entry);
-          visorFlareAmt = 0;
         } else if (sy <= m.endTop) {
-          // `Frame 16` (`16-monitor-glass-shatter`) -> `Frame 17` (`17-astronaut-stickers-wait`):
-          // Astronaut bursts forward through the Studio Display screen with BOTH ARMS RAISED
-          // (`SUIT_POSE_SHATTER_BREAK`) and settles smoothly into visor salute (`SUIT_POSE_VISOR_SALUTE`)!
-          const burst = smoothstep(0.14, 0.62, tShatter);
-          const settleSalute = smoothstep(0.84, 1.0, tShatter);
-          jointPose = blendSuitPose(
-            blendSuitPose(SUIT_POSE_CORRIDOR_FLY, SUIT_POSE_SHATTER_BREAK, burst),
-            SUIT_POSE_VISOR_SALUTE,
-            settleSalute
-          );
-          ax = lerp(0.04, pxParallax * 0.05, burst);
-          const gravityDrop = acceleratedFall(clamp01((tShatter-0.14)/0.70));
-          ay = lerp(-0.02,m.isMobile ? -0.18 : -0.32,gravityDrop);
-          az = lerp(-3.75, m.isMobile ? 0.68 : 1.72, burst);
-          az = lerp(az, m.isMobile ? 1.24 : 2.66, settleSalute);
-          rx = lerp(0.24, -pyParallax * 0.04, burst);
-          ry = lerp(0.14, pxParallax * 0.07, burst);
-          rz = lerp(-0.28, 0.0, burst);
-          aScale = lerp(0.38, 1.0, burst);
+          // Captured root and bone palettes below own the downstream flight.
+          jointPose = SUIT_POSE_CORRIDOR_FLY; ax = 0; ay = 0; az = 0;
+          rx = ry = rz = 0; aScale = GOAL_WORLD_SCALE;
+          visorFlareAmt = 0;
         } else {
           // `#end-section` & `#footer-section` White Wipe (`Frames 17 -> 18 -> 19 -> 20`):
           // Exact Lusion medium-full portrait framing (`az = 2.66, ay = -0.32`), curved LED dot-matrix
@@ -1529,8 +1578,7 @@ export function GoalTunnelSection() {
           rz = 0;
           aScale = 1.0;
 
-          ledVisorOpacity = smoothstep(0.13, 0.24, tWait);
-          ledVisorSmile = smoothstep(0.22, 0.36, tWait);
+          ledVisorOpacity = smoothstep(0, .06, tWait);
         }
 
         if (!reducedMotion && inEmergencePhase && uEmergence > 0.32) {
@@ -1549,59 +1597,65 @@ export function GoalTunnelSection() {
           };
         }
 
-        if (!inEmergencePhase && !reducedMotion) {
-          const blueDrift = smoothstep(0.85, 0.98, tTunnel) * (1 - smoothstep(0.14, 0.62, tShatter));
-          az += blueDrift * 0.28;
-          ay += Math.sin(blueDrift * Math.PI * 2) * 0.025;
-          rx += Math.sin(blueDrift * Math.PI * 2) * 0.035;
-        }
         applySuitJointPose(mainAstro, jointPose);
-        // Captured parts have deformation palettes, not the legacy GLB's named joints.
-        // Sample all clips from the shared virtual coordinate, never a competing animation mixer.
-        const bakedFrame = tWait > 0
-          ? lerp(139, 287, tWait)
-          : tShatter > 0
-            ? lerp(89, 139, tShatter)
-            : 89 * clamp01((sy - m.tunnelStart) / Math.max(1, shatterStart - m.tunnelStart));
-        mainAstro.sampleBakedPose?.(bakedFrame, inEmergencePhase ? 0 : smoothstep(0, 0.08, tTunnel));
+        const motionTime = nativeRatios.black * 10 + nativeRatios.white * 3;
+        // The captured rig has model-space deformation bones rather than the
+        // legacy named joints: at zero influence it is a static bind pose.
+        // Sample the actual float cycle in the tablet and blend naturally into
+        // the downstream timeline, including under reduced motion (still frame).
+        const openingFrame = reducedMotion ? 0 : 44 * (1 - Math.cos(elapsedSec * 0.48));
+        const openingHandoff = smoothstep(.78, 1, uEmergence);
+        const loopFrame = (motionTime * 30 * .75) % 89;
+        const poseFrame = inEmergencePhase ? lerp(openingFrame, loopFrame, openingHandoff) : loopFrame;
+        const idleFrame = 140 + (tShatter < 1 ? Math.max(0, tShatter - .9) * 60 : 6 + idleSeconds * 60) % 147;
+        const bakedFrame = tShatter < .5 ? loopFrame : idleFrame;
+        const transitionFrame = lerp(90, 139, clamp01((tOutPull + tShatter - .9) / 1.1) ** 4);
+        const transitionWeight = clamp01(tShatter / .1) * (1 - clamp01((tShatter - .9) / .1));
+        // During the landing, the captured full-body blend pulls the hands
+        // together. Keep the arms on the earlier open landing gesture, then
+        // return smoothly to the unmodified standing animation.
+        const landingArmWeight = smoothstep(.55, .65, tShatter) * (1 - smoothstep(.99, 1, tShatter));
+        const landingArmFrame = lerp(lerp(105, 115, smoothstep(.55, .88, tShatter)), 140, smoothstep(.88, .98, tShatter));
+        mainAstro.sampleBakedPose?.(inEmergencePhase ? poseFrame : bakedFrame, 1, transitionFrame, transitionWeight, landingArmFrame, landingArmWeight);
         if (window.__goalAstronautTelemetry) {
           window.__goalAstronautTelemetry.sceneState.bakedFrame = bakedFrame;
         }
-        if (mainAstro.sampleBakedPose) visorLed.mesh.position.copy(mainAstro.visorAnchorLocal);
+        if (mainAstro.sampleBakedPose) {
+          visorLed.mesh.position.copy(mainAstro.visorAnchorLocal);
+          if (mainAstro.visorOrientationLocal) visorLed.mesh.quaternion.copy(mainAstro.visorOrientationLocal);
+        }
         mainAstro.root.position.set(ax, ay, az);
         mainAstro.root.rotation.set(rx, ry, rz);
         if (!inEmergencePhase && mainAstro.sampleCapturedRoot) {
-          // Source root attitude, not a second Euler tumble on top of the bone palette.
-          // Phase mapping/basis are calibrated to our camera; the source timing is not available.
-          mainAstro.sampleCapturedRoot("in",clamp01(tTunnel/0.80)*99,_rootPosition,_rootOrientation);
-          _rootOrientation.multiply(_invertedBasis);
-          const blue = smoothstep(0.80,0.86,tTunnel);
-          if (blue > 0) {
-            const flightFrame = lerp(0,36,smoothstep(0.815,1,tTunnel));
-            const frame = lerp(flightFrame,99,smoothstep(0,0.84,tShatter));
-            mainAstro.sampleCapturedRoot("out",frame,_outPosition,_outOrientation);
-            _rootOrientation.slerp(_outOrientation,blue);
-            _rootPosition.lerp(_outPosition,blue);
+          const whiteActive = tTunnel >= .815;
+          const frame = whiteActive ? (nativeRatios.white < 1 ? nativeRatios.white * 79 : 79 + tShatter * 20) : 99;
+          mainAstro.sampleCapturedRoot(whiteActive ? "out" : "in", frame, _rootPosition, _rootOrientation);
+          if (whiteActive) {
+            sampleGoalBrownianPhases(whiteFlight.positionPhase, whiteFlight.rotationPhase, 0,
+              whiteFlight.positionAmplitude, whiteFlight.rotationAmplitude, _noisePosition, _noiseRotation);
+          } else {
+            // Preserve the approved black flight while carrying its terminal
+            // noise phases continuously into the reference's blue-flight fade.
+            sampleGoalBrownian(motionTime, 0, 5 * nativeRatios.black, 60 * nativeRatios.black,
+              .2 + .5 * nativeRatios.black, .15, _noisePosition, _noiseRotation);
           }
-          const weight = smoothstep(0.04,0.12,tTunnel) * (1-smoothstep(0.78,0.95,tShatter)) * (1-smoothstep(0,0.02,tWait));
-          mainAstro.root.quaternion.slerp(_rootOrientation,weight);
-          mainAstro.root.position.x += _rootPosition.x * 0.8 * weight;
-          mainAstro.root.position.y += _rootPosition.y * 0.18 * weight;
+          _noisePosition.applyQuaternion(_rootOrientation);
+          _rootPosition.add(_noisePosition); _rootOrientation.multiply(_noiseRotation);
+          _rootPosition.y -= (m.isMobile ? 0 : .4) * smoothstep(0, 1, tShatter);
+          mainAstro.root.position.copy(_rootPosition).multiplyScalar(GOAL_WORLD_SCALE);
+          mainAstro.root.quaternion.copy(_rootOrientation); aScale = GOAL_WORLD_SCALE;
+        }
+        if (inEmergencePhase && uEmergence > .78 && mainAstro.sampleCapturedRoot) {
+          const title = clamp01((uEmergence - .62) / .38), weight = smoothstep(.78, 1, uEmergence);
+          mainAstro.sampleCapturedRoot("in", Math.min(99, 100 * title ** 3), _rootPosition, _rootOrientation);
+          mainAstro.root.position.lerp(_rootPosition.multiplyScalar(GOAL_WORLD_SCALE), weight);
+          mainAstro.root.quaternion.slerp(_rootOrientation, weight); aScale = lerp(aScale, GOAL_WORLD_SCALE, weight);
         }
         mainAstro.root.scale.setScalar(aScale);
         mainAstro.root.updateMatrixWorld(true);
 
-        // Curved Visor LED Emoticon Matrix (`Frames 18–20`)
-        if (ledVisorOpacity > 0.005) {
-          visorLed.mesh.visible = true;
-          visorLed.material.uniforms.uOpacity.value = ledVisorOpacity;
-          visorLed.material.uniforms.uSmile.value = ledVisorSmile;
-          const blinkCycle = reducedMotion ? 0 : (elapsedSec % 3.8);
-          visorLed.material.uniforms.uBlink.value =
-            blinkCycle > 3.55 ? Math.sin(((blinkCycle - 3.55) / 0.25) * Math.PI) : 0;
-        } else {
-          visorLed.mesh.visible = false;
-        }
+        // Animated reference atlas follows the sampled head, not a screen-aligned smiley.
+        visorLed.update(idleSeconds, ledVisorOpacity);
 
         if (visorFlareAmt > 0.004 && mainAstro.bones.Head) {
           optics.visorFlareMesh.visible = true;
@@ -1615,47 +1669,92 @@ export function GoalTunnelSection() {
           optics.visorFlareMesh.visible = false;
         }
 
-        // Translucent Emerald-Cyan Holographic Echo Astronauts strictly during `Frame 13` (`0.47..0.64`)!
-        const echoOpacity =
-          !inEmergencePhase && tOutPull <= 0.001
-            ? smoothstep(0.47, 0.52, tTunnel) * (1 - smoothstep(0.59, 0.65, tTunnel))
-            : 0;
-        const clonesActive = echoOpacity > 0.01;
-        hologramEchoMat.uniforms.uOpacity.value = echoOpacity * 0.72;
+        // Four additive tunnel-lit reflections separate during black .2→.4,
+        // then disappear for the white corridor, as in the recorded sequence.
+        const clonesShow = smoothstep(.2, .4, nativeRatios.black);
+        cloneVisibility.value = clonesShow;
         for (let c = 0; c < clones.length; c++) {
           const cl = clones[c];
-          cl.root.visible = clonesActive;
-          if (clonesActive) {
-            cl.sampleBakedPose?.(bakedFrame, 1);
-            const spiralA = tTunnel * 8.5 + c * 1.57;
-            cl.root.position.set(
-              Math.cos(spiralA) * (1.05 + c * 0.24),
-              Math.sin(spiralA) * (0.78 + c * 0.18),
-              -2.2 - c * 1.85
-            );
-            cl.root.rotation.set(0.55 + c * 0.35, spiralA * 0.4, rz + c * 0.85);
-            cl.root.scale.setScalar(0.56 - c * 0.05);
+          cl.root.visible = !inEmergencePhase && tTunnel < .815 && clonesShow > .001;
+          if (cl.root.visible) {
+            cl.sampleBakedPose?.((loopFrame + (c + 1) * 17) % 89, 1);
+            sampleGoalBrownian(motionTime, c + 1, 12, 10, .2, .6, _noisePosition, _noiseRotation);
+            _noisePosition.applyQuaternion(_rootOrientation);
+            cl.root.position.copy(_rootPosition).addScaledVector(_noisePosition, clonesShow).multiplyScalar(GOAL_WORLD_SCALE);
+            cl.root.quaternion.copy(_rootOrientation).multiply(_noiseRotation); cl.root.scale.setScalar(GOAL_WORLD_SCALE);
           }
         }
+
       } else {
         optics.visorFlareMesh.visible = false;
         visorLed.mesh.visible = false;
       }
 
-      if (lensPass) {
-        const shaftVelocity = smoothstep(0.13,0.70,tTunnel)*(1-smoothstep(0.79,0.84,tTunnel));
-        const blueVelocity = smoothstep(0.815,0.97,tTunnel)*(1-smoothstep(0,0.12,tOutPull));
-        lensPass.uniforms.uAmount.value = inEmergencePhase || reducedMotion ? 0 : Math.max(shaftVelocity,blueVelocity)*0.012;
-        lensPass.enabled = lensPass.uniforms.uAmount.value > 0.00001;
+      // Evaluate after the current bone/root matrices: no stale silhouette or one-frame flare lag.
+      if (optics.chromaticRingMesh.visible) {
+        sunKeyLight.getWorldPosition(_sunWorld);
+        _sunView.copy(_sunWorld).sub(camera.position);
+        camera.getWorldDirection(_cameraForward);
+        const facing = _sunView.dot(_cameraForward) / Math.max(1e-5, _sunView.length());
+        _sunClip.copy(_sunWorld).project(camera);
+        let visible = 1;
+        if (mainAstro) {
+          if (mainAstro.bones.Head) {
+            _solarBlocker.copy(mainAstro.visorAnchorLocal);
+            mainAstro.bones.Head.localToWorld(_solarBlocker);
+            visible *= solarOcclusion(camera.position, _sunWorld, _solarBlocker, mainAstro.root.scale.x * 0.19);
+          }
+          _solarBlocker.set(0, -0.22, 0);
+          mainAstro.root.localToWorld(_solarBlocker);
+          visible *= solarOcclusion(camera.position, _sunWorld, _solarBlocker, mainAstro.root.scale.x * 0.31);
+        }
+        if (earthSystem.group.visible) {
+          earthSystem.group.children[0].getWorldPosition(_solarBlocker);
+          visible *= solarOcclusion(camera.position, _sunWorld, _solarBlocker, 5.5);
+        }
+        const uv = optics.chromaticRingMat.uniforms.uSource.value as THREE.Vector2;
+        uv.set(_sunClip.x * 0.5 + 0.5, _sunClip.y * 0.5 + 0.5);
+        optics.chromaticRingMat.uniforms.uVisibility.value = solarAcceptance(uv.x, uv.y, facing, visible, W / H);
+        if (window.__goalAstronautTelemetry) {
+          const solar = window.__goalAstronautTelemetry.solar;
+          solar.x = uv.x; solar.y = uv.y; solar.facing = facing;
+          solar.visibility = optics.chromaticRingMat.uniforms.uVisibility.value;
+          solar.occlusion = visible;
+          solar.focalScale = optics.chromaticRingMat.uniforms.uFocalScale.value;
+        }
       }
+      setComposerNativeFormat(!inEmergencePhase);
+      gpuTimer?.begin(inEmergencePhase ? "solar" : tShatter > 0.18 ? "shatter" : tShatter > 0 ? "glass" : tTunnel > 0.845 ? "blue" : "vortex");
+      glRenderer.info.reset();
+      worlds.renderFeedback(glRenderer, camera, Boolean(reducedMotion));
+      glassRefractionReady = false;
+      // The source transfers the astronaut out of the tunnel stage when the
+      // blue root curve ends. Render that foreground once, after bloom, with
+      // display alpha rather than reusing its light-selection alpha as coverage.
+      const astronautOverlay = !inEmergencePhase && nativeRatios.white >= 1;
+      if (mainAstro && mainAstro.root.parent !== (astronautOverlay ? overlayScene : scene)) {
+        (astronautOverlay ? overlayScene : scene).add(mainAstro.root);
+      }
+      nativeDisplayAlpha.value = astronautOverlay ? 1 : 0;
+      for (const { light, copy } of overlayLights) {
+        copy.intensity = light.intensity; copy.color.copy(light.color);
+        copy.position.copy(light.position); copy.quaternion.copy(light.quaternion);
+      }
+      overlayPass.enabled = Boolean(shardsMesh?.visible) || astronautOverlay;
       if (composer) {
         composer.render(1 / 60);
       } else {
         glRenderer.render(scene, camera);
       }
 
+      gpuTimer?.end();
       const dtMs = performance.now() - t0;
       if (window.__goalAstronautTelemetry) {
+        window.__goalAstronautTelemetry.renderCount++;
+        const resources = window.__goalAstronautTelemetry.resources;
+        resources.geometries = glRenderer.info.memory.geometries;
+        resources.textures = glRenderer.info.memory.textures;
+        resources.programs = glRenderer.info.programs?.length ?? 0;
         window.__goalAstronautTelemetry.drawCalls = glRenderer.info.render.calls;
         window.__goalAstronautTelemetry.triangles = glRenderer.info.render.triangles;
         window.__goalAstronautTelemetry.lastFrameMs = +dtMs.toFixed(2);
@@ -1665,33 +1764,162 @@ export function GoalTunnelSection() {
         state.tunnelProgress = tTunnel;
         state.shatterProgress = tShatter;
         state.waitProgress = tWait;
+        state.endLoaded = endDecor.loaded; state.endDiamondCount = endDecor.diamondCount;
+        state.endStickerCount = endDecor.stickerCount; state.endTime = 8 + idleSeconds;
+        state.visorAtlasReady = visorLed.loaded; state.ctaReveal = endReveal;
         mainAstro?.root.matrixWorld.toArray(state.astronautMatrix);
         camera.matrixWorld.toArray(state.cameraMatrix);
-        state.trussLoaded = trussSystem.group.children.length > 2;
+        state.cameraFov = camera.fov;
+        if (mainAstro) {
+          mainAstro.root.getWorldPosition(_headWorld).project(camera).toArray(state.astronautRootNdc);
+        }
+        state.whiteFlightRatio = whiteFlight.frame;
+        state.noisePositionAmplitude = tTunnel >= .815 ? whiteFlight.positionAmplitude : 5 * nativeRatios.black;
+        state.glassFrame = glassState.frame; state.glassFragmentScale = glassState.fragmentScale;
+        state.nativeWorldsReady = worlds.blackReady && worlds.whiteReady; state.worldError = worlds.error;
+        state.blackInstances = worlds.blackReady ? 552 : 0; state.whiteInstances = worlds.whiteReady ? 32 : 0;
+        state.blackOffset = worlds.blackUniforms.u_offsetZ.value; state.bloomTechnique = inEmergencePhase ? "emergence" : "source-fft";
+        state.sceneTargetFormat = composer?.renderTarget1.texture.type === THREE.UnsignedByteType ? "rgba8" : "hdr";
+        state.cloneReflections = clones.filter(clone => clone.root.visible).length;
+        state.trussLoaded = worlds.blackReady;
         state.shardsLoaded = shardsMesh !== null;
-        state.portalFlash = portalFlash;
-        state.flashVisible = trussSystem.group.visible && portalFlash > 0.001;
-        state.corridorTravel = blueCorridor.group.visible ? blueCorridor.travelGroup.position.z : 0;
-        state.glazingLayers = glazing.group.visible ? glazing.group.children.length : 0;
-        state.glassOpacity = shardsMesh?.visible ? (shardsMesh.material as THREE.ShaderMaterial).uniforms.uOpacity.value : 0;
-        state.crackProgress = crackProgress;
+        state.shardSidewallsLoaded = false; state.shardSidewallTriangles = 0;
+        state.vortexGlassVisible = false; state.vortexGlassLayers = 0; state.vortexGlassEdges = 0;
+        state.portalFlash = portalFlash; state.flashVisible = portalFlash > .001;
+        state.corridorTravel = nativeRatios.white * 22; state.corridorVisible = worlds.white.visible; state.corridorClipped = clipToMonitor;
+        state.glazingLayers = 0; state.glassOpacity = shardsMesh?.visible ? 1 : 0; state.glassThickness = 0;
+        state.glassRefractionReady = glassRefractionReady; state.shardDepthWrite = false; state.shardSpread = 1;
+        state.shardCount = numShards;
+        state.shardFrames = framesPerShard;
+        state.vortexIntensity = nativeRatios.transform;
         state.ringVisible = optics.chromaticRingMesh.visible;
+      }
+      if (window.__goalPipelineProbe) {
+        window.__goalPipelineProbe(glRenderer, {
+          authoredAt: frameClock, sceneStartedAt: t0, submittedAt: performance.now(),
+          virtualScroll: sy, glassMatrix: shardsMesh ? Array.from(shardsMesh.matrixWorld.elements) : null,
+          blueMatrix: Array.from(worlds.white.matrixWorld.elements),
+        });
       }
     };
 
+    // Prewarm actual material variants and both post pipelines before starting
+    // the timed movie. First-use driver/JIT stalls must not consume five seconds
+    // of the black shaft or jump straight over the glass impact on SwiftShader.
+    // The canvas is hidden during preparation, including real output-program
+    // variants; document, scroll, header and audio state are not changed.
+    const warmPipeline = () => {
+      if (pipelineWarmed || pipelineWarmPromise || reducedMotion) return pipelineWarmPromise;
+      pipelineReady = false;
+      if (window.__goalAstronautTelemetry) window.__goalAstronautTelemetry.pipelineReady = false;
+      pipelineWarmPromise = (async () => {
+        await Promise.all([worlds.ready, glbPromise, glassPromise, endDecor.ready, visorLed.ready]);
+        if (unmounted || contextLost || worlds.error || !composer || !referenceBloom || !outputPass || !bloomPass) return;
+        const canvasVisibility = hostEl.style.visibility;
+        restoreWarmCanvas = () => { hostEl.style.visibility = canvasVisibility; restoreWarmCanvas = () => {}; };
+        hostEl.style.visibility = "hidden";
+        const visibility = scene.children.map(child => [child, child.visible] as const);
+        const target = glRenderer.getRenderTarget(), autoClear = glRenderer.autoClear;
+        const color = glRenderer.getClearColor(new THREE.Color()), alpha = glRenderer.getClearAlpha();
+        const composerToScreen = composer.renderToScreen;
+        const originalNativeFormat = composer.renderTarget1.texture.type === THREE.UnsignedByteType;
+        const mask = nativeLightMask.value, ledVisible = visorLed.mesh.visible;
+        const oldPasses = [referenceBloom.enabled, outputPass.enabled, bloomPass.enabled];
+        const oldOverlay = overlayPass.enabled, oldShards = shardsMesh?.visible ?? false;
+        const oldAstronautParent = mainAstro?.root.parent, oldDisplayAlpha = nativeDisplayAlpha.value;
+        const fullW = metrics?.viewportW || initW, fullH = metrics?.viewportH || initH;
+        try {
+          composer.renderToScreen = true; composer.setSize(8, 8);
+          for (const [child] of visibility) if (!(child as THREE.Light).isLight) child.visible = false;
+          if (mainAstro) mainAstro.root.visible = true;
+          // Exercise emergence and its suit/environment programs too.
+          tablet3D.group.visible = earthSystem.group.visible = true;
+          optics.spaceHaloMesh.visible = optics.chromaticRingMesh.visible = optics.visorFlareMesh.visible = true;
+          setComposerNativeFormat(false);
+          outputPass.enabled = bloomPass.enabled = true; referenceBloom.enabled = false;
+          composer.render(0);
+          tablet3D.group.visible = earthSystem.group.visible = false;
+          optics.spaceHaloMesh.visible = optics.chromaticRingMesh.visible = optics.visorFlareMesh.visible = false;
+          setComposerNativeFormat(true);
+          nativeLightMask.value = 1; outputPass.enabled = bloomPass.enabled = false; referenceBloom.enabled = true;
+          for (const clone of clones) clone.root.visible = true;
+          worlds.update(.4, 0, 1, true); worlds.blackUniforms.u_resolution.value.set(8, 8);
+          worlds.renderFeedback(glRenderer, camera, true); composer.render(0);
+          // Exercise the folded vertex path too, not only the straight shaft.
+          worlds.update(.78, 0, 1, true); worlds.renderFeedback(glRenderer, camera, true); composer.render(0);
+          for (const clone of clones) clone.root.visible = false;
+          worlds.update(.93, 0, 1, true); composer.render(0);
+          worlds.update(1, .5, 1, true); worlds.setMonitorClip(true); worlds.monitorStencilMask.visible = true; composer.render(0);
+          worlds.setMonitorClip(false); worlds.monitorStencilMask.visible = false; endDecor.update(8, .2, 1); visorLed.update(0, 1);
+          if (shardsMesh) shardsMesh.visible = true;
+          if (mainAstro) overlayScene.add(mainAstro.root);
+          nativeDisplayAlpha.value = 1; overlayPass.enabled = true;
+          composer.render(0);
+        } finally {
+          worlds.update(0, 0, 1, true); nativeLightMask.value = mask; visorLed.mesh.visible = ledVisible;
+          [referenceBloom.enabled, outputPass.enabled, bloomPass.enabled] = oldPasses;
+          overlayPass.enabled = oldOverlay; if (shardsMesh) shardsMesh.visible = oldShards;
+          if (mainAstro && oldAstronautParent) oldAstronautParent.add(mainAstro.root);
+          nativeDisplayAlpha.value = oldDisplayAlpha;
+          for (const [child, visible] of visibility) child.visible = visible;
+          setComposerNativeFormat(originalNativeFormat);
+          composer.renderToScreen = composerToScreen; composer.setSize(fullW, fullH);
+          glRenderer.setRenderTarget(target); glRenderer.autoClear = autoClear; glRenderer.setClearColor(color, alpha);
+        }
+        // Non-blocking completion fence, not a second animation loop or gl.finish.
+        const gl = glRenderer.getContext() as WebGL2RenderingContext;
+        const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (fence) {
+          gl.flush();
+          const completed = await new Promise<boolean>(resolve => {
+            let timer: number | undefined;
+            const finish = (ok: boolean) => { if (timer !== undefined) window.clearTimeout(timer); gl.deleteSync(fence); resolve(ok); cancelPipelineWarmup = () => {}; };
+            cancelPipelineWarmup = () => finish(false);
+            const start = performance.now();
+            const check = () => {
+              if (unmounted || contextLost) { finish(false); return; }
+              const status = gl.clientWaitSync(fence, 0, 0);
+              if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) finish(true);
+              else if (status === gl.WAIT_FAILED || performance.now() - start > 90000) finish(false);
+              else timer = window.setTimeout(check, 32);
+            };
+            check();
+          });
+          if (unmounted || contextLost) return;
+          if (!completed) throw new Error("Goal shader preparation did not complete");
+        }
+        renderSceneAtScroll(smoothScrollY, (performance.now() - startClock) * .001);
+        restoreWarmCanvas();
+        pipelineWarmed = pipelineReady = true; frameClock = performance.now();
+        if (window.__goalAstronautTelemetry) {
+          window.__goalAstronautTelemetry.pipelineReady = true;
+          window.__goalAstronautTelemetry.resources.programs = glRenderer.info.programs?.length || 0;
+        }
+        ensureLoop();
+      })().catch((error: unknown) => {
+        restoreWarmCanvas();
+        if (!unmounted && !contextLost) {
+          console.warn("Goal pipeline unavailable", error); showStaticFallback(); audioJourney.release();
+          if (window.__goalAstronautTelemetry) window.__goalAstronautTelemetry.fallbackVisible = true;
+        }
+      });
+      return pipelineWarmPromise;
+    };
+
     const tick = () => {
-      if (!docVisible || unmounted) {
+      if (!docVisible || unmounted || contextLost || window.__goalAstronautTelemetry?.fallbackVisible) {
         rafId = 0;
         return;
       }
       const now = performance.now();
-      const deltaSeconds = Math.min(0.25, Math.max(0, (now - frameClock) * 0.001));
+      const elapsedSeconds = Math.max(0, (now - frameClock) * 0.001);
+      const deltaSeconds = Math.min(0.25, elapsedSeconds); // Smoothing only, never the authored clock.
       frameClock = now;
       targetScrollY = window.scrollY;
       const resetAt = metrics ? metrics.emergenceStart - metrics.viewportH * 0.25 : 0;
       const returnedBeforeTablet = lastObservedScrollY >= resetAt && targetScrollY < resetAt;
       lastObservedScrollY = targetScrollY;
-      if (metrics && playbackPath && !reducedMotion && window.__goalAstronautTelemetry?.glbLoaded && !window.__goalAstronautTelemetry.fallbackVisible) {
+      if (metrics && playbackPath && !reducedMotion && window.__goalAstronautTelemetry?.glbLoaded && pipelineReady && !window.__goalAstronautTelemetry.fallbackVisible) {
         const activation = playbackPath(0);
         if (playbackState === "completed" && returnedBeforeTablet) {
           playbackState = "armed";
@@ -1703,12 +1931,10 @@ export function GoalTunnelSection() {
           playbackProgress = 0;
           playbackRuns++;
           scrollDriver()?.stop();
-          if (controls) controls.hidden = false;
-          if (pauseButton) { pauseButton.textContent = "Pause"; pauseButton.setAttribute("aria-label", "Pause cinematic"); }
         } else if (playing()) {
-          const paused = userPaused || blockedByChrome();
+          const paused = blockedByChrome();
+          if (!paused && playbackState !== "paused") playbackProgress = advanceCinematicProgress(playbackProgress, elapsedSeconds);
           playbackState = paused ? "paused" : "playing";
-          if (!paused) playbackProgress = Math.min(1, playbackProgress + deltaSeconds / GOAL_CINEMATIC_SECONDS);
         }
         if (playing()) {
           // Only this clock drives both scene pose and document placement during playback.
@@ -1752,13 +1978,13 @@ export function GoalTunnelSection() {
       }
 
       if (playbackState !== "paused") {
-        pointerSmooth.x += (pointerTarget.x - pointerSmooth.x) * (1-Math.exp(-4.7*deltaSeconds));
-        pointerSmooth.y += (pointerTarget.y - pointerSmooth.y) * (1-Math.exp(-4.7*deltaSeconds));
+        pointerSmooth.x = smoothHeroTilt(pointerSmooth.x, pointerTarget.x, deltaSeconds);
+        pointerSmooth.y = smoothHeroTilt(pointerSmooth.y, pointerTarget.y, deltaSeconds);
       }
 
       renderSceneAtScroll(smoothScrollY, (performance.now() - startClock) * 0.001);
 
-      if (reducedMotion && smoothScrollY === targetScrollY && !playing()) {
+      if (playbackState === "paused" || (reducedMotion && smoothScrollY === targetScrollY && !playing())) {
         rafId = 0;
         return;
       }
@@ -1766,25 +1992,88 @@ export function GoalTunnelSection() {
     };
 
     const ensureLoop = () => {
-      if (!rafId && docVisible && !unmounted) {
+      if (!rafId && docVisible && !unmounted && !contextLost && !window.__goalAstronautTelemetry?.fallbackVisible) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
+
+    // Wake a sleeping paused frame only when overlay state changes. Reset the time
+    // boundary so menu/modal time can never be charged on resume.
+    const unsubscribeChrome = useStudioStore.subscribe((state, previous) => {
+      if (state.menuOpen !== previous.menuOpen || state.reelOpen !== previous.reelOpen || state.isTransitioning !== previous.isTransitioning) {
+        clearTilt();
+        frameClock = performance.now();
+        ensureLoop();
+      }
+    });
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      clearTilt(); setTiltControl(false);
+      releasePlayback(false);
+      audioJourney.release();
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = 0;
+      gpuTimer?.dispose();
+      const telemetry = window.__goalAstronautTelemetry;
+      if (telemetry) {
+        telemetry.glbError = "WebGL context lost; static experience is available";
+        telemetry.fallbackVisible = true;
+        telemetry.playback.state = "completed";
+      }
+      showStaticFallback();
+      const y = goalEl.getBoundingClientRect().top + window.scrollY;
+      targetScrollY = smoothScrollY = y;
+      syncDocument(y);
+      setActiveSurface("ice");
+    };
+    glRenderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
     const onScroll = () => {
       targetScrollY = window.scrollY;
       ensureLoop();
     };
 
-    const onPointerMove = (ev: PointerEvent) => {
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      pointerTarget.x = Math.max(-1, Math.min(1, (ev.clientX / w) * 2 - 1));
-      pointerTarget.y = Math.max(-1, Math.min(1, 1 - (ev.clientY / h) * 2));
-      ensureLoop();
+    const updateTiltButton = (state: "off" | "on" | "requesting" | "denied" | "unavailable") => {
+      if (!tiltButton) return;
+      tiltButton.textContent = state === "on" ? "MOTION ON" : state === "requesting" ? "ENABLING MOTION" : state === "denied" ? "MOTION BLOCKED" : state === "unavailable" ? "MOTION UNAVAILABLE" : "ENABLE MOTION";
+      tiltButton.disabled = state === "requesting";
+      tiltButton.setAttribute("aria-pressed", String(state === "on"));
+      tiltButton.setAttribute("aria-label", state === "on" ? "Turn off cinematic device motion" : "Enable cinematic device motion");
+      if (tiltStatus) tiltStatus.textContent = state === "on" ? "Cinematic device motion enabled." : state === "denied" ? "Device motion permission denied." : state === "unavailable" ? "Device motion is unavailable." : "";
     };
+    const enableAvailableTilt = () => {
+      if (!tiltSupported()) return;
+      const sensor = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
+      if (typeof sensor.requestPermission !== "function") { tiltEnabled = true; clearTilt(); updateTiltButton("on"); }
+    };
+    enableAvailableTilt();
+    const onTiltToggle = async () => {
+      if (tiltEnabled) { tiltEnabled = false; clearTilt(); updateTiltButton("off"); ensureLoop(); return; }
+      if (!tiltSupported()) { updateTiltButton("unavailable"); return; }
+      updateTiltButton("requesting");
+      try {
+        const sensor = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
+        const permission = sensor.requestPermission ? await sensor.requestPermission() : "granted";
+        if (unmounted) return;
+        tiltEnabled = permission === "granted" && tiltSupported();
+        clearTilt(); updateTiltButton(tiltEnabled ? "on" : "denied"); ensureLoop();
+      } catch { if (!unmounted) { tiltEnabled = false; clearTilt(); updateTiltButton("denied"); } }
+    };
+    const onOrientation = (event: DeviceOrientationEvent) => {
+      if (!tiltEnabled || !tiltVisible || !tiltSupported() || document.hidden || blockedByChrome()) { clearTilt(); return; }
+      if (event.beta == null || event.gamma == null || !Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
+      const angle = screen.orientation?.angle ?? 0;
+      if (!tiltBaseline || tiltBaseline.angle !== angle) { tiltBaseline = { beta: event.beta, gamma: event.gamma, angle }; return; }
+      const tilt = heroTiltFromOrientation(event.beta, event.gamma, tiltBaseline.beta, tiltBaseline.gamma, angle);
+      pointerTarget.x = tilt.x; pointerTarget.y = -tilt.y; ensureLoop();
+    };
+    const onTiltReset = () => { clearTilt(); ensureLoop(); };
 
     const onResize = () => {
+      if (contextLost || window.__goalAstronautTelemetry?.fallbackVisible) return;
+      clearTilt();
+      if (!tiltSupported()) { pointerSmooth.x = pointerSmooth.y = 0; setTiltControl(false); }
       measure();
       if (playing() && playbackPath) {
         targetScrollY = smoothScrollY = playbackPath(playbackProgress);
@@ -1796,21 +2085,11 @@ export function GoalTunnelSection() {
 
     const onVisibility = () => {
       docVisible = document.visibilityState === "visible";
+      clearTilt(); if (!docVisible) setTiltControl(false);
       frameClock = performance.now(); // Do not charge hidden-tab time to the cinematic.
       ensureLoop();
     };
 
-    const onPausePlayback = () => {
-      if (!playing()) return;
-      userPaused = !userPaused;
-      if (pauseButton) {
-        pauseButton.textContent = userPaused ? "Resume" : "Pause";
-        pauseButton.setAttribute("aria-label", userPaused ? "Resume cinematic" : "Pause cinematic");
-      }
-      frameClock = performance.now();
-      ensureLoop();
-    };
-    const onSkipPlayback = () => { releasePlayback(true); ensureLoop(); };
     const onScrollInput = (event: WheelEvent | TouchEvent) => {
       // Leave menus, browser zoom and interactive controls alone.
       if (event instanceof WheelEvent && event.ctrlKey) return;
@@ -1819,6 +2098,8 @@ export function GoalTunnelSection() {
     };
     const onScrollKey = (event: KeyboardEvent) => {
       if (!playing() || blockedByChrome() || event.ctrlKey || event.metaKey || event.altKey) return;
+      // Keep a keyboard escape from autonomous playback without adding visual controls.
+      if (event.key === "Escape") { releasePlayback(true); ensureLoop(); return; }
       if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable]")) return;
       if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) event.preventDefault();
     };
@@ -1840,13 +2121,15 @@ export function GoalTunnelSection() {
     const onMotionChange = () => {
       reducedMotion = motionQuery.matches;
       if (reducedMotion) {
+        tiltEnabled = false; clearTilt(); updateTiltButton("off");
         pointerTarget.x = pointerTarget.y = pointerSmooth.x = pointerSmooth.y = 0;
         releasePlayback(true);
       }
-      ensureLoop();
+      pipelineReady = Boolean(reducedMotion) || pipelineWarmed;
+      if (window.__goalAstronautTelemetry) window.__goalAstronautTelemetry.pipelineReady = pipelineReady;
+      if (!reducedMotion) { enableAvailableTilt(); void warmPipeline(); }
+      onResize(); // Preference changes also restore the full static inspection resolution.
     };
-    pauseButton?.addEventListener("click", onPausePlayback);
-    skipButton?.addEventListener("click", onSkipPlayback);
     window.addEventListener("wheel", onScrollInput, { passive: false });
     window.addEventListener("touchmove", onScrollInput, { passive: false });
     window.addEventListener("keydown", onScrollKey);
@@ -1857,19 +2140,39 @@ export function GoalTunnelSection() {
       measure();
     });
 
+    // Convert the captured centerline to an SVG path: no extra WebGL context
+    // or animation loop, and the authored SVG remains a failure fallback.
+    void import("@/lib/jithin-buf-loader").then(({loadJithinBuf}) => loadJithinBuf(JITHIN_HOME.goal.connectorSpline)).then(data => {
+      if (unmounted || !ribbonPaths.length) return;
+      const cp = data.geometry.getAttribute("CP");
+      if (!cp || cp.count < 2) throw new Error("Goal ribbon has no centerline");
+      const points: string[] = [];
+      for (let i = 0; i < cp.count; i += 2) {
+        points.push(`${points.length ? "L" : "M"} ${(cp.getX(i)*1440).toFixed(2)} ${((0.85-cp.getY(i))*1200).toFixed(2)}`);
+      }
+      for (const path of ribbonPaths) path.setAttribute("d", points.join(" "));
+      goalEl.dataset.ribbonSource = "captured";
+      ensureLoop();
+    }).catch(() => { if (!unmounted) goalEl.dataset.ribbonSource = "fallback"; });
     measure();
     ro.observe(goalEl);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    tiltButton?.addEventListener("click", onTiltToggle);
+    window.addEventListener("deviceorientation", onOrientation);
+    window.addEventListener("orientationchange", onTiltReset);
     window.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     ensureLoop();
+    void warmPipeline();
 
     return () => {
+      audioJourney.release();
       releasePlayback(false);
       unmounted = true;
-      pauseButton?.removeEventListener("click", onPausePlayback);
-      skipButton?.removeEventListener("click", onSkipPlayback);
+      cancelPipelineWarmup();
+      restoreWarmCanvas();
+      unsubscribeChrome();
+      glRenderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       window.removeEventListener("wheel", onScrollInput);
       window.removeEventListener("touchmove", onScrollInput);
       window.removeEventListener("keydown", onScrollKey);
@@ -1878,9 +2181,13 @@ export function GoalTunnelSection() {
       window.removeEventListener("popstate", onHistoryNavigate);
       window.removeEventListener("hashchange", onHistoryNavigate);
       if (rafId) window.cancelAnimationFrame(rafId);
+      for (const el of introParagraphs) { el.style.opacity = ""; el.style.transform = ""; }
+      delete goalEl.dataset.ribbonProgress; delete goalEl.dataset.ribbonSource;
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointermove", onPointerMove);
+      tiltButton?.removeEventListener("click", onTiltToggle);
+      window.removeEventListener("deviceorientation", onOrientation);
+      window.removeEventListener("orientationchange", onTiltReset);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
 
@@ -1893,15 +2200,15 @@ export function GoalTunnelSection() {
       for (const item of disposables) {
         item.dispose();
       }
-      scene.clear();
+      scene.clear(); overlayScene.clear();
       glRenderer.dispose();
       if (glRenderer.domElement.parentElement === hostEl) {
         hostEl.removeChild(glRenderer.domElement);
       }
       delete window.__goalAstronautTelemetry;
-      if (window.__lusionInspector?.scrollManager === ownedScrollManager) {
-        delete window.__lusionInspector?.scrollManager;
-        delete window.__lusionInspector?.homeGoalSectionRanges;
+      if (window.__jithinInspector?.scrollManager === ownedScrollManager) {
+        delete window.__jithinInspector?.scrollManager;
+        delete window.__jithinInspector?.homeGoalSectionRanges;
       }
     };
   }, [setActiveSurface]);
@@ -1913,16 +2220,9 @@ export function GoalTunnelSection() {
       aria-label="Our Goal"
       className="relative w-full bg-[#eff0f9] text-[#111319]"
     >
-      <div
-        ref={playbackControlsRef}
-        hidden
-        role="group"
-        aria-label="Cinematic controls"
-        className="fixed bottom-6 right-5 z-[45] rounded-full border border-white/20 bg-[#080d29]/85 px-2 text-xs text-white backdrop-blur-md sm:right-8"
-      >
-        <button ref={pausePlaybackRef} type="button" aria-label="Pause cinematic" className="min-h-11 min-w-16 rounded-full px-3 focus-visible:outline-2 focus-visible:outline-cyan-200">Pause</button>
-        <button ref={skipPlaybackRef} type="button" aria-label="Skip cinematic" className="min-h-11 min-w-16 rounded-full px-3 focus-visible:outline-2 focus-visible:outline-cyan-200">Skip</button>
-      </div>
+      <button ref={tiltButtonRef} type="button" hidden aria-pressed="false" aria-label="Enable cinematic device motion"
+        className="fixed bottom-6 left-5 z-[45] min-h-11 rounded-full border border-white/20 bg-[#080d29]/85 px-4 text-xs text-white backdrop-blur-md focus-visible:outline-2 focus-visible:outline-cyan-200">ENABLE MOTION</button>
+      <span ref={tiltStatusRef} className="sr-only" role="status" />
       {/* =======================================================================
           Part A: Editorial Context Band + Left Tablet Portal Anchor (`#home-goal-image-in`)
           ======================================================================= */}
@@ -1934,9 +2234,9 @@ export function GoalTunnelSection() {
         <svg
           ref={ribbonSvgRef}
           aria-hidden="true"
-          viewBox="0 0 1440 1120"
+          viewBox="0 0 1440 1100"
           fill="none"
-          className="pointer-events-none absolute inset-x-0 top-0 h-full w-full select-none will-change-transform"
+          className="pointer-events-none absolute inset-x-0 -top-[30vh] h-[calc(100%+30vh)] w-full select-none will-change-transform"
           preserveAspectRatio="none"
         >
           <defs>
@@ -1948,15 +2248,21 @@ export function GoalTunnelSection() {
           </defs>
           {/* Upper ribbon loop grazing above "Experiences" + sweeping U-curve behind right body copy */}
           <path
-            d="M 410 -40 C 480 390, 790 420, 885 260 C 995 75, 1085 110, 995 430 C 925 680, 965 825, 1145 815 C 1265 808, 1365 772, 1465 742"
+            data-goal-ribbon-path
+            pathLength="1"
+            strokeDasharray="1 1"
+            d="M 1440 0 C 1100 220, 300 90, 100 270 C -40 410, 110 650, 370 590 C 500 550, 370 320, 550 400 C 760 500, 500 760, 820 890 C 1020 950, 1250 920, 1440 860"
             stroke="url(#goalRibbonTube)"
             strokeWidth="26"
             strokeLinecap="round"
           />
           <path
-            d="M 410 -40 C 480 390, 790 420, 885 260 C 995 75, 1085 110, 995 430 C 925 680, 965 825, 1145 815 C 1265 808, 1365 772, 1465 742"
+            data-goal-ribbon-path
+            pathLength="1"
+            strokeDasharray="1 1"
+            d="M 1440 0 C 1100 220, 300 90, 100 270 C -40 410, 110 650, 370 590 C 500 550, 370 320, 550 400 C 760 500, 500 760, 820 890 C 1020 950, 1250 920, 1440 860"
             stroke="#e2ffff"
-            strokeOpacity="0.45"
+            strokeOpacity="0.17"
             strokeWidth="7"
             strokeLinecap="round"
           />
@@ -1968,38 +2274,47 @@ export function GoalTunnelSection() {
             id="home-goal-title"
             className="max-w-[14ch] pl-0 min-[820px]:pl-[13.5vw] font-sans text-[clamp(2.25rem,6.1vw,5.65rem)] font-normal leading-[1.02] tracking-[-0.03em] text-[#0c0e14] will-change-transform"
           >
-            {LUSION_HOME.goal.heading}
+            {JITHIN_HOME.goal.heading}
           </h2>
 
           <div className="mt-6 min-[820px]:mt-12 flex flex-col min-[820px]:flex-row-reverse min-[820px]:items-center min-[820px]:justify-between gap-6 min-[820px]:gap-10">
             <div
               ref={copyColRef}
               id="home-goal-texts"
-              className="w-full min-[820px]:w-[34.5%] min-[820px]:mr-[6.5vw] space-y-4 min-[820px]:space-y-6 font-sans text-[clamp(0.92rem,1.22vw,1.16rem)] font-normal leading-[1.38] text-[#151821] will-change-transform"
+              lang="ja"
+              className="w-full min-[820px]:w-[34.5%] min-[820px]:mr-0 space-y-4 min-[820px]:space-y-6 home-goal-japanese text-[clamp(0.92rem,1.22vw,1.16rem)] min-[820px]:text-[1.65vw] font-normal leading-[1.38] text-[#151821] will-change-transform"
             >
-              {LUSION_HOME.goal.paragraphs.map((para, idx) => (
+              {[
+                "流行や既成の型にとらわれず、一つひとつのアイデアや課題に向き合い、その本質が伝わる表現を追求しています。",
+                "見た目のインパクトだけでなく、使う人の興味を引き、心に残るデジタル体験を大切にしています。",
+                "クリエイティブな発想を起点に、3D表現とインタラクティブな開発を組み合わせ、目的に合った体験を細部まで丁寧に形にしています。",
+              ].map((para, idx) => (
                 <p key={idx} className="home-goal-texts-paragraph">
                   <span className="home-goal-texts-p block">{para}</span>
                 </p>
               ))}
             </div>
 
-            {/* Layout slot matching exact Frame 01 46% width & 1.391:1 iPad Pro aspect ratio (`left = 5%..51%`) */}
+            {/* Original tablet layout: match the larger source still silhouette; camera follows this measured slot */}
             <div
               ref={imgInRef}
               id="home-goal-image-in"
-              className="relative w-full min-[820px]:w-[46%] aspect-[1.391/1] rounded-[24px] bg-transparent"
+              className="relative w-full min-[820px]:w-[57%] aspect-[1.391/1] rounded-[24px] bg-transparent"
             >
               {/* Graceful Loading / Asset-Failure / Non-WebGL Fallback Poster */}
               <div
                 ref={fallbackPosterRef}
                 data-testid="goal-astronaut-fallback"
                 style={{ display: "none" }}
-                className="h-full w-full items-center justify-center rounded-[24px] bg-gradient-to-b from-[#04060d] via-[#081738] to-[#1748b8] p-8 text-center text-white shadow-[0_28px_70px_rgba(8,12,28,0.35)]"
+                className="h-full w-full flex-col gap-4 items-center justify-center rounded-[24px] bg-gradient-to-b from-[#04060d] via-[#081738] to-[#1748b8] p-8 text-center text-white shadow-[0_28px_70px_rgba(8,12,28,0.35)]"
               >
                 <p className="font-sans text-lg uppercase tracking-[0.08em]">
                   Step into a new world and let your imagination run wild
                 </p>
+                <p className="text-sm">3D is unavailable. You can continue below.</p>
+                <a href="#end-section-title" className="rounded-full border border-white/60 px-5 py-3 text-sm underline underline-offset-4">
+                  Continue to contact
+                </a>
               </div>
             </div>
           </div>
@@ -2072,29 +2387,13 @@ export function GoalTunnelSection() {
             />
           </svg>
 
-          {/* Transparent Screen Opening Framed by Glossy Black Studio Display Bezel + Webcam Dot + Radial Glass Cracks */}
+          {/* Transparent screen opening framed by a glossy black bezel and a single webcam detail */}
           <div className="relative h-full w-full rounded-[14px] border-[14px] border-[#050609] bg-transparent shadow-[0_28px_80px_rgba(10,16,44,0.28)] sm:rounded-[20px] sm:border-[22px]">
             <span
               aria-hidden="true"
               className="absolute -top-[9px] left-1/2 h-[5px] w-[5px] -translate-x-1/2 rounded-full bg-[#1b2234] sm:-top-[14px] sm:h-[6px] sm:w-[6px]"
             />
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 1000 600"
-              fill="none"
-              className="pointer-events-none h-full w-full"
-              style={{ opacity: "var(--goal-crack-opacity, 0)" }}
-            >
-              <path
-                d="M500 295 L180 42 M500 295 L830 58 M500 295 L965 280 M500 295 L845 555 M500 295 L490 590 M500 295 L145 545 M500 295 L35 265 M360 185 L435 120 L545 145 M635 205 L710 290 L615 395 M385 395 L295 315 L360 185"
-                stroke="rgba(235, 245, 255, 0.72)"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                pathLength="1"
-                strokeDasharray="1"
-                style={{ strokeDashoffset: "var(--goal-crack-dash, 1)" }}
-              />
-            </svg>
+
           </div>
         </div>
 
@@ -2114,7 +2413,7 @@ export function GoalTunnelSection() {
               ref={(el) => {
                 titleLineRefs.current[lineIdx] = el;
               }}
-              className="home-goal-tunnel-title-line flex flex-row items-center justify-center font-sans text-[clamp(1.32rem,4.45vw,4.25rem)] font-normal uppercase leading-[1.22] text-white"
+              className="home-goal-tunnel-title-line flex flex-row items-center justify-center font-sans text-[clamp(1.32rem,5.8vw,5.25rem)] font-normal uppercase leading-[1.22] text-white"
             >
               {words.map((word, wIdx) => (
                 <span key={wIdx} className="inline-block">

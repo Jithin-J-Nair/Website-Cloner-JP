@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions & Discussion
-    url: https://discord.gg/hrTSX5yTpB
-    about: Ask questions and chat with the community on Discord
+  - name: Questions
+    url: https://github.com/Jithin-J-Nair/Website-Cloner-JP/blob/master/CONTRIBUTING.md
+    about: Read the contributing guide before starting work. Use a bug report or feature request for tracked changes.
+  - name: Report a vulnerability
+    url: https://github.com/Jithin-J-Nair/Website-Cloner-JP/security/advisories/new
+    about: Report a security vulnerability in private. Do not open a public issue.

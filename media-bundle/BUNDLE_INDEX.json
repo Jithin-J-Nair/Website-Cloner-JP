@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-10-22T11:03:33.993Z",
   "count": 565,
-  "totalBytes": 50440318,
+  "totalBytes": 47501409,
   "files": [
     {
       "rel": "audios/cinematic_0.ogg",
@@ -476,47 +476,65 @@
     {
       "rel": "projects/atlas_motion/1.webp",
       "sz": 20768,
-      "sha": "e8e7d1ce482496d6"
+      "sha": "e8e7d1ce482496d6",
+      "md5": "70f84f491d5a60cad250f56118c04b40",
+      "bytes": 57236
     },
     {
       "rel": "projects/atlas_motion/2.webp",
       "sz": 27358,
-      "sha": "89ddc0a4c3d668ba"
+      "sha": "89ddc0a4c3d668ba",
+      "md5": "d7894990121777dd750ae3a7151c8f64",
+      "bytes": 48380
     },
     {
       "rel": "projects/atlas_motion/3.webp",
       "sz": 31442,
-      "sha": "445fd70cc39f5e7b"
+      "sha": "445fd70cc39f5e7b",
+      "md5": "9bd961ddeba8a8f78fce94d8e4e3aaf6",
+      "bytes": 53708
     },
     {
       "rel": "projects/atlas_motion/4.webp",
       "sz": 43902,
-      "sha": "22e632cdf903dbfa"
+      "sha": "22e632cdf903dbfa",
+      "md5": "5a22caaa29b737bb34498aca5b42fa67",
+      "bytes": 42454
     },
     {
       "rel": "projects/atlas_motion/5.webp",
       "sz": 16802,
-      "sha": "b3f9f139a9d2b863"
+      "sha": "b3f9f139a9d2b863",
+      "md5": "2b0fcc1b5a92ac91053481dcf81ceb7a",
+      "bytes": 41506
     },
     {
       "rel": "projects/atlas_motion/6.webp",
       "sz": 32554,
-      "sha": "da426c7762582496"
+      "sha": "da426c7762582496",
+      "md5": "d725ea08706a46c69e8b423f75b5d9d6",
+      "bytes": 36614
     },
     {
       "rel": "projects/atlas_motion/home.webp",
       "sz": 100446,
-      "sha": "ba3ff92bcc087291"
+      "sha": "ba3ff92bcc087291",
+      "md5": "8f3519a752f1443febf0c214afda4363",
+      "bytes": 60440
     },
     {
       "rel": "projects/atlas_motion/home_depth.webp",
       "sz": 7664,
-      "sha": "14e5f4a735420d04"
+      "sha": "14e5f4a735420d04",
+      "md5": "a23c8a587bd78dc762b4447c2dd24169",
+      "bytes": 15718
     },
     {
       "rel": "projects/atlas_motion/main.mp4",
       "sz": 196426,
-      "sha": "8dcef329d15086b7"
+      "sha": "8dcef329d15086b7",
+      "md5": "bb923119fcf4bf720677e4b4008eda18",
+      "bytes": 62467
     },
     {
       "rel": "projects/choo_choo_world/home.webp",
@@ -771,62 +789,86 @@
     {
       "rel": "projects/devin_ai/home.webp",
       "sz": 82324,
-      "sha": "c0ebf28c41af8fe3"
+      "sha": "c0ebf28c41af8fe3",
+      "md5": "1f390e1150a795e8197df196b5500916",
+      "bytes": 121094
     },
     {
       "rel": "projects/devin_ai/home_depth.webp",
       "sz": 4104,
-      "sha": "4188d438172957cb"
+      "sha": "4188d438172957cb",
+      "md5": "52e86d573a675061fb2a940838479250",
+      "bytes": 9162
     },
     {
       "rel": "projects/devin_ai/image1.webp",
       "sz": 20180,
-      "sha": "3632554dad35a139"
+      "sha": "3632554dad35a139",
+      "md5": "dc62ebfa8d1b9f9db21decb7436a557a",
+      "bytes": 117864
     },
     {
       "rel": "projects/devin_ai/image4.webp",
       "sz": 47522,
-      "sha": "5dc2180cf3b97a8c"
+      "sha": "5dc2180cf3b97a8c",
+      "md5": "153f8828ea23f7c1e1cea9a69fe03630",
+      "bytes": 128650
     },
     {
       "rel": "projects/devin_ai/mobile_image1.webp",
       "sz": 8822,
-      "sha": "25f2058b04a990fd"
+      "sha": "25f2058b04a990fd",
+      "md5": "8f2eb031091983c94c4d92d39128c82d",
+      "bytes": 20884
     },
     {
       "rel": "projects/devin_ai/mobile_image4.webp",
       "sz": 13694,
-      "sha": "1245d784869cb32f"
+      "sha": "1245d784869cb32f",
+      "md5": "5dc9f5acfda77e33f156affeb563c771",
+      "bytes": 26388
     },
     {
       "rel": "projects/devin_ai/mobile_video0.mp4",
       "sz": 70315,
-      "sha": "9c7f3aa01cdf532d"
+      "sha": "9c7f3aa01cdf532d",
+      "md5": "847c6df060d84086433d4729291a2f6d",
+      "bytes": 64988
     },
     {
       "rel": "projects/devin_ai/mobile_video2.mp4",
       "sz": 339719,
-      "sha": "2b991d237e720c91"
+      "sha": "2b991d237e720c91",
+      "md5": "cbd5225e6e2ef0c6b348e6a59a28a5e9",
+      "bytes": 70222
     },
     {
       "rel": "projects/devin_ai/mobile_video3.mp4",
       "sz": 22347,
-      "sha": "6451b96de0ca66e5"
+      "sha": "6451b96de0ca66e5",
+      "md5": "21a2761d007ed013230455eed0be3813",
+      "bytes": 69418
     },
     {
       "rel": "projects/devin_ai/video0.mp4",
       "sz": 106015,
-      "sha": "8f40eec1cff83310"
+      "sha": "8f40eec1cff83310",
+      "md5": "11d8d6f566cbb474694e859c6338c659",
+      "bytes": 331544
     },
     {
       "rel": "projects/devin_ai/video2.mp4",
       "sz": 341895,
-      "sha": "c1dbad832b2939b1"
+      "sha": "c1dbad832b2939b1",
+      "md5": "49264b7a2f270a8e39bb63cd102ce99d",
+      "bytes": 318340
     },
     {
       "rel": "projects/devin_ai/video3.mp4",
       "sz": 32249,
-      "sha": "ea0b24fe027df9e6"
+      "sha": "ea0b24fe027df9e6",
+      "md5": "4b854d05934e3740400dc29dac5a97c0",
+      "bytes": 300418
     },
     {
       "rel": "projects/everswap/1.webp",
@@ -1531,107 +1573,125 @@
     {
       "rel": "projects/of_the_oak/home.webp",
       "sz": 182162,
-      "sha": "625507c1c04e3988"
+      "sha": "625507c1c04e3988",
+      "md5": "cf9757ad95160068d79add3eda9f1866",
+      "bytes": 49336
     },
     {
       "rel": "projects/of_the_oak/home_depth.webp",
       "sz": 10850,
-      "sha": "c03df126d65220dc"
+      "sha": "c03df126d65220dc",
+      "md5": "645455ebe2d85c959bb59365d5b39285",
+      "bytes": 5452
     },
     {
       "rel": "projects/of_the_oak/houdini_custom_branch_flow.webp",
       "sz": 89786,
-      "sha": "71fb2e108791047e"
+      "sha": "71fb2e108791047e",
+      "md5": "c3b04504ab73a35d6266c4c21c04701a",
+      "bytes": 33988
     },
     {
       "rel": "projects/of_the_oak/making_of_artwork.webp",
       "sz": 40606,
-      "sha": "d30029745887ace1"
+      "sha": "d30029745887ace1",
+      "md5": "5c12ab1c758a2595d04a2f33e42a0f8b",
+      "bytes": 42108
     },
     {
       "rel": "projects/of_the_oak/meditation.webp",
       "sz": 16762,
-      "sha": "32b23d5701cc736c"
+      "sha": "32b23d5701cc736c",
+      "md5": "433d074e80ef297eb2ec498a194df7ae",
+      "bytes": 38482
     },
     {
       "rel": "projects/of_the_oak/mobile.webp",
       "sz": 56498,
-      "sha": "08cc0e15af1cd44b"
+      "sha": "08cc0e15af1cd44b",
+      "md5": "cb10bb3f8c19703d08cc1211fd40dce5",
+      "bytes": 41862
     },
     {
       "rel": "projects/of_the_oak/mobile_video0.mp4",
       "sz": 412208,
-      "sha": "247306d2ccdb513b"
+      "sha": "247306d2ccdb513b",
+      "md5": "cb81b4f28b6fa71eb609b7233841ce41",
+      "bytes": 33165
     },
     {
       "rel": "projects/of_the_oak/species.webp",
       "sz": 51856,
-      "sha": "de4e6ae5ed7ad393"
+      "sha": "de4e6ae5ed7ad393",
+      "md5": "0606b79c6b9715eae6ec0447adaa68f1",
+      "bytes": 43032
     },
     {
       "rel": "projects/of_the_oak/video0.mp4",
       "sz": 484576,
-      "sha": "f67ce37d1e8fce21"
+      "sha": "f67ce37d1e8fce21",
+      "md5": "1b0876068e8796b2f7d6430fa77836b6",
+      "bytes": 108905
     },
     {
       "rel": "projects/oryzo_ai/bts.mp4",
-      "sz": 1171627,
-      "sha": "d9c1538b9df2228b"
+      "sz": 71501,
+      "sha": "923021ab04f9270e"
     },
     {
       "rel": "projects/oryzo_ai/founder.webp",
-      "sz": 25972,
-      "sha": "d2ffd78196f77415"
+      "sz": 67406,
+      "sha": "efe2fc2ca88f538f"
     },
     {
       "rel": "projects/oryzo_ai/home.webp",
-      "sz": 34228,
-      "sha": "f43ef161424b33aa"
+      "sz": 73926,
+      "sha": "a78d8ae9e269ce55"
     },
     {
       "rel": "projects/oryzo_ai/home_depth.webp",
-      "sz": 5252,
-      "sha": "8b99ea87aaca9522"
+      "sz": 11110,
+      "sha": "e9ccee720066e211"
     },
     {
       "rel": "projects/oryzo_ai/image_1.webp",
-      "sz": 36382,
-      "sha": "3f65775f07396206"
+      "sz": 44830,
+      "sha": "39ae48acd37a0080"
     },
     {
       "rel": "projects/oryzo_ai/image_2.webp",
-      "sz": 16344,
-      "sha": "508394465d30bda7"
+      "sz": 76394,
+      "sha": "dd59d18439cdeff9"
     },
     {
       "rel": "projects/oryzo_ai/image_3.webp",
-      "sz": 120204,
-      "sha": "9de52f7ea711621e"
+      "sz": 66264,
+      "sha": "45b8dedf472ef0ad"
     },
     {
       "rel": "projects/oryzo_ai/launch.mp4",
-      "sz": 1063450,
-      "sha": "603e2fb7eeb531b5"
+      "sz": 74826,
+      "sha": "6b14a778669ba537"
     },
     {
       "rel": "projects/oryzo_ai/main.mp4",
-      "sz": 1154835,
-      "sha": "7b97faad41b775aa"
+      "sz": 84854,
+      "sha": "694d626ae27c219e"
     },
     {
       "rel": "projects/oryzo_ai/mobile_image_1.webp",
-      "sz": 17294,
-      "sha": "cda5ef6c519ed3b2"
+      "sz": 44830,
+      "sha": "39ae48acd37a0080"
     },
     {
       "rel": "projects/oryzo_ai/mobile_image_2.webp",
-      "sz": 8646,
-      "sha": "95bcc631f4c9192b"
+      "sz": 76394,
+      "sha": "dd59d18439cdeff9"
     },
     {
       "rel": "projects/oryzo_ai/mobile_image_3.webp",
-      "sz": 43274,
-      "sha": "57d315b0d70a28f5"
+      "sz": 66264,
+      "sha": "45b8dedf472ef0ad"
     },
     {
       "rel": "projects/porsche_dream_machine/home.webp",

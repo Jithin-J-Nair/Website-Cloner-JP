@@ -125,7 +125,7 @@ async function runSingleViewport(vp) {
     reducedMotion: "reduce",
   });
   await context.addInitScript(() => {
-    sessionStorage.setItem("lusion_booted_v1", "1");
+    sessionStorage.setItem("jithin_booted_v1", "1");
   });
 
   const page = await context.newPage();
@@ -162,10 +162,10 @@ async function runSingleViewport(vp) {
   for (const kf of KEYFRAMES) {
     const state = await page.evaluate(async (u) => {
       const tel = window.__goalAstronautTelemetry;
-      window.__lusionInspector.scrollManager.scrollToPixel(tel.scrollForEmergence(u), true);
+      window.__jithinInspector.scrollManager.scrollToPixel(tel.scrollForEmergence(u), true);
       // Re-compute targetY after scrollToPixel refreshes measure() layout metrics
       const targetY = tel.scrollForEmergence(u);
-      window.__lusionInspector.scrollManager.scrollToPixel(targetY, true);
+      window.__jithinInspector.scrollManager.scrollToPixel(targetY, true);
       await new Promise((r) => requestAnimationFrame(() => r()));
       const titleEl = document.getElementById("home-goal-tunnel-title");
       const lineEl = document.querySelector(".home-goal-tunnel-title-line");
@@ -192,7 +192,7 @@ async function runSingleViewport(vp) {
 
   // Intermediate Portal Plane Crossing Continuity Check (`u = 0.280`, `0.302` masked -> `0.314` released)
   await page.evaluate(() => {
-    window.__lusionInspector.scrollManager.scrollToPixel(
+    window.__jithinInspector.scrollManager.scrollToPixel(
       window.__goalAstronautTelemetry.scrollForEmergence(0.302),
       true
     );
@@ -201,7 +201,7 @@ async function runSingleViewport(vp) {
   fs.writeFileSync(path.join(OUT_DIR, `portal-before--${vp.tag}.png`), beforeBuf);
 
   await page.evaluate(() => {
-    window.__lusionInspector.scrollManager.scrollToPixel(
+    window.__jithinInspector.scrollManager.scrollToPixel(
       window.__goalAstronautTelemetry.scrollForEmergence(0.314),
       true
     );
@@ -212,7 +212,7 @@ async function runSingleViewport(vp) {
   // Determinism Test: Forward sweep -> Reverse sweep -> Fast jump back to `u = 0.40`
   for (const u of [0.0, 0.15, 0.30, 0.40]) {
     await page.evaluate((val) => {
-      window.__lusionInspector.scrollManager.scrollToPixel(
+      window.__jithinInspector.scrollManager.scrollToPixel(
         window.__goalAstronautTelemetry.scrollForEmergence(val),
         true
       );
@@ -225,7 +225,7 @@ async function runSingleViewport(vp) {
 
   for (const u of [0.95, 0.79, 0.10, 0.91, 0.40]) {
     await page.evaluate((val) => {
-      window.__lusionInspector.scrollManager.scrollToPixel(
+      window.__jithinInspector.scrollManager.scrollToPixel(
         window.__goalAstronautTelemetry.scrollForEmergence(val),
         true
       );

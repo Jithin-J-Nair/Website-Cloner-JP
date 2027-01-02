@@ -4,17 +4,19 @@
  * and calibrated licensed typography (Font Option 2: OFL Instrument Sans + IBM Plex Mono).
  */
 
+import { CONTACT_EMAIL } from "@/lib/contact-email";
+
 export type SurfaceTheme = "ice" | "void" | "cobalt";
 
 export const DESIGN_TOKENS = {
   brand: {
-    name: "Lusion",
-    mark: "LUSION",
-    domain: "lusion.co",
-    labsDomain: "labs.lusion.co",
-    emailGeneral: "hello@lusion.co",
-    emailBusiness: "business@lusion.co",
-    emailCareers: "hello@lusion.co",
+    name: "Jithin",
+    mark: "JITHIN",
+    domain: "jithinrp.com",
+    labsDomain: "github.com",
+    emailGeneral: CONTACT_EMAIL,
+    emailBusiness: CONTACT_EMAIL,
+    emailCareers: CONTACT_EMAIL,
   },
   colors: {
     void: "#000000",
@@ -37,8 +39,8 @@ export const DESIGN_TOKENS = {
   typography: {
     fonts: {
       display:
-        '"LusionSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
-      sans: '"LusionSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
+        '"JithinSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
+      sans: '"JithinSansCalibrated", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
       mono: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
     },
     scale: [
@@ -91,7 +93,7 @@ export const DESIGN_TOKENS = {
         lineHeight: "1.6",
         tracking: "-0.005em",
         sample:
-          "Suite 2, 9 Marsh Street, Bristol, BS1 4AA, United Kingdom — hello@lusion.co",
+          "Miyazaki city, Miyazaki, Japan — jithinnairjp@gmail.com",
       },
       {
         name: "UI Pill & Telemetry",
@@ -126,8 +128,8 @@ export const DESIGN_TOKENS = {
   ],
   easings: [
     {
-      name: "Lusion UI Curve",
-      token: "--ease-lusion",
+      name: "Jithin UI Curve",
+      token: "--ease-jithin",
       css: "cubic-bezier(0.4, 0, 0.1, 1)",
       gsap: "power2.inOut",
       bezier: [0.4, 0, 0.1, 1] as const,
@@ -147,7 +149,7 @@ export const DESIGN_TOKENS = {
       css: "cubic-bezier(0.35, 0, 0, 1)",
       gsap: "power3.out",
       bezier: [0.35, 0, 0, 1] as const,
-      usage: "Footer email underlines (`hello@lusion.co`, `business@lusion.co`, `labs.lusion.co`) & `↑` button",
+      usage: "Footer email underlines and `↑` button",
     },
     {
       name: "Curtain Wipe",
