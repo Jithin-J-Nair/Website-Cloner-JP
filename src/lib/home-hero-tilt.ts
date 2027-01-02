@@ -9,6 +9,14 @@ export function heroTiltFromOrientation(beta: number, gamma: number, baseBeta: n
   return { x: clamp(x), y: clamp(y) };
 }
 
+/** The cinematic camera should drift subtly around its calibrated center,
+ * never follow the full range of the phone's orientation. */
+export function cinematicTiltFromOrientation(beta: number, gamma: number, baseBeta: number, baseGamma: number, screenAngle: number) {
+  const tilt = heroTiltFromOrientation(beta, gamma, baseBeta, baseGamma, screenAngle);
+  const gentle = (value: number) => Math.sign(value) * Math.max(0, Math.abs(value) - 0.04) / 0.96 * 0.3;
+  return { x: gentle(tilt.x), y: gentle(tilt.y) };
+}
+
 export function smoothHeroTilt(current: number, target: number, seconds: number) {
   return current + (target - current) * (1 - Math.exp(-Math.min(Math.max(seconds, 0), .1) * 5));
 }

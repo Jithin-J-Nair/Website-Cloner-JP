@@ -19,7 +19,7 @@ try {
   const output = ts.transpileModule(fs.readFileSync('src/lib/home-motion.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
   const file = path.join(dir,'motion.mjs');
   fs.writeFileSync(file,output);
-  const {advanceCinematicProgress,acceleratedFall,stepMotionSpring,homeRenderDpr,cinematicRenderDpr,blueFlightDistance,UHD_PIXEL_BUDGET,GOAL_CINEMATIC_SECONDS,motionEase} = await import(pathToFileURL(file));
+  const {advanceCinematicProgress,acceleratedFall,stepMotionSpring,homeRenderDpr,responsiveRenderDpr,cinematicRenderDpr,blueFlightDistance,UHD_PIXEL_BUDGET,GOAL_CINEMATIC_SECONDS,motionEase} = await import(pathToFileURL(file));
   assert.equal(GOAL_CINEMATIC_SECONDS,23,'the guided journey reserves time for the opening title');
   for (const dt of [1/120,1/60,1/30,.25,.5,1,2]) {
     let progress=0,elapsed=0;
@@ -66,6 +66,10 @@ try {
   }
   assert.equal(homeRenderDpr(3840,2160,2),1);
   assert.equal(homeRenderDpr(1920,1080,2),2);
+  assert.equal(responsiveRenderDpr(390,844,3),1.25,'high-density phones get a bounded buffer');
+  assert.equal(responsiveRenderDpr(390,844,1),1,'low-density phones are not upscaled');
+  assert.equal(responsiveRenderDpr(1440,900,2),homeRenderDpr(1440,900,2),'desktop rendering remains unchanged');
+  assert.ok(812*1800*responsiveRenderDpr(812,1800,3)**2<=800000+1);
   for(let i=0;i<1000;i++) assert.ok(motionEase(i/1000)<=motionEase((i+1)/1000));
   assert.equal(cinematicRenderDpr(3840,2160,2,false,false),1);
   assert.equal(cinematicRenderDpr(3840,2160,2,true,true),1);

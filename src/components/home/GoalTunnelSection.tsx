@@ -15,7 +15,7 @@ import { GoalReferenceOverlayPass } from "./GoalReferenceOverlayPass";
 import { glassVertex, glassFragment } from "./GoalReferenceShaders";
 import { solarAcceptance, solarFocalScale, solarOcclusion } from "@/lib/solar-optics";
 import { createGpuFrameTimer } from "@/lib/gpu-frame-timer";
-import { heroTiltFromOrientation, smoothHeroTilt } from "@/lib/home-hero-tilt";
+import { cinematicTiltFromOrientation, smoothHeroTilt } from "@/lib/home-hero-tilt";
 import { JITHIN_HOME } from "@/data/reference";
 import { useStudioStore } from "@/lib/store";
 import { soundEngine } from "@/lib/audio";
@@ -2065,7 +2065,7 @@ export function GoalTunnelSection() {
       if (event.beta == null || event.gamma == null || !Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
       const angle = screen.orientation?.angle ?? 0;
       if (!tiltBaseline || tiltBaseline.angle !== angle) { tiltBaseline = { beta: event.beta, gamma: event.gamma, angle }; return; }
-      const tilt = heroTiltFromOrientation(event.beta, event.gamma, tiltBaseline.beta, tiltBaseline.gamma, angle);
+      const tilt = cinematicTiltFromOrientation(event.beta, event.gamma, tiltBaseline.beta, tiltBaseline.gamma, angle);
       pointerTarget.x = tilt.x; pointerTarget.y = -tilt.y; ensureLoop();
     };
     const onTiltReset = () => { clearTilt(); ensureLoop(); };

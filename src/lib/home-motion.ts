@@ -15,6 +15,13 @@ export function acceleratedFall(progress: number): number {
   return 0.65 * t + 0.26 * t * t + 0.09 * t * t * t;
 }
 
+/** Keep high-density phone canvases bounded without changing desktop quality.
+ * The CSS size is unchanged; this only limits the WebGL drawing buffer. */
+export function responsiveRenderDpr(width: number, height: number, deviceDpr: number): number {
+  const native = homeRenderDpr(width, height, deviceDpr);
+  return width <= 812 ? Math.min(native, 1.25, Math.sqrt(800000 / Math.max(1, width * height))) : native;
+}
+
 export interface MotionSpring { value: number; velocity: number }
 
 /** Exact critically damped spring integration, independent of the display refresh rate. */
@@ -45,7 +52,7 @@ export function blueFlightDistance(tunnel: number, shatter: number): number {
 /** The native 81-neighbour field/FFT is expensive on CPU rasterizers. Bound only
  * software motion pixels; physical GPUs and static/reduced-motion inspection keep native quality. */
 export function cinematicRenderDpr(width: number, height: number, deviceDpr: number, software: boolean, reduced: boolean): number {
-  const native = homeRenderDpr(width, height, deviceDpr);
+  const native = responsiveRenderDpr(width, height, deviceDpr);
   return software && !reduced ? Math.min(native, Math.sqrt(640 * 400 / Math.max(1, width * height))) : native;
 }
 
