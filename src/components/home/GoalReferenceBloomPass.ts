@@ -15,7 +15,6 @@ export class GoalReferenceBloomPass extends Pass {
   // float. This boundary is essential: unclamped HDR feedback runs away, while
   // alpha > 1 turns late-stage diffraction into a saturated magenta flood.
   private readonly cache = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.UnsignedByteType });
-  private readonly source = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.UnsignedByteType });
   private readonly targets = Array.from({ length: 4 }, () => new THREE.WebGLRenderTarget(1, 1, {
     type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
     wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping,
@@ -49,7 +48,6 @@ export class GoalReferenceBloomPass extends Pass {
   private readonly quad = new FullScreenQuad();
 
   override setSize(width: number, height: number) {
-    this.source.setSize(width, height);
     const w = Math.max(2, THREE.MathUtils.ceilPowerOfTwo(width / 2) / 2);
     const h = Math.max(2, THREE.MathUtils.ceilPowerOfTwo(height / 2) / 2);
     for (const target of this.targets) if (target.width !== w || target.height !== h) { target.setSize(w, h); this.dirty = true; }
@@ -83,7 +81,6 @@ export class GoalReferenceBloomPass extends Pass {
     const previousTarget = renderer.getRenderTarget(), autoClear = renderer.autoClear;
     try {
       renderer.autoClear = false;
-      this.copy.uniforms.map.value = readBuffer.texture; this.draw(renderer, this.copy, this.source);
       if (this.dirty) {
         this.draw(renderer, this.kernel, a);
         const fft = this.transform(renderer, a, b, true);
@@ -94,7 +91,10 @@ export class GoalReferenceBloomPass extends Pass {
         this.copy.uniforms.map.value = fft.result.texture; renderer.setRenderTarget(kernelTarget); this.quad.render(renderer);
         this.dirty = false;
       }
-      this.high.uniforms.u_texture.value = this.source.texture; this.high.uniforms.u_haloStrength.value = this.haloStrength;
+      // The composer input is already RGBA8 in the native phase. It remains
+      // untouched until the final write to the distinct output buffer, so an
+      // extra full-resolution copy adds bandwidth without changing pixels.
+      this.high.uniforms.u_texture.value = readBuffer.texture; this.high.uniforms.u_haloStrength.value = this.haloStrength;
       this.draw(renderer, this.high, a);
       const forward = this.transform(renderer, a, b, true);
       this.multiply.uniforms.u_texture.value = forward.result.texture; this.multiply.uniforms.u_kernelTexture.value = kernelTarget.texture;
@@ -105,7 +105,7 @@ export class GoalReferenceBloomPass extends Pass {
       this.cacheMaterial.uniforms.u_texture.value = inverse.result.texture;
       this.cacheMaterial.uniforms.u_amount.value = gain; this.cacheMaterial.uniforms.u_saturation.value = this.saturation;
       this.draw(renderer, this.cacheMaterial, this.cache);
-      this.display.uniforms.u_texture.value = this.source.texture; this.display.uniforms.u_bloom.value = this.cache.texture;
+      this.display.uniforms.u_texture.value = readBuffer.texture; this.display.uniforms.u_bloom.value = this.cache.texture;
       this.draw(renderer, this.display, this.renderToScreen ? null : writeBuffer);
     } finally { renderer.autoClear = autoClear; renderer.setRenderTarget(previousTarget); }
   }
@@ -116,7 +116,7 @@ export class GoalReferenceBloomPass extends Pass {
     fragmentShader: `varying vec2 v_uv;uniform sampler2D u_texture;uniform float u_amount;uniform float u_saturation;
       void main(){vec3 c=texture2D(u_texture,v_uv).rgb*u_amount;gl_FragColor=vec4(mix(vec3(dot(c,vec3(.299,.587,.114))),c,u_saturation),1.);}` });
   override dispose() {
-    this.cache.dispose(); this.source.dispose();
+    this.cache.dispose();
     for (const target of this.targets) target.dispose();
     for (const material of [this.high, this.kernel, this.fftH, this.fftV, this.multiply, this.display, this.copy, this.cacheMaterial]) material.dispose();
     this.quad.dispose();
