@@ -10,11 +10,11 @@ const browser = await launchMotionBrowser(), report = {errors: [], failedAssets:
 const selector = '#home-hero-visual-container';
 const wait = (p, fn, arg) => p.waitForFunction(fn, arg, {timeout: 120000});
 const state = p => p.locator(selector).evaluate(e => ({...e.dataset, canvas: {...e.querySelector('canvas')?.dataset}}));
-async function ready(p, count, expectedColor = '#061dfb') {
+async function ready(p, count, expectedColor = '#f6000e') {
   await wait(p, n => {const e = document.querySelector('#home-hero-visual-container'); return e?.dataset.webglStatus === 'ready' && e.querySelector('canvas')?.dataset.nativeAssets === 'true' && Number(e.dataset.clusterPieces) === n;}, count);
   const s = await state(p);
-  assert.equal(s.materialModel, 'native-matcap-neighbour');
-  assert.equal(Number(s.canvas.neighbours), count - 1); assert.equal(Number(s.canvas.glassBodies), count === 24 ? 2 : 0);
+  assert.equal(s.materialModel, 'refractive-glass-cube');
+  assert.equal(s.canvas.heroGeometry, 'rounded-glass-cube'); assert.equal(Number(s.canvas.glassBodies), count);
   assert.equal(s.accentColor, expectedColor);
   return s;
 }
@@ -61,11 +61,11 @@ try {
       await frozen(p); await p.keyboard.press('Escape');
       await wait(p, () => document.querySelector('#home-hero-visual-container').dataset.activeRaf === 'true');
       // Real breakpoint changes must replace/dispose the old scene, not retain desktop glass on mobile.
-      await p.setViewportSize({width: 812, height: 900}); await ready(p, 22, '#adff00');
+      await p.setViewportSize({width: 812, height: 900}); await ready(p, 22, '#7e09f5');
       assert.equal(await p.locator(`${selector} canvas`).count(), 1);
-      await p.setViewportSize({width: 813, height: 900}); await ready(p, 24, '#adff00');
+      await p.setViewportSize({width: 813, height: 900}); await ready(p, 24, '#7e09f5');
       assert.equal(await p.locator(`${selector} canvas`).count(), 1);
-      await p.setViewportSize({width: 1440, height: 900}); await ready(p, 24, '#adff00');
+      await p.setViewportSize({width: 1440, height: 900}); await ready(p, 24, '#7e09f5');
       report.cases.push({width, initial, hovered, pointerCancel: true, keyboard: true, menuPause: true, responsiveReplacement: true});
     } else {
       await p.locator(selector).dispatchEvent('pointermove', {pointerType: 'touch', clientX: 195, clientY: 400});
@@ -94,5 +94,5 @@ try {
   assert.ok(await p.locator(`${selector} [data-webgl-fallback="active"]`).isVisible());
   await context.close();
   assert.deepEqual(report.errors, []); assert.deepEqual(report.failedAssets, []);
-  console.log('PASS native Home hero: real HDR assets, 24/22 bodies, ray displacement/release/cancel, keyboard, menu/offscreen pause, reduced freeze, 812px replacement and WebGL fallbacks.');
+  console.log('PASS Home glass hero: 24/22 bodies, ray displacement/release/cancel, keyboard, menu/offscreen pause, reduced freeze, 812px replacement and WebGL fallbacks.');
 } finally { fs.writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2)); await browser.close(); }
